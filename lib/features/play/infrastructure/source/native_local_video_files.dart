@@ -4,15 +4,42 @@ import 'package:anime_flow/features/play/domain/local_video_files.dart';
 import 'package:anime_flow/features/play/domain/play_source_selection.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
 
 class NativeLocalVideoFiles implements LocalVideoFiles {
+  static const _videoExtensions = [
+    'mp4',
+    'mkv',
+    'webm',
+    'mov',
+    'avi',
+    'm4v',
+    'wmv',
+    'flv',
+    'mpg',
+    'mpeg',
+    'ts',
+    'm2ts',
+    'mts',
+    '3gp',
+    'ogv',
+    'rm',
+    'rmvb',
+  ];
+
   @override
   Future<LocalVideoFile?> pick({required String dialogTitle}) async {
     final file = await FilePicker.pickFile(
       dialogTitle: dialogTitle,
-      type: FileType.any,
+      type: FileType.custom,
+      allowedExtensions: _videoExtensions,
     );
     if (file == null) return null;
+    final extension = p.extension(file.name).toLowerCase();
+    if (extension.isEmpty ||
+        !_videoExtensions.contains(extension.substring(1))) {
+      throw const FileSystemException('请选择受支持的视频格式文件');
+    }
     final path = file.path;
     if (path == null || path.isEmpty) {
       throw const FileSystemException('无法获取所选视频的本地文件路径');

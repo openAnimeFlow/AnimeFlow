@@ -557,7 +557,7 @@ jobs:
           path: artifacts
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.0.4
         with:
           tag_name: ${{ needs.resolve-source.outputs.tag }}
           target_commitish: ${{ needs.resolve-source.outputs.source_sha }}

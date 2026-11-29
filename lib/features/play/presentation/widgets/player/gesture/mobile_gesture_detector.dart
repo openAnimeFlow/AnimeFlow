@@ -60,10 +60,7 @@ class _MobileGestureDetectorState extends ConsumerState<MobileGestureDetector> {
       // 整块播放区域都响应手势。
       behavior: HitTestBehavior.opaque,
       //单击事件
-      onTap: () {
-        videoUiNotifier.showOrHideControlsUi();
-        videoUiNotifier.hideControlsUi(duration: const Duration(seconds: 3));
-      },
+      onTap: videoUiNotifier.toggleControlsUi,
 
       //双击事件
       onDoubleTap: () {
@@ -141,11 +138,7 @@ class _MobileGestureDetectorState extends ConsumerState<MobileGestureDetector> {
           );
         } else {
           // 左半屏：调整屏幕亮度
-          videoUiNotifier.startBrightnessDragWithoutAutoHide();
-          videoUiNotifier.showTopIndicator(
-            VideoControlsIndicatorType.brightnessIndicator,
-            autoHide: null,
-          );
+          videoUiNotifier.startBrightnessDrag();
         }
       },
 
@@ -176,9 +169,7 @@ class _MobileGestureDetectorState extends ConsumerState<MobileGestureDetector> {
               .showTopIndicator(VideoControlsIndicatorType.volumeIndicator);
         } else {
           // 垂直拖动结束（左半屏）：结束亮度调整
-          videoUiNotifier.setBrightnessDragging(false);
-          videoUiNotifier
-              .showTopIndicator(VideoControlsIndicatorType.brightnessIndicator);
+          videoUiNotifier.endBrightnessDrag();
         }
       },
 
@@ -186,7 +177,7 @@ class _MobileGestureDetectorState extends ConsumerState<MobileGestureDetector> {
       onVerticalDragCancel: () {
         if (!_isRightSide) {
           // 垂直拖动取消（左半屏）：结束亮度调整
-          videoUiNotifier.endBrightnessDrag();
+          videoUiNotifier.cancelBrightnessDrag();
         }
       },
 

@@ -87,6 +87,8 @@ class VideoUiState {
 
 @Riverpod(dependencies: [playExtra, PlayStateNotifier])
 class VideoUiNotifier extends _$VideoUiNotifier {
+  static const _controlsAutoHideDelay = Duration(seconds: 3);
+
   Timer? _topIndicatorTimer;
   Timer? _controlsUiTimer;
   Timer? _timeUpdateTimer;
@@ -120,6 +122,7 @@ class VideoUiNotifier extends _$VideoUiNotifier {
           _syncPlaybackIndicator(previous?.phase, next.phase, next.buffering),
       fireImmediately: true,
     );
+    hideControlsUi(duration: _controlsAutoHideDelay);
     unawaited(_initializeRuntimeState(revision));
     return state;
   }
@@ -130,7 +133,12 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   Future<void> _initializeRuntimeState(int revision) async {
     await _initializeBrightness(revision);
     if (!_isCurrentRuntime(revision)) return;
-    _startTimeUpdate();
+    _timeUpdateTimer?.cancel();
+    _timeUpdateTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final currentTime = _device.clockTime();
+      if (currentTime == state.currentTime) return;
+      state = state.copyWith(currentTime: currentTime);
+    });
     await _initializeBattery(revision);
   }
 
@@ -208,15 +216,6 @@ class VideoUiNotifier extends _$VideoUiNotifier {
     _screenshotPreviewTimer?.cancel();
     _chargingSubscription?.cancel();
     unawaited(_resetBrightness());
-  }
-
-  void _startTimeUpdate() {
-    _timeUpdateTimer?.cancel();
-    _timeUpdateTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      state = state.copyWith(
-        currentTime: _device.clockTime(),
-      );
-    });
   }
 
   Future<void> _initializeBattery(int revision) async {
@@ -308,31 +307,26 @@ class VideoUiNotifier extends _$VideoUiNotifier {
     state = state.copyWith(centerIndicator: type);
   }
 
-  void showOrHideControlsUi() {
-    state = state.copyWith(isShowControlsUi: !state.isShowControlsUi);
+  void toggleControlsUi() {
+    if (state.isShowControlsUi) {
+      hideControlsUi();
+    } else {
+      restartControlsAutoHideTimer();
+    }
   }
 
-  void showControlsUi() {
-    state = state.copyWith(isShowControlsUi: true);
-  }
-
-  void restartControlsAutoHideTimer({
-    Duration duration = const Duration(seconds: 3),
-  }) {
-    _controlsUiTimer?.cancel();
-    showControlsUi();
-    _controlsUiTimer = Timer(duration, () {
-      state = state.copyWith(isShowControlsUi: false);
-    });
+  void restartControlsAutoHideTimer() {
+    if (!state.isShowControlsUi) {
+      state = state.copyWith(isShowControlsUi: true);
+    }
+    hideControlsUi(duration: _controlsAutoHideDelay);
   }
 
   void hideControlsUi({Duration? duration}) {
     _controlsUiTimer?.cancel();
     if (duration != null && duration > Duration.zero) {
-      _controlsUiTimer = Timer(duration, () {
-        state = state.copyWith(isShowControlsUi: false);
-      });
-    } else {
+      _controlsUiTimer = Timer(duration, hideControlsUi);
+    } else if (state.isShowControlsUi) {
       state = state.copyWith(isShowControlsUi: false);
     }
   }
@@ -358,9 +352,11 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   void startHorizontalDrag(double startX, Duration position) {
     _dragStartX = startX;
     _dragStartPosition = position;
-    state = state.copyWith(isHorizontalDragging: true);
     cancelUiTimer();
-    showControlsUi();
+    state = state.copyWith(
+      isHorizontalDragging: true,
+      isShowControlsUi: true,
+    );
   }
 
   void updateHorizontalDrag(
@@ -381,12 +377,12 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   }
 
   void startProgressDrag(Duration position) {
+    cancelUiTimer();
     state = state.copyWith(
       isHorizontalDragging: true,
       dragPosition: position,
+      isShowControlsUi: true,
     );
-    cancelUiTimer();
-    showControlsUi();
   }
 
   void setHorizontalDragPosition(Duration position) {
@@ -426,18 +422,15 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   void startBrightnessDrag() {
     _dragStartBrightness = state.currentBrightness;
     state = state.copyWith(isBrightnessDragging: true);
-    _controlsUiTimer?.cancel();
-    showControlsUi();
+    showTopIndicator(
+      VideoControlsIndicatorType.brightnessIndicator,
+      autoHide: null,
+    );
+  }
+
+  void endBrightnessDrag() {
+    state = state.copyWith(isBrightnessDragging: false);
     showTopIndicator(VideoControlsIndicatorType.brightnessIndicator);
-  }
-
-  void startBrightnessDragWithoutAutoHide() {
-    _dragStartBrightness = state.currentBrightness;
-    state = state.copyWith(isBrightnessDragging: true);
-  }
-
-  void setBrightnessDragging(bool value) {
-    state = state.copyWith(isBrightnessDragging: value);
   }
 
   void updateBrightnessDrag(double dragDistance, double screenHeight) {
@@ -454,7 +447,7 @@ class VideoUiNotifier extends _$VideoUiNotifier {
     _device.setBrightness(newBrightness);
   }
 
-  void endBrightnessDrag() {
+  void cancelBrightnessDrag() {
     state = state.copyWith(isBrightnessDragging: false);
     clearTopIndicator();
     hideControlsUi(duration: const Duration(seconds: 1));

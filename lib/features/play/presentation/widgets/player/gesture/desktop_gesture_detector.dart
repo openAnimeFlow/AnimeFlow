@@ -241,11 +241,6 @@ class _DesktopGestureDetectorState
           }
         },
         child: MouseRegion(
-          // 鼠标移入事件
-          // onEnter: (event) {
-          //   videoUiStateController.showControlsUi();
-          // },
-
           // 鼠标悬停事件
           onHover: (event) {
             videoUiNotifier.restartControlsAutoHideTimer();

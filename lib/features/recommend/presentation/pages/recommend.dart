@@ -109,16 +109,22 @@ class _RecommendPageState extends State<RecommendPage>
               ),
             ],
           ),
+          actionsPadding: const EdgeInsetsDirectional.only(end: 12),
           actions: [
-            IconButton(
-              tooltip: l10n.downloadsTitle,
-              onPressed: () => appNavigatorOf(context).openDownload<void>(),
-              icon: const Icon(Icons.cloud_download_outlined),
+            GlassCapsule(
+              child: IconButton(
+                tooltip: l10n.downloadsTitle,
+                onPressed: () => appNavigatorOf(context).openDownload<void>(),
+                icon: const Icon(Icons.cloud_download_outlined),
+              ),
             ),
-            IconButton(
-              tooltip: l10n.playbackHistory,
-              onPressed: () => appNavigatorOf(context).openPlayRecord<void>(),
-              icon: const Icon(Icons.access_time_outlined),
+            const SizedBox(width: 5),
+            GlassCapsule(
+              child: IconButton(
+                tooltip: l10n.playbackHistory,
+                onPressed: () => appNavigatorOf(context).openPlayRecord<void>(),
+                icon: const Icon(Icons.access_time_outlined),
+              ),
             ),
           ],
         ),

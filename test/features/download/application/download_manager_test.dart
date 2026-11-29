@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:anime_flow/features/download/domain/download_directory_failure.dart';
 import 'package:anime_flow/features/download/application/download_http_client.dart';
@@ -25,6 +26,7 @@ void main() {
   late Directory tempDir;
   late HttpServer server;
   late Uri baseUri;
+  late void Function(HttpRequest) serveDirectRanges;
 
   setUp(() async {
     // Unit tests use local desktop paths; mobile checks have explicit overrides.
@@ -37,7 +39,7 @@ void main() {
     _transientDirectAttempts = 0;
     _transientSegmentAttempts = 0;
     _serverRequests = 0;
-    _serveRequests(server);
+    _serveRequests(server, (request) => serveDirectRanges(request));
   });
 
   tearDown(() async {
@@ -381,6 +383,206 @@ void main() {
       expect(File(result.localMediaPath).readAsStringSync(), 'direct-body');
     });
 
+    group('direct byte ranges', () {
+      const blockSize = 1024;
+      const tag = '"video-v1"';
+      final payload = List.generate(3500, (index) => index % 251);
+      late DownloadManager manager;
+      late DownloadEpisode episode;
+      late DownloadRequest request;
+      late File temporaryFile;
+
+      setUp(() async {
+        final directory = Directory(p.join(tempDir.path, 'source_1', '1'));
+        await directory.create(recursive: true);
+        temporaryFile = File(p.join(directory.path, 'video.mp4.tmp'));
+        manager = _manager(tempDir);
+        episode = _episode(url: 'direct-ranges')
+          ..downloadDirectory = directory.path;
+        request = _request(
+          episode: episode,
+          episodeUrl: episode.episodeUrl,
+          baseUri: baseUri,
+          networkMediaUrl: baseUri.resolve('/direct-ranges.mp4').toString(),
+        );
+      });
+
+      void sendRange(HttpResponse response, int offset, int end,
+          {int? total, List<int>? body}) {
+        response.statusCode = HttpStatus.partialContent;
+        response.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $offset-$end/${total ?? payload.length}',
+        );
+        response.add(body ?? payload.sublist(offset, end + 1));
+      }
+
+      test('continues capped 206 responses until the whole file is written',
+          () async {
+        final ranges = <String?>[];
+        final validators = <String?>[];
+        final bytesBeforeRequest = <int>[];
+        final publishedBeforeRequest = <bool>[];
+        serveDirectRanges = (request) {
+          final range = request.headers.value(HttpHeaders.rangeHeader);
+          ranges.add(range);
+          validators.add(request.headers.value(HttpHeaders.ifRangeHeader));
+          bytesBeforeRequest.add(episode.totalBytes);
+          publishedBeforeRequest.add(
+            File(p.join(temporaryFile.parent.path, 'video.mp4')).existsSync(),
+          );
+          final offset = range == null
+              ? 0
+              : int.parse(range.substring(6, range.length - 1));
+          request.response.headers.set(HttpHeaders.etagHeader, tag);
+          sendRange(request.response, offset,
+              min(offset + blockSize, payload.length) - 1);
+        };
+
+        final done = _waitForCompletion(manager);
+        await manager.enqueue(request);
+        final result = await done;
+
+        expect(ranges, [null, 'bytes=1024-', 'bytes=2048-', 'bytes=3072-']);
+        expect(validators, [null, tag, tag, tag]);
+        expect(bytesBeforeRequest, [0, 1024, 2048, 3072]);
+        expect(publishedBeforeRequest, everyElement(isFalse));
+        expect(await File(result.localMediaPath).readAsBytes(), payload);
+        expect(result.totalSizeBytes, payload.length);
+        expect(result.progressPercent, 100);
+        expect(await temporaryFile.exists(), isFalse);
+        expect(await File('${temporaryFile.path}.etag').exists(), isFalse);
+      });
+
+      for (final invalid in ['offset', 'total', 'etag', 'short', 'long']) {
+        test('fails when a continuation has an invalid $invalid', () async {
+          serveDirectRanges = (request) {
+            final response = request.response;
+            if (request.headers.value(HttpHeaders.rangeHeader) == null) {
+              response.headers.set(HttpHeaders.etagHeader, tag);
+              sendRange(response, 0, blockSize - 1);
+              return;
+            }
+            response.headers.set(
+              HttpHeaders.etagHeader,
+              invalid == 'etag' ? '"video-v2"' : tag,
+            );
+            final bodyLength = switch (invalid) {
+              'short' => blockSize - 1,
+              'long' => blockSize + 1,
+              _ => blockSize,
+            };
+            sendRange(
+              response,
+              invalid == 'offset' ? blockSize - 1 : blockSize,
+              2 * blockSize - 1,
+              total: invalid == 'total' ? payload.length + 1 : payload.length,
+              body: payload.sublist(blockSize, blockSize + bodyLength),
+            );
+          };
+
+          final done = _waitForStatus(manager, DownloadStatus.failed);
+          await manager.enqueue(request);
+          final result = await done;
+
+          expect(result.localMediaPath, isEmpty);
+          expect(result.progressPercent, lessThan(100));
+          if (invalid == 'total' || invalid == 'etag') {
+            expect(await temporaryFile.exists(), isFalse);
+          } else {
+            final prefix = await temporaryFile.readAsBytes();
+            expect(prefix.length, inInclusiveRange(blockSize, 2 * blockSize));
+            expect(prefix, payload.sublist(0, prefix.length));
+          }
+        });
+      }
+
+      test('keeps an existing prefix when the full response is empty',
+          () async {
+        final prefix = payload.sublist(0, blockSize);
+        await temporaryFile.writeAsBytes(prefix);
+        serveDirectRanges = (request) => request.response.contentLength = 0;
+
+        final done = _waitForStatus(manager, DownloadStatus.failed);
+        await manager.resume(request);
+        final result = await done;
+
+        expect(result.localMediaPath, isEmpty);
+        expect(result.totalBytes, prefix.length);
+        expect(await temporaryFile.readAsBytes(), prefix);
+      });
+
+      for (final status in [
+        HttpStatus.ok,
+        HttpStatus.requestedRangeNotSatisfiable
+      ]) {
+        test('recovers from HTTP $status on a legacy resume', () async {
+          await temporaryFile.writeAsBytes(payload.sublist(0, blockSize));
+          final ranges = <String?>[];
+          serveDirectRanges = (request) {
+            final range = request.headers.value(HttpHeaders.rangeHeader);
+            ranges.add(range);
+            if (range != null &&
+                status == HttpStatus.requestedRangeNotSatisfiable) {
+              request.response.statusCode = status;
+            } else {
+              request.response.add(payload.reversed.toList());
+            }
+          };
+
+          final done = _waitForCompletion(manager);
+          await manager.resume(request);
+          final result = await done;
+
+          expect(ranges, [
+            'bytes=1024-',
+            if (status == HttpStatus.requestedRangeNotSatisfiable) null,
+          ]);
+          expect(await File(result.localMediaPath).readAsBytes(),
+              payload.reversed.toList());
+        });
+      }
+
+      test('validates a completed temporary file after pausing and resuming',
+          () async {
+        serveDirectRanges = (request) {
+          request.response.headers.set(HttpHeaders.etagHeader, tag);
+          sendRange(request.response, 0, payload.length - 1);
+        };
+        final paused = Completer<void>();
+        manager.onProgress = (_, __, current, ___) {
+          if (current.status == DownloadStatus.downloading &&
+              current.totalBytes == payload.length) {
+            manager.pause(request.recordKey, request.episodeUrl);
+          } else if (current.status == DownloadStatus.paused) {
+            paused.complete();
+          }
+        };
+        await manager.enqueue(request);
+        await paused.future.timeout(const Duration(seconds: 10));
+        expect(await temporaryFile.readAsBytes(), payload);
+
+        String? range;
+        String? ifRange;
+        serveDirectRanges = (request) {
+          range = request.headers.value(HttpHeaders.rangeHeader);
+          ifRange = request.headers.value(HttpHeaders.ifRangeHeader);
+          request.response
+            ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+            ..headers.set(HttpHeaders.etagHeader, tag)
+            ..headers.set(
+                HttpHeaders.contentRangeHeader, 'bytes */${payload.length}');
+        };
+        final done = _waitForCompletion(manager);
+        await manager.resume(request);
+        final result = await done;
+
+        expect(range, 'bytes=${payload.length}-');
+        expect(ifRange, tag);
+        expect(await File(result.localMediaPath).readAsBytes(), payload);
+      });
+    });
+
     test('downloads m3u8 playlist segments and builds local playlist',
         () async {
       final episode = _episode(url: 'm3u8');
@@ -585,12 +787,15 @@ Future<DownloadEpisode> _waitForStatus(
   return completer.future.timeout(const Duration(seconds: 10));
 }
 
-void _serveRequests(HttpServer server) {
+void _serveRequests(
+    HttpServer server, void Function(HttpRequest) serveDirectRanges) {
   server.listen((request) async {
     _serverRequests++;
     switch (request.uri.path) {
       case '/direct.mp4':
         request.response.write('direct-body');
+      case '/direct-ranges.mp4':
+        serveDirectRanges(request);
       case '/direct-no-probe.mp4':
         if (request.headers.value(HttpHeaders.acceptHeader) != '*/*') {
           request.response.statusCode = HttpStatus.badRequest;

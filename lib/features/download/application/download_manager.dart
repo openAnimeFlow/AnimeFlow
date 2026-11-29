@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:anime_flow/features/download/domain/download_repository.dart';
@@ -276,6 +277,10 @@ class DownloadManager implements IDownloadManager {
             : error.toString();
       await _persistAndNotify(request, speed: 0);
     } finally {
+      if (request.episode.status == DownloadStatus.failed &&
+          request.episode.mediaType == 'direct') {
+        task.cancelToken.cancel('direct download failed');
+      }
       if (identical(_activeTasks[key], task)) {
         _activeTasks.remove(key);
       }
@@ -421,131 +426,222 @@ class DownloadManager implements IDownloadManager {
     _SpeedTracker speedTracker,
   ) async {
     final episode = request.episode;
-    final episodeDir = episode.downloadDirectory;
-    final filePath = p.join(episodeDir, 'video.mp4');
-    final tmpPath = '$filePath.tmp';
-    final tmpFile = File(tmpPath);
+    final filePath = p.join(episode.downloadDirectory, 'video.mp4');
+    final tmpFile = File('$filePath.tmp');
+    final validator = _DirectFileValidator(tmpFile, request.networkMediaUrl);
+    var received = await tmpFile.exists() ? await tmpFile.length() : 0;
+    String? strongETag;
 
-    var existingBytes = 0;
-    if (await tmpFile.exists()) {
-      existingBytes = await tmpFile.length();
+    Future<void> discardPrefix() async {
+      await tmpFile.delete();
+      received = 0;
+      strongETag = null;
+      episode
+        ..totalBytes = 0
+        ..totalSizeBytes = 0
+        ..progressPercent = 0;
+      await validator.clear();
     }
 
-    var response = await _getDirectStreamWithRetry(request, task,
-        existingBytes: existingBytes, tmpFile: tmpFile);
-    existingBytes = response.existingBytes;
-    var totalSize = _totalSize(response.response, existingBytes);
     episode
       ..mediaType = 'direct'
       ..totalSegments = 1
-      ..downloadedSegments = existingBytes > 0 ? 0 : 0
-      ..totalBytes = existingBytes
-      ..totalSizeBytes = totalSize
-      ..progressPercent = totalSize > 0 ? existingBytes / totalSize * 100 : 0;
+      ..downloadedSegments = 0;
+    if (received > 0 && await validator.file.exists()) {
+      strongETag = await validator.read();
+      if (strongETag == null) await discardPrefix();
+    }
+    episode.totalBytes = received;
+    if (received == 0) {
+      episode
+        ..totalSizeBytes = 0
+        ..progressPercent = 0;
+    }
     await _persistAndNotify(request, speed: speedTracker.currentSpeed);
 
-    IOSink sink = tmpFile.openWrite(
-      mode: existingBytes > 0 ? FileMode.append : FileMode.write,
-    );
-    var received = existingBytes;
-
+    int? totalSize;
+    var sessionBytes = 0;
     var streamAttempts = 0;
     while (true) {
+      task.throwIfStopped();
+      final headers = _directDownloadHeaders(request.httpHeaders);
+      if (received > 0) {
+        headers[HttpHeaders.rangeHeader] = 'bytes=$received-';
+        if (strongETag != null) {
+          headers[HttpHeaders.ifRangeHeader] = strongETag!;
+        }
+      }
+
+      final Response<ResponseBody> response;
       try {
-        await for (final chunk in response.response.data!.stream) {
+        response = await _getDirectStreamWithRetry(request, task, headers);
+      } on DioException catch (error) {
+        task.throwIfStopped();
+        final rejected = error.response;
+        if (rejected?.statusCode != HttpStatus.requestedRangeNotSatisfiable ||
+            received == 0) {
+          rethrow;
+        }
+        final range =
+            rejected!.headers[HttpHeaders.contentRangeHeader]?.singleOrNull;
+        final tag = rejected.headers[HttpHeaders.etagHeader]?.singleOrNull;
+        // File length alone cannot verify that the cached bytes are current.
+        if (totalSize == null &&
+            strongETag != null &&
+            tag == strongETag &&
+            range?.trim().toLowerCase() == 'bytes */$received') {
+          break;
+        }
+        await discardPrefix();
+        if (totalSize != null) rethrow;
+        continue;
+      }
+      task.throwIfStopped();
+
+      final encodings = response.headers[HttpHeaders.contentEncodingHeader];
+      final encoded = (encodings ?? const <String>[])
+          .expand((value) => value.split(','))
+          .map((value) => value.trim().toLowerCase())
+          .any((value) => value.isNotEmpty && value != 'identity');
+      // dart:io automatically decodes gzip, so its wire offsets cannot be
+      // used to append to the decoded bytes on disk.
+      if (encoded &&
+          (response.statusCode != HttpStatus.ok ||
+              encodings?.singleOrNull != 'gzip')) {
+        throw const HttpException('服务器返回了不支持的视频内容编码');
+      }
+      final contentLength = int.tryParse(
+        response.headers.value(HttpHeaders.contentLengthHeader) ?? '',
+      );
+      final tag = response.headers[HttpHeaders.etagHeader]?.singleOrNull;
+      final int? expectedEnd;
+      final int? responseTotal;
+      int offset;
+      if (response.statusCode == HttpStatus.partialContent) {
+        offset = received;
+        final range = _readPartialRange(response.headers, offset);
+        if ((totalSize != null && totalSize != range.total) ||
+            (strongETag != null && strongETag != tag)) {
+          await discardPrefix();
+          throw const HttpException('续传响应与已缓存的视频不一致');
+        }
+        expectedEnd = range.end + 1;
+        responseTotal = range.total;
+        if (contentLength != null && contentLength != expectedEnd - offset) {
+          throw const HttpException('视频分段长度与声明的字节范围不符');
+        }
+        totalSize = responseTotal;
+      } else if (response.statusCode == HttpStatus.ok) {
+        // Delay replacing the old prefix until the full response delivers data.
+        offset = 0;
+        responseTotal = encoded ? null : contentLength;
+        expectedEnd = responseTotal;
+      } else {
+        throw HttpException('服务器返回了意外的下载状态码 ${response.statusCode}');
+      }
+
+      RandomAccessFile? output;
+      var streamComplete = false;
+      try {
+        await for (final chunk in response.data!.stream) {
           task.throwIfStopped();
-          sink.add(chunk);
-          received += chunk.length;
+          if (chunk.isEmpty) continue;
+          if (expectedEnd != null && chunk.length > expectedEnd - offset) {
+            throw const FormatException('视频响应超过声明的字节范围');
+          }
+          if (output == null) {
+            output = await tmpFile.open(
+              mode: offset == 0 ? FileMode.write : FileMode.append,
+            );
+            if (offset == 0) {
+              received = 0;
+              totalSize = responseTotal;
+              await validator.clear();
+              // Only a response starting at zero can validate the prefix.
+              strongETag = !encoded && tag != null && _strongETag.hasMatch(tag)
+                  ? tag
+                  : null;
+              if (strongETag != null) await validator.save(strongETag!);
+            }
+          }
+          await output.writeFrom(chunk);
+          offset += chunk.length;
+          received = offset;
+          sessionBytes += chunk.length;
           episode
             ..totalBytes = received
-            ..progressPercent = totalSize > 0 ? received / totalSize * 100 : 0;
-          speedTracker.update(received);
+            ..totalSizeBytes = responseTotal ?? 0
+            ..progressPercent =
+                responseTotal != null ? received / responseTotal * 100 : 0;
+          speedTracker.update(sessionBytes);
           await _persistAndNotify(request, speed: speedTracker.currentSpeed);
         }
-        await sink.close();
-        break;
-      } catch (error) {
-        await sink.close();
         task.throwIfStopped();
-        if (streamAttempts++ >= 2) rethrow;
-        await Future<void>.delayed(
-            Duration(seconds: [1, 3][streamAttempts - 1]));
-        existingBytes = await tmpFile.length();
-        response = await _getDirectStreamWithRetry(request, task,
-            existingBytes: existingBytes, tmpFile: tmpFile);
-        existingBytes = response.existingBytes;
-        totalSize = _totalSize(response.response, existingBytes);
-        received = existingBytes;
-        sink = tmpFile.openWrite(
-          mode: existingBytes > 0 ? FileMode.append : FileMode.write,
-        );
+        if (output == null || (expectedEnd != null && offset != expectedEnd)) {
+          throw const FormatException('视频响应结束时未收到声明的全部字节');
+        }
+        streamComplete = true;
+      } catch (error) {
+        task.throwIfStopped();
+        if (error is! DioException &&
+            error is! SocketException &&
+            error is! HttpException) {
+          rethrow;
+        }
+        if (streamAttempts >= 2) rethrow;
+      } finally {
+        await output?.close();
+        if (encoded && output != null && !streamComplete) {
+          await discardPrefix();
+        }
       }
+      if (!streamComplete) {
+        await Future<void>.delayed(
+          Duration(seconds: [1, 3][streamAttempts++]),
+        );
+        continue;
+      }
+      if (totalSize == null || received == totalSize) break;
     }
 
     task.throwIfStopped();
-    if (await File(filePath).exists()) {
-      await File(filePath).delete();
-    }
     await tmpFile.rename(filePath);
+    try {
+      await validator.clear();
+    } on FileSystemException {
+      // A validator without a temporary file is ignored on the next download.
+    }
 
     episode
       ..downloadedSegments = 1
+      ..totalBytes = received
+      ..totalSizeBytes = received
       ..progressPercent = 100
       ..localMediaPath = filePath;
   }
 
-  Future<_DirectStreamResult> _getDirectStreamWithRetry(
+  Future<Response<ResponseBody>> _getDirectStreamWithRetry(
     DownloadRequest request,
-    _DownloadTask task, {
-    required int existingBytes,
-    required File tmpFile,
-    int maxRetries = 3,
-  }) async {
-    for (var attempt = 0; attempt < maxRetries; attempt++) {
-      var headers = _directDownloadHeaders(request.httpHeaders);
-      if (existingBytes > 0) {
-        headers['Range'] = 'bytes=$existingBytes-';
-      }
-      try {
-        final response = await _httpClient.getStream(
+    _DownloadTask task,
+    Map<String, String> headers,
+  ) async {
+    const maxRetries = 3;
+    Future<Response<ResponseBody>> getStream(Map<String, String> headers) =>
+        _httpClient.getStream(
           request.networkMediaUrl,
           headers: headers,
           cancelToken: task.cancelToken,
         );
-        if (existingBytes > 0 &&
-            response.statusCode != HttpStatus.partialContent) {
-          if (await tmpFile.exists()) await tmpFile.delete();
-          existingBytes = 0;
-        }
-        return _DirectStreamResult(response, existingBytes);
+
+    for (var attempt = 0; attempt < maxRetries; attempt++) {
+      task.throwIfStopped();
+      try {
+        return await getStream(headers);
       } on DioException catch (caughtError) {
         var error = caughtError;
-        if (error.response?.statusCode ==
-                HttpStatus.requestedRangeNotSatisfiable &&
-            existingBytes > 0) {
-          if (await tmpFile.exists()) {
-            await tmpFile.delete();
-          }
-          existingBytes = 0;
-          continue;
-        }
         if (_shouldRetryWithoutReferer(error, headers)) {
-          headers = _withoutReferer(headers);
-          if (existingBytes > 0) {
-            headers['Range'] = 'bytes=$existingBytes-';
-          }
           try {
-            final response = await _httpClient.getStream(
-              request.networkMediaUrl,
-              headers: headers,
-              cancelToken: task.cancelToken,
-            );
-            if (existingBytes > 0 &&
-                response.statusCode != HttpStatus.partialContent) {
-              if (await tmpFile.exists()) await tmpFile.delete();
-              existingBytes = 0;
-            }
-            return _DirectStreamResult(response, existingBytes);
+            return await getStream(_withoutReferer(headers));
           } on DioException catch (refererError) {
             error = refererError;
           }
@@ -554,7 +650,7 @@ class DownloadManager implements IDownloadManager {
         if (!_shouldRetryDirect(error) || attempt == maxRetries - 1) {
           throw error;
         }
-        await Future<void>.delayed(Duration(seconds: [1, 3, 9][attempt]));
+        await Future<void>.delayed(Duration(seconds: [1, 3][attempt]));
       }
     }
     throw StateError('直链下载失败');
@@ -746,7 +842,10 @@ class DownloadManager implements IDownloadManager {
     return {
       ...headers,
       'accept': headers['accept'] ?? headers['Accept'] ?? '*/*',
-    };
+    }
+      ..removeWhere(
+          (key, _) => _directManagedHeaders.contains(key.toLowerCase()))
+      ..[HttpHeaders.acceptEncodingHeader] = 'identity';
   }
 
   bool _shouldRetryWithoutReferer(
@@ -889,29 +988,58 @@ class DownloadManager implements IDownloadManager {
   static String _segmentPath(String episodeDir, int index) {
     return p.join(episodeDir, 'seg_${index.toString().padLeft(5, '0')}.ts');
   }
-
-  static int _totalSize(Response<ResponseBody> response, int existingBytes) {
-    final contentRange = response.headers.value('content-range');
-    if (contentRange != null) {
-      final match = RegExp(r'/(\d+)$').firstMatch(contentRange);
-      if (match != null) {
-        return int.parse(match.group(1)!);
-      }
-    }
-
-    final contentLength = int.tryParse(
-          response.headers.value(Headers.contentLengthHeader) ?? '',
-        ) ??
-        0;
-    return existingBytes + contentLength;
-  }
 }
 
-class _DirectStreamResult {
-  const _DirectStreamResult(this.response, this.existingBytes);
+const _directManagedHeaders = {
+  HttpHeaders.rangeHeader,
+  HttpHeaders.ifRangeHeader,
+  HttpHeaders.acceptEncodingHeader,
+};
+final _contentRange =
+    RegExp(r'^bytes (\d+)-(\d+)/(\d+)$', caseSensitive: false);
+final _strongETag = RegExp(r'^"[\x21\x23-\x7e\x80-\xff]*"$');
 
-  final Response<ResponseBody> response;
-  final int existingBytes;
+({int end, int total}) _readPartialRange(Headers headers, int offset) {
+  final value = headers[HttpHeaders.contentRangeHeader]?.singleOrNull;
+  final match = _contentRange.firstMatch(value?.trim() ?? '');
+  final start = int.tryParse(match?.group(1) ?? '');
+  final end = int.tryParse(match?.group(2) ?? '');
+  final total = int.tryParse(match?.group(3) ?? '');
+  if (start != offset ||
+      end == null ||
+      end < offset ||
+      total == null ||
+      end >= total) {
+    throw const HttpException('服务器返回了不一致的视频字节范围');
+  }
+  return (end: end, total: total);
+}
+
+class _DirectFileValidator {
+  _DirectFileValidator(File temporaryFile, String url)
+      : file = File('${temporaryFile.path}.etag'),
+        resource = sha256.convert(utf8.encode(url)).toString();
+
+  final File file;
+  final String resource;
+
+  Future<String?> read() async {
+    final lines = await file.readAsLines(encoding: latin1);
+    if (lines.length == 2 &&
+        lines.first == resource &&
+        _strongETag.hasMatch(lines.last)) {
+      return lines.last;
+    }
+    return null;
+  }
+
+  Future<void> save(String tag) async {
+    await file.writeAsString('$resource\n$tag', encoding: latin1, flush: true);
+  }
+
+  Future<void> clear() async {
+    if (await file.exists()) await file.delete();
+  }
 }
 
 class _DownloadTask {

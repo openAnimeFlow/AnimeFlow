@@ -13,6 +13,9 @@ import 'package:riverpod_annotation/experimental/scope.dart';
 class RecommendationsView extends ConsumerWidget {
   const RecommendationsView({super.key});
 
+  static const _coverWidth = 80.0;
+  static const _coverHeight = 116.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -20,7 +23,6 @@ class RecommendationsView extends ConsumerWidget {
 
     return recommendations.when(
       loading: () => _buildSection(
-        context,
         l10n: l10n,
         child: const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
@@ -28,9 +30,9 @@ class RecommendationsView extends ConsumerWidget {
         ),
       ),
       error: (error, _) => _buildSection(
-        context,
         l10n: l10n,
-        child: _RecommendationError(
+        child: _buildRecommendationError(
+          context,
           message: resolveAnimeFlowErrorMessage(
             error,
             fallback: l10n.recommendationLoadFailed,
@@ -44,11 +46,11 @@ class RecommendationsView extends ConsumerWidget {
           return const SizedBox.shrink();
         }
         return _buildSection(
-          context,
           l10n: l10n,
           child: Column(
             children: [
-              for (final subject in item.data) _RecommendationTile(subject),
+              for (final subject in item.data)
+                _buildRecommendationCard(context, subject),
             ],
           ),
         );
@@ -56,47 +58,43 @@ class RecommendationsView extends ConsumerWidget {
     );
   }
 
-  Widget _buildSection(BuildContext context,
-      {required Widget child, required AppLocalizations l10n}) {
+  Widget _buildSection({
+    required Widget child,
+    required AppLocalizations l10n,
+  }) {
     return Column(
+      spacing: 8,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           l10n.recommendationsTitle,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8),
         child,
       ],
     );
   }
-}
 
-class _RecommendationTile extends StatelessWidget {
-  const _RecommendationTile(this.subject);
-
-  static const _coverHeight = 104.0;
-
-  final Subject subject;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRecommendationCard(BuildContext context, Subject subject) {
     final colorScheme = Theme.of(context).colorScheme;
     final title = subject.nameCN.isEmpty ? subject.name : subject.nameCN;
     final rating = subject.rating;
     final metadata = [
       if (rating.score > 0)
-        _RecommendationMeta(
+        _buildRecommendationMeta(
+          context,
           icon: Icons.star_rounded,
           label: rating.score.toStringAsFixed(1),
         ),
       if (rating.rank > 0)
-        _RecommendationMeta(
+        _buildRecommendationMeta(
+          context,
           icon: Icons.leaderboard_rounded,
           label: '#${rating.rank}',
         ),
       if (rating.total > 0)
-        _RecommendationMeta(
+        _buildRecommendationMeta(
+          context,
           icon: Icons.people_alt_rounded,
           label: '${rating.total}',
         ),
@@ -106,8 +104,8 @@ class _RecommendationTile extends StatelessWidget {
       elevation: 0,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => appNavigatorOf(context)
-            .openAnimeInfoFromExtra<void>(InfoRouteExtra(
+        onTap: () =>
+            appNavigatorOf(context).openAnimeInfoFromExtra<void>(InfoRouteExtra(
           id: subject.id,
           name: title,
           image: subject.images.large,
@@ -115,16 +113,14 @@ class _RecommendationTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 72,
+            AnimationNetworkImage(
+              width: _coverWidth,
               height: _coverHeight,
-              child: AnimationNetworkImage(
-                borderRadius: BorderRadius.circular(8),
-                url: subject.images.common.isNotEmpty
-                    ? subject.images.common
-                    : subject.images.large,
-                fit: BoxFit.cover,
-              ),
+              borderRadius: BorderRadius.circular(8),
+              url: subject.images.large.isNotEmpty
+                  ? subject.images.large
+                  : subject.images.common,
+              fit: BoxFit.cover,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -176,19 +172,12 @@ class _RecommendationTile extends StatelessWidget {
       ),
     );
   }
-}
 
-class _RecommendationMeta extends StatelessWidget {
-  const _RecommendationMeta({
-    required this.icon,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRecommendationMeta(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+  }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -210,21 +199,13 @@ class _RecommendationMeta extends StatelessWidget {
       ],
     );
   }
-}
 
-class _RecommendationError extends StatelessWidget {
-  const _RecommendationError({
-    required this.message,
-    required this.onRetry,
-    required this.retryLabel,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-  final String retryLabel;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRecommendationError(
+    BuildContext context, {
+    required String message,
+    required VoidCallback onRetry,
+    required String retryLabel,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(

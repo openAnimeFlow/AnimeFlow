@@ -186,6 +186,7 @@ class _DownloadResourceDialogState
     final selection = _selection;
     return Dialog(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
         width: 1000,

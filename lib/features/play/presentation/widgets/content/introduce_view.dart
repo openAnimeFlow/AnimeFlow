@@ -23,7 +23,7 @@ import 'package:anime_flow/features/play/presentation/providers/play_query_provi
 import 'package:anime_flow/features/play/presentation/widgets/dialog/play_video_source_dialog.dart';
 import 'package:anime_flow/features/play/presentation/widgets/layout_toggle_icon.dart';
 import 'package:anime_flow/features/play/presentation/widgets/player_settings_sheet.dart';
-import 'package:anime_flow/features/play/presentation/widgets/content/play_details_sheet.dart';
+import 'package:anime_flow/features/anime_info/presentation/widgets/anime_info_view.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -62,6 +62,7 @@ class _IntroduceViewState extends State<IntroduceView>
   Future<void> _showDetails() async {
     if (_detailsOpen) return;
     _detailsOpen = true;
+    var busy = false;
     try {
       await showPlayerSettingsSheet(
         context: context,
@@ -70,15 +71,78 @@ class _IntroduceViewState extends State<IntroduceView>
           closeOnMinExtent: true,
           builder: (context, scrollController, isBottomSheet) =>
               MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: true,
-                  removeTop: true,
-                  child: PlayDetailsSheet(scrollController: scrollController)),
+            context: context,
+            removeLeft: true,
+            removeTop: true,
+            child: StatefulBuilder(
+              builder: (context, setSheetState) => Consumer(
+                builder: (context, ref, _) {
+                  Future<void> play(Future<void> Function() action) async {
+                    if (busy || !context.mounted) return;
+                    final route = ModalRoute.of(context);
+                    if (route == null || !route.isActive) return;
+
+                    setSheetState(() => busy = true);
+                    try {
+                      await action();
+                      if (context.mounted && route.isCurrent) {
+                        Navigator.of(context).pop();
+                      }
+                    } catch (error) {
+                      if (context.mounted && route.isActive) {
+                        NotificationToast.show(
+                          error.toString(),
+                          title: AppLocalizations.of(context).error,
+                        );
+                      }
+                    } finally {
+                      busy = false;
+                      if (context.mounted) setSheetState(() {});
+                    }
+                  }
+
+                  return AbsorbPointer(
+                    absorbing: busy,
+                    child: AnimeInfoView(
+                      scrollController: scrollController,
+                      onPlay: () => play(
+                        () => ref.read(playSessionProvider).startPlaying(),
+                      ),
+                      onPlayEpisode: (id) =>
+                          play(() => _selectDetailsEpisode(context, ref, id)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
         ),
       );
     } finally {
       _detailsOpen = false;
     }
+  }
+
+  Future<void> _selectDetailsEpisode(
+    BuildContext context,
+    WidgetRef ref,
+    int episodeId,
+  ) async {
+    final route = ModalRoute.of(context);
+    final extra = ref.read(playExtraProvider);
+    if (!extra.isOfflineMode) {
+      await ref
+          .read(subjectEpisodesProvider(extra.playExtra.subjectId).notifier)
+          .loadUntilEpisodeId(episodeId);
+    }
+    if (!context.mounted || route?.isActive != true) return;
+    final current = await ref.read(episodesProvider.future);
+    if (!context.mounted || route?.isActive != true) return;
+    if (current.episodeId == episodeId) {
+      await ref.read(playSessionProvider).startPlaying();
+      return;
+    }
+    ref.read(episodesProvider.notifier).selectEpisode(episodeId);
   }
 
   void _loadMoreEpisodes(WidgetRef ref, {bool retry = false}) {

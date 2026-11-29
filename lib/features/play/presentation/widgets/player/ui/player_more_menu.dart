@@ -74,9 +74,12 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
       _PlayerMenuPage.rate => [
           for (final speed in RateButton.speeds)
             MenuItemButton(
+              closeOnActivate: false,
               trailingIcon: rate == speed ? const Icon(Icons.check) : null,
-              onPressed: () =>
-                  widget.onSelect(() => player.setPlaybackRate(speed)),
+              onPressed: () {
+                player.setPlaybackRate(speed);
+                _showPage(_PlayerMenuPage.main);
+              },
               child: Text('${speed}x'),
             ),
         ],
@@ -84,8 +87,13 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
           context,
           value: upscalePreset,
           capabilities: capabilities,
-          onChanged: player.setUpscalePreset,
-          onActivate: widget.onSelect,
+          closeOnActivate: false,
+          onChanged: (preset) async {
+            await player.setUpscalePreset(preset);
+            if (mounted && _page == _PlayerMenuPage.upscale) {
+              _showPage(_PlayerMenuPage.main);
+            }
+          },
         ),
       _PlayerMenuPage.videoSettings => const <Widget>[],
     };
@@ -102,7 +110,6 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
             ? VideoSettingsMenu(
                 key: const ValueKey(_PlayerMenuPage.videoSettings),
                 onBack: () => _showPage(_PlayerMenuPage.main),
-                onSelect: widget.onSelect,
               )
             : SingleChildScrollView(
                 key: ValueKey(_page),

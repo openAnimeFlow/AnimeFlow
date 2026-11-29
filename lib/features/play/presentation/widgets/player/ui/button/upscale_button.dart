@@ -15,6 +15,7 @@ List<MenuItemButton> buildUpscaleMenuItems(
   required UpscalePreset value,
   required PlayerCapabilities capabilities,
   required Future<void> Function(UpscalePreset) onChanged,
+  bool closeOnActivate = true,
   Widget Function(String label, bool isSelected)? buildLabel,
   void Function(VoidCallback)? onActivate,
 }) {
@@ -41,7 +42,7 @@ List<MenuItemButton> buildUpscaleMenuItems(
     final label = _upscaleLabels[preset]!;
     void apply() => select(preset);
     return MenuItemButton(
-      closeOnActivate: onActivate == null,
+      closeOnActivate: closeOnActivate && onActivate == null,
       onPressed: capabilities.supportsUpscalePreset(preset)
           ? onActivate == null
               ? apply

@@ -354,7 +354,7 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
                                 }
                               },
                               onSelected: (action) => action(),
-                              menuBuilder: (context, select) => AnimatedSize(
+                              menuBuilder: (context, _) => AnimatedSize(
                                 alignment: Alignment.topRight,
                                 duration:
                                     MediaQuery.disableAnimationsOf(context)
@@ -364,7 +364,7 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
                                 child: MediaQuery.removePadding(
                                     context: context,
                                     removeLeft: true,
-                                    child: VideoSettingsMenu(onSelect: select)),
+                                    child: const VideoSettingsMenu()),
                               ),
                             ),
                           if (fullscreen)

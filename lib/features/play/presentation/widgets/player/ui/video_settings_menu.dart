@@ -17,11 +17,9 @@ class VideoSettingsMenu extends ConsumerStatefulWidget {
   const VideoSettingsMenu({
     super.key,
     this.onBack,
-    required this.onSelect,
   });
 
   final VoidCallback? onBack;
-  final ValueChanged<VoidCallback> onSelect;
 
   @override
   ConsumerState<VideoSettingsMenu> createState() => _VideoSettingsMenuState();
@@ -62,13 +60,12 @@ class _VideoSettingsMenuState extends ConsumerState<VideoSettingsMenu> {
 
   void _applyTimer(Duration duration) {
     final player = ref.read(playSessionProvider);
-    widget.onSelect(() {
-      if (duration == Duration.zero) {
-        player.cancelScheduledStop();
-      } else {
-        player.stopPlaying(duration: duration);
-      }
-    });
+    if (duration == Duration.zero) {
+      player.cancelScheduledStop();
+    } else {
+      player.stopPlaying(duration: duration);
+    }
+    _showPage(_SettingsPage.main);
   }
 
   @override

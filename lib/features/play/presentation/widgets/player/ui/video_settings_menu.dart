@@ -190,6 +190,7 @@ class _VideoSettingsMenuState extends ConsumerState<VideoSettingsMenu> {
   }
 }
 
+@Dependencies([PlaybackInfo])
 class _PlaybackInfoPage extends ConsumerWidget {
   const _PlaybackInfoPage();
 

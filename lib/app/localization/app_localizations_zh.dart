@@ -734,6 +734,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get videoSettingsTitle => '视频设置';
 
   @override
+  String get playbackInfoTitle => '播放信息';
+
+  @override
+  String get playbackInfoStatus => '状态';
+
+  @override
+  String get playbackInfoMediaTitle => '标题';
+
+  @override
+  String get playbackInfoEpisode => '集数';
+
+  @override
+  String get playbackInfoProgress => '进度';
+
+  @override
+  String get playbackInfoResolution => '分辨率';
+
+  @override
+  String get playbackInfoFrameRate => '帧率';
+
+  @override
+  String get playbackInfoVideoCodec => '视频编码';
+
+  @override
+  String get playbackInfoVideoBitrate => '视频码率';
+
+  @override
+  String get playbackInfoAudioCodec => '音频编码';
+
+  @override
+  String get playbackInfoAudioBitrate => '音频码率';
+
+  @override
+  String get playbackInfoAudioFormat => '音频格式';
+
+  @override
+  String get playbackInfoInputRate => '实时输入';
+
+  @override
+  String get playbackInfoIdle => '空闲';
+
+  @override
+  String get playbackInfoPlaying => '播放中';
+
+  @override
+  String get playbackInfoPaused => '已暂停';
+
+  @override
+  String get playbackInfoCompleted => '已播完';
+
+  @override
+  String get playbackInfoSwitchingKernel => '正在切换内核';
+
+  @override
+  String get playbackInfoSoftwareDecoding => '软件解码';
+
+  @override
   String get scheduledOff => '定时关闭';
 
   @override
@@ -3424,6 +3481,63 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get videoSettingsTitle => '视频设置';
+
+  @override
+  String get playbackInfoTitle => '播放信息';
+
+  @override
+  String get playbackInfoStatus => '状态';
+
+  @override
+  String get playbackInfoMediaTitle => '标题';
+
+  @override
+  String get playbackInfoEpisode => '集数';
+
+  @override
+  String get playbackInfoProgress => '进度';
+
+  @override
+  String get playbackInfoResolution => '分辨率';
+
+  @override
+  String get playbackInfoFrameRate => '帧率';
+
+  @override
+  String get playbackInfoVideoCodec => '视频编码';
+
+  @override
+  String get playbackInfoVideoBitrate => '视频码率';
+
+  @override
+  String get playbackInfoAudioCodec => '音频编码';
+
+  @override
+  String get playbackInfoAudioBitrate => '音频码率';
+
+  @override
+  String get playbackInfoAudioFormat => '音频格式';
+
+  @override
+  String get playbackInfoInputRate => '实时输入';
+
+  @override
+  String get playbackInfoIdle => '空闲';
+
+  @override
+  String get playbackInfoPlaying => '播放中';
+
+  @override
+  String get playbackInfoPaused => '已暂停';
+
+  @override
+  String get playbackInfoCompleted => '已播完';
+
+  @override
+  String get playbackInfoSwitchingKernel => '正在切换内核';
+
+  @override
+  String get playbackInfoSoftwareDecoding => '软件解码';
 
   @override
   String get scheduledOff => '定时关闭';
@@ -6117,6 +6231,63 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get videoSettingsTitle => '影片設定';
 
   @override
+  String get playbackInfoTitle => '播放資訊';
+
+  @override
+  String get playbackInfoStatus => '狀態';
+
+  @override
+  String get playbackInfoMediaTitle => '標題';
+
+  @override
+  String get playbackInfoEpisode => '集數';
+
+  @override
+  String get playbackInfoProgress => '進度';
+
+  @override
+  String get playbackInfoResolution => '解像度';
+
+  @override
+  String get playbackInfoFrameRate => '幀率';
+
+  @override
+  String get playbackInfoVideoCodec => '影片編碼';
+
+  @override
+  String get playbackInfoVideoBitrate => '影片位元率';
+
+  @override
+  String get playbackInfoAudioCodec => '音訊編碼';
+
+  @override
+  String get playbackInfoAudioBitrate => '音訊位元率';
+
+  @override
+  String get playbackInfoAudioFormat => '音訊格式';
+
+  @override
+  String get playbackInfoInputRate => '即時輸入';
+
+  @override
+  String get playbackInfoIdle => '閒置';
+
+  @override
+  String get playbackInfoPlaying => '播放中';
+
+  @override
+  String get playbackInfoPaused => '已暫停';
+
+  @override
+  String get playbackInfoCompleted => '已播畢';
+
+  @override
+  String get playbackInfoSwitchingKernel => '正在切換內核';
+
+  @override
+  String get playbackInfoSoftwareDecoding => '軟件解碼';
+
+  @override
   String get scheduledOff => '定時關閉';
 
   @override
@@ -8807,6 +8978,63 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get videoSettingsTitle => '影片設定';
+
+  @override
+  String get playbackInfoTitle => '播放資訊';
+
+  @override
+  String get playbackInfoStatus => '狀態';
+
+  @override
+  String get playbackInfoMediaTitle => '標題';
+
+  @override
+  String get playbackInfoEpisode => '集數';
+
+  @override
+  String get playbackInfoProgress => '進度';
+
+  @override
+  String get playbackInfoResolution => '解析度';
+
+  @override
+  String get playbackInfoFrameRate => '影格率';
+
+  @override
+  String get playbackInfoVideoCodec => '影片編碼';
+
+  @override
+  String get playbackInfoVideoBitrate => '影片位元率';
+
+  @override
+  String get playbackInfoAudioCodec => '音訊編碼';
+
+  @override
+  String get playbackInfoAudioBitrate => '音訊位元率';
+
+  @override
+  String get playbackInfoAudioFormat => '音訊格式';
+
+  @override
+  String get playbackInfoInputRate => '即時輸入';
+
+  @override
+  String get playbackInfoIdle => '閒置';
+
+  @override
+  String get playbackInfoPlaying => '播放中';
+
+  @override
+  String get playbackInfoPaused => '已暫停';
+
+  @override
+  String get playbackInfoCompleted => '已播畢';
+
+  @override
+  String get playbackInfoSwitchingKernel => '正在切換核心';
+
+  @override
+  String get playbackInfoSoftwareDecoding => '軟體解碼';
 
   @override
   String get scheduledOff => '定時關閉';

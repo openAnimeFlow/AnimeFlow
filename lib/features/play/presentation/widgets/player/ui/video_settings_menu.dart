@@ -1,18 +1,22 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/utils/format_time_util.dart';
+import 'package:anime_flow/core/utils/utils.dart';
+import 'package:anime_flow/features/play/domain/player/playback_phase.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/presentation/extensions/player_kernel_localization.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
+import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
 
-enum _SettingsPage { main, timer, kernel }
+enum _SettingsPage { main, timer, kernel, playbackInfo }
 
-@Dependencies([playSession, PlayStateNotifier])
+@Dependencies([playSession, PlayStateNotifier, PlaybackInfo])
 class VideoSettingsMenu extends ConsumerStatefulWidget {
   const VideoSettingsMenu({
     super.key,
@@ -118,6 +122,14 @@ class _VideoSettingsMenuState extends ConsumerState<VideoSettingsMenu> {
             onPressed: busy ? null : () => _showPage(_SettingsPage.kernel),
             child: Text('${l10n.playerKernel} · ${l10n.kernelLabel(kernel)}'),
           ),
+          MenuItemButton(
+            closeOnActivate: false,
+            overflowAxis: Axis.vertical,
+            leadingIcon: const Icon(Icons.analytics_outlined),
+            trailingIcon: const Icon(Icons.chevron_right),
+            onPressed: () => _showPage(_SettingsPage.playbackInfo),
+            child: Text(l10n.playbackInfoTitle),
+          ),
           SwitchListTile(
             title: Text(l10n.hardwareDecoding),
             value: ref.read(playPreferencesProvider).hardwareDecoder,
@@ -140,31 +152,175 @@ class _VideoSettingsMenuState extends ConsumerState<VideoSettingsMenu> {
               child: Text(l10n.kernelLabel(option)),
             ),
         ],
+      _SettingsPage.playbackInfo => [const _PlaybackInfoPage()],
     };
     return SizedBox(
-      width: 256,
+      width: _page == _SettingsPage.playbackInfo ? 360 : 256,
       child: PlayerMenuPageSwitcher(
         mainPageKey: const ValueKey(_SettingsPage.main),
-        child: SingleChildScrollView(
+        child: Column(
           key: ValueKey(_page),
-          primary: false,
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (onBack != null)
-                MenuItemButton(
-                  closeOnActivate: false,
-                  overflowAxis: Axis.vertical,
-                  leadingIcon: const BackButtonIcon(),
-                  onPressed: onBack,
-                  child: Text(l10n.back),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (onBack != null)
+              MenuItemButton(
+                closeOnActivate: false,
+                overflowAxis: Axis.vertical,
+                leadingIcon: const BackButtonIcon(),
+                onPressed: onBack,
+                child: Text(l10n.back),
+              ),
+            Flexible(
+              child: SingleChildScrollView(
+                primary: false,
+                padding:
+                    EdgeInsets.only(top: onBack == null ? 6 : 0, bottom: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: items,
                 ),
-              ...items,
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _PlaybackInfoPage extends ConsumerWidget {
+  const _PlaybackInfoPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final formatNumber = NumberFormat('0.##', l10n.localeName).format;
+
+    final info = ref.watch(playbackInfoProvider);
+    final playback = info.playback;
+    final diagnostics = info.diagnostics;
+    final status = switch ((
+      playback.switchingKernel,
+      playback.buffering,
+      playback.phase,
+    )) {
+      (true, _, _) => l10n.playbackInfoSwitchingKernel,
+      (_, _, PlaybackPhase.error) => l10n.error,
+      (_, true, _) || (_, _, PlaybackPhase.buffering) => l10n.buffering,
+      (_, _, PlaybackPhase.idle) => l10n.playbackInfoIdle,
+      (
+        _,
+        _,
+        PlaybackPhase.resolving ||
+            PlaybackPhase.resolved ||
+            PlaybackPhase.opening
+      ) =>
+        l10n.loading,
+      (_, _, PlaybackPhase.playing) => l10n.playbackInfoPlaying,
+      (_, _, PlaybackPhase.paused) => l10n.playbackInfoPaused,
+      (_, _, PlaybackPhase.completed) => l10n.playbackInfoCompleted,
+    };
+    final episodeTitle = info.episodeTitle?.trim();
+    final episode = [
+      if (info.episodeNumber case final number?) formatNumber(number),
+      if (episodeTitle != null && episodeTitle.isNotEmpty) episodeTitle,
+    ].join(' · ');
+    final audioFormat = [
+      if (diagnostics?.audioSampleRateHz case final rate?) '$rate Hz',
+      if (diagnostics?.audioChannels case final channels?) '$channels ch',
+    ].join(' / ');
+    final position = FormatTimeUtil.formatDuration(playback.position);
+    final progress = playback.duration > Duration.zero
+        ? '$position / ${FormatTimeUtil.formatDuration(playback.duration)}'
+        : playback.position > Duration.zero
+            ? position
+            : null;
+    final width = diagnostics?.width;
+    final height = diagnostics?.height;
+    final fps = diagnostics?.framesPerSecond;
+    final inputBytesPerSecond = diagnostics?.inputBytesPerSecond;
+    final rows = <(String, String?)>[
+      (l10n.playerKernel, l10n.kernelLabel(playback.kernel)),
+      (l10n.playbackInfoStatus, status),
+      (l10n.playbackInfoMediaTitle, info.subjectTitle),
+      (l10n.playbackInfoEpisode, episode),
+      (l10n.playbackInfoProgress, progress),
+      (l10n.playbackRate, '${formatNumber(playback.rate)}×'),
+      (
+        l10n.playbackInfoResolution,
+        width != null && height != null ? '$width × $height' : null,
+      ),
+      (
+        l10n.playbackInfoFrameRate,
+        fps == null ? null : '${formatNumber(fps)} fps',
+      ),
+      (l10n.playbackInfoVideoCodec, diagnostics?.videoCodec),
+      (
+        l10n.playbackInfoVideoBitrate,
+        Utils.formatBitrate(
+          diagnostics?.videoBitsPerSecond,
+          locale: l10n.localeName,
+        ),
+      ),
+      (l10n.playbackInfoAudioCodec, diagnostics?.audioCodec),
+      (
+        l10n.playbackInfoAudioBitrate,
+        Utils.formatBitrate(
+          diagnostics?.audioBitsPerSecond,
+          locale: l10n.localeName,
+        ),
+      ),
+      (l10n.playbackInfoAudioFormat, audioFormat),
+      (
+        l10n.hardwareDecoding,
+        diagnostics?.hardwareDecoder == 'no'
+            ? l10n.playbackInfoSoftwareDecoding
+            : diagnostics?.hardwareDecoder,
+      ),
+      (
+        l10n.playbackInfoInputRate,
+        inputBytesPerSecond == null
+            ? null
+            : Utils.formatBitrate(
+                inputBytesPerSecond * 8,
+                locale: l10n.localeName,
+              ),
+      ),
+    ];
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          for (final (label, value) in rows)
+            if (value != null && value.trim().isNotEmpty)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      value,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+        ],
       ),
     );
   }

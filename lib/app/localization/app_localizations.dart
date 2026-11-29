@@ -1442,6 +1442,120 @@ abstract class AppLocalizations {
   /// **'视频设置'**
   String get videoSettingsTitle;
 
+  /// No description provided for @playbackInfoTitle.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放信息'**
+  String get playbackInfoTitle;
+
+  /// No description provided for @playbackInfoStatus.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'状态'**
+  String get playbackInfoStatus;
+
+  /// No description provided for @playbackInfoMediaTitle.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'标题'**
+  String get playbackInfoMediaTitle;
+
+  /// No description provided for @playbackInfoEpisode.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'集数'**
+  String get playbackInfoEpisode;
+
+  /// No description provided for @playbackInfoProgress.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'进度'**
+  String get playbackInfoProgress;
+
+  /// No description provided for @playbackInfoResolution.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'分辨率'**
+  String get playbackInfoResolution;
+
+  /// No description provided for @playbackInfoFrameRate.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'帧率'**
+  String get playbackInfoFrameRate;
+
+  /// No description provided for @playbackInfoVideoCodec.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'视频编码'**
+  String get playbackInfoVideoCodec;
+
+  /// No description provided for @playbackInfoVideoBitrate.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'视频码率'**
+  String get playbackInfoVideoBitrate;
+
+  /// No description provided for @playbackInfoAudioCodec.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'音频编码'**
+  String get playbackInfoAudioCodec;
+
+  /// No description provided for @playbackInfoAudioBitrate.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'音频码率'**
+  String get playbackInfoAudioBitrate;
+
+  /// No description provided for @playbackInfoAudioFormat.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'音频格式'**
+  String get playbackInfoAudioFormat;
+
+  /// No description provided for @playbackInfoInputRate.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'实时输入'**
+  String get playbackInfoInputRate;
+
+  /// No description provided for @playbackInfoIdle.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'空闲'**
+  String get playbackInfoIdle;
+
+  /// No description provided for @playbackInfoPlaying.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放中'**
+  String get playbackInfoPlaying;
+
+  /// No description provided for @playbackInfoPaused.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'已暂停'**
+  String get playbackInfoPaused;
+
+  /// No description provided for @playbackInfoCompleted.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'已播完'**
+  String get playbackInfoCompleted;
+
+  /// No description provided for @playbackInfoSwitchingKernel.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'正在切换内核'**
+  String get playbackInfoSwitchingKernel;
+
+  /// No description provided for @playbackInfoSoftwareDecoding.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'软件解码'**
+  String get playbackInfoSoftwareDecoding;
+
   /// No description provided for @scheduledOff.
   ///
   /// In zh_Hans, this message translates to:

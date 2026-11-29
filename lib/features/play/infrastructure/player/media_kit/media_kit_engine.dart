@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
+import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
@@ -16,7 +17,8 @@ import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'mpv_upscale_shaders.dart';
 import 'media_kit_video_validation.dart';
 
-class MediaKitEngine implements PlayerEngine, PlayerVideoSurface {
+class MediaKitEngine
+    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
   final bool adBlocker;
   final bool hardwareDecoder;
   Player? _player;
@@ -237,6 +239,75 @@ class MediaKitEngine implements PlayerEngine, PlayerVideoSurface {
       // 输入不支持该属性，或读取期间播放器已释放。
       return null;
     }
+  }
+
+  @override
+  Future<PlaybackDiagnostics?> readDiagnostics() async {
+    final player = _player;
+    final nativePlayer = player?.platform;
+    if (_disposed || player == null || nativePlayer is! NativePlayer) {
+      return null;
+    }
+
+    Future<String?> read(String property) async {
+      try {
+        final value = (await nativePlayer.getProperty(property)).trim();
+        return value.isEmpty ? null : value;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final [
+      width,
+      height,
+      fps,
+      videoCodec,
+      audioCodec,
+      videoBitrate,
+      audioBitrate,
+      sampleRate,
+      channels,
+      hardwareDecoder,
+    ] = await Future.wait([
+      read('video-params/w'),
+      read('video-params/h'),
+      read('estimated-vf-fps'),
+      read('video-codec'),
+      read('audio-codec'),
+      read('video-bitrate'),
+      read('audio-bitrate'),
+      read('audio-params/samplerate'),
+      read('audio-params/channel-count'),
+      read('hwdec-current'),
+    ]);
+    if (_disposed || !identical(player, _player)) return null;
+    final inputSpeed = await readCacheSpeed();
+    if (_disposed || !identical(player, _player)) return null;
+
+    int? positiveInt(String? value) {
+      final parsed = int.tryParse(value ?? '');
+      return parsed != null && parsed > 0 ? parsed : null;
+    }
+
+    double? positiveDouble(String? value) {
+      final parsed = double.tryParse(value ?? '');
+      return parsed != null && parsed.isFinite && parsed > 0 ? parsed : null;
+    }
+
+    return PlaybackDiagnostics(
+      width: positiveInt(width),
+      height: positiveInt(height),
+      framesPerSecond: positiveDouble(fps),
+      videoCodec: videoCodec,
+      audioCodec: audioCodec,
+      videoBitsPerSecond: positiveDouble(videoBitrate),
+      audioBitsPerSecond: positiveDouble(audioBitrate),
+      audioSampleRateHz: positiveInt(sampleRate),
+      audioChannels: positiveInt(channels),
+      hardwareDecoder: hardwareDecoder,
+      inputBytesPerSecond: inputSpeed,
+    );
   }
 
   Future<void> _applyShaders(Player player, String shaderList) async {

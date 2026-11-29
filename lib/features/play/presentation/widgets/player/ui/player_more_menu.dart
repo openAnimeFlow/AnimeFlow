@@ -1,5 +1,6 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
+import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/widgets/player/ui/button/rate_button.dart';
 import 'package:anime_flow/features/play/presentation/widgets/player/ui/button/upscale_button.dart';
@@ -10,7 +11,7 @@ import 'package:riverpod_annotation/experimental/scope.dart';
 
 enum _PlayerMenuPage { main, rate, upscale, videoSettings }
 
-@Dependencies([playSession, PlayStateNotifier])
+@Dependencies([playSession, PlayStateNotifier, PlaybackInfo])
 class PlayerMoreMenu extends ConsumerStatefulWidget {
   const PlayerMoreMenu({
     super.key,

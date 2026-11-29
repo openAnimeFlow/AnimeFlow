@@ -6,6 +6,7 @@ import 'package:anime_flow/features/play/application/play_session.dart';
 import 'package:anime_flow/features/play/domain/player/playback_phase.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
+import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
 import 'package:anime_flow/core/constants/layout_constant.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
@@ -33,6 +34,7 @@ import 'package:anime_flow/features/anime_info/presentation/providers/anime_info
 
 @Dependencies([
   playSession,
+  PlaybackInfo,
   PlayStateNotifier,
   VideoUiNotifier,
   VideoSourceNotifier,

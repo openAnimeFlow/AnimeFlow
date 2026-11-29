@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
+import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
@@ -18,7 +19,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// This intentionally uses the backend API instead of fvp.registerWith(), so
 /// MediaKit and FVP can coexist as explicitly selected engines.
-class FvpEngine implements PlayerEngine, PlayerVideoSurface {
+class FvpEngine
+    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
   FvpEngine({this.hardwareDecoder = true});
 
   final bool hardwareDecoder;
@@ -396,6 +398,34 @@ class FvpEngine implements PlayerEngine, PlayerVideoSurface {
 
   @override
   Future<double?> readCacheSpeed() async => null;
+
+  @override
+  Future<PlaybackDiagnostics?> readDiagnostics() async {
+    final player = _player;
+    if (_disposed || player == null || !_hasMedia) return null;
+
+    final info = player.mediaInfo;
+    final video = info.video?.firstOrNull?.codec;
+    final audio = info.audio?.firstOrNull?.codec;
+    if (video == null && audio == null) return null;
+
+    int? positiveInt(int? value) => value != null && value > 0 ? value : null;
+    double? positiveDouble(double? value) =>
+        value != null && value.isFinite && value > 0 ? value : null;
+    String? nonEmpty(String? value) => value?.isNotEmpty == true ? value : null;
+
+    return PlaybackDiagnostics(
+      width: positiveInt(video?.width),
+      height: positiveInt(video?.height),
+      framesPerSecond: positiveDouble(video?.frameRate),
+      videoCodec: nonEmpty(video?.codec),
+      audioCodec: nonEmpty(audio?.codec),
+      videoBitsPerSecond: positiveDouble(video?.bitRate.toDouble()),
+      audioBitsPerSecond: positiveDouble(audio?.bitRate.toDouble()),
+      audioSampleRateHz: positiveInt(audio?.sampleRate),
+      audioChannels: positiveInt(audio?.channels),
+    );
+  }
 
   @override
   Future<void> dispose() async {

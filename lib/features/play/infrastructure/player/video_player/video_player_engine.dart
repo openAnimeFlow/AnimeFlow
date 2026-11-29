@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
+import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
@@ -17,7 +18,8 @@ import 'package:video_player/video_player.dart';
 
 import 'video_player_upscale_shaders.dart';
 
-class VideoPlayerEngine implements PlayerEngine, PlayerVideoSurface {
+class VideoPlayerEngine
+    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
   /// Android/iOS 默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
   VideoPlayerEngine()
       : _videoEffects =
@@ -276,6 +278,74 @@ class VideoPlayerEngine implements PlayerEngine, PlayerVideoSurface {
 
   @override
   Future<double?> readCacheSpeed() async => null;
+
+  @override
+  Future<PlaybackDiagnostics?> readDiagnostics() async {
+    if (_disposed) return null;
+    final controller = _controller.value;
+    if (controller == null || !controller.value.isInitialized) return null;
+
+    Future<List<T>> readTracks<T>(
+      bool Function() supportsTracks,
+      Future<List<T>> Function() getTracks,
+    ) async {
+      try {
+        if (supportsTracks()) return await getTracks();
+      } catch (_) {
+        // 平台可能在媒体释放或切换期间无法返回轨道列表。
+      }
+      return <T>[];
+    }
+
+    final (videoTracks, audioTracks) = await (
+      readTracks(
+        controller.isVideoTrackSupportAvailable,
+        controller.getVideoTracks,
+      ),
+      readTracks(
+        controller.isAudioTrackSupportAvailable,
+        controller.getAudioTracks,
+      ),
+    ).wait;
+    if (_disposed || !identical(controller, _controller.value)) return null;
+
+    final size = controller.value.size;
+    final hasSize = size.isFinite && size.width >= 1 && size.height >= 1;
+    final selectedVideo = videoTracks.where((track) => track.isSelected);
+    // 自适应播放可能同时标记多个候选轨道。只采用能唯一识别的轨道。
+    final video = selectedVideo.singleOrNull ??
+        selectedVideo.where((track) {
+          return hasSize &&
+              track.width == size.width.round() &&
+              track.height == size.height.round();
+        }).singleOrNull ??
+        videoTracks.singleOrNull;
+    final audio = audioTracks.where((track) => track.isSelected).singleOrNull ??
+        audioTracks.singleOrNull;
+
+    int? positiveInt(int? value) => value != null && value > 0 ? value : null;
+    String? codecName(String? value) {
+      final name = value?.trim();
+      return name == null || name.isEmpty ? null : name;
+    }
+
+    final fps = video?.frameRate;
+    // AVFoundation 的 HLS variant 码率包含整条变体流。
+    final videoBitrate = video?.id.startsWith('variant_') == true
+        ? null
+        : positiveInt(video?.bitrate);
+    return PlaybackDiagnostics(
+      width: hasSize ? size.width.round() : positiveInt(video?.width),
+      height: hasSize ? size.height.round() : positiveInt(video?.height),
+      framesPerSecond: fps != null && fps.isFinite && fps > 0 ? fps : null,
+      videoCodec: codecName(video?.codec),
+      videoBitsPerSecond: videoBitrate?.toDouble(),
+      audioCodec: codecName(audio?.codec),
+      audioBitsPerSecond: positiveInt(audio?.bitrate)?.toDouble(),
+      audioSampleRateHz: positiveInt(audio?.sampleRate),
+      audioChannels: positiveInt(audio?.channelCount),
+    );
+  }
 
   void _onChanged() {
     final value = _controller.value?.value;

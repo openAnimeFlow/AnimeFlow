@@ -753,6 +753,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoSettingsTitle => 'Video settings';
 
   @override
+  String get playbackInfoTitle => 'Playback information';
+
+  @override
+  String get playbackInfoStatus => 'Status';
+
+  @override
+  String get playbackInfoMediaTitle => 'Title';
+
+  @override
+  String get playbackInfoEpisode => 'Episode';
+
+  @override
+  String get playbackInfoProgress => 'Progress';
+
+  @override
+  String get playbackInfoResolution => 'Resolution';
+
+  @override
+  String get playbackInfoFrameRate => 'Frame rate';
+
+  @override
+  String get playbackInfoVideoCodec => 'Video codec';
+
+  @override
+  String get playbackInfoVideoBitrate => 'Video bitrate';
+
+  @override
+  String get playbackInfoAudioCodec => 'Audio codec';
+
+  @override
+  String get playbackInfoAudioBitrate => 'Audio bitrate';
+
+  @override
+  String get playbackInfoAudioFormat => 'Audio format';
+
+  @override
+  String get playbackInfoInputRate => 'Input rate';
+
+  @override
+  String get playbackInfoIdle => 'Idle';
+
+  @override
+  String get playbackInfoPlaying => 'Playing';
+
+  @override
+  String get playbackInfoPaused => 'Paused';
+
+  @override
+  String get playbackInfoCompleted => 'Completed';
+
+  @override
+  String get playbackInfoSwitchingKernel => 'Switching kernel';
+
+  @override
+  String get playbackInfoSoftwareDecoding => 'Software decoding';
+
+  @override
   String get scheduledOff => 'Scheduled stop';
 
   @override

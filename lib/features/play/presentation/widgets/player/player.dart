@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:anime_flow/features/play/application/play_session.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
+import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/features/play/presentation/extensions/video_fit_presentation.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
@@ -25,6 +26,7 @@ import 'package:anime_flow/features/play/presentation/providers/danmaku_state_pr
 
 @Dependencies([
   playSession,
+  PlaybackInfo,
   PlayStateNotifier,
   VideoUiNotifier,
   VideoSourceNotifier,

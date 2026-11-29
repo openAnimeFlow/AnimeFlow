@@ -4,6 +4,7 @@ import 'package:anime_flow/features/play/domain/player/video_fit.dart';
 import 'dart:async';
 
 import 'package:anime_flow/features/play/application/playback_coordinator.dart';
+import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
@@ -13,6 +14,51 @@ import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('discards diagnostics from replaced media on the same engine', () async {
+    final pending = Completer<PlaybackDiagnostics>();
+    final factory = _FakeEngineFactory(configure: (engine) {
+      engine.diagnostics = () => pending.future;
+    });
+    final coordinator = PlaybackCoordinator(
+      engineFactory: factory.create,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    final readyMedia = coordinator.diagnosticsChanges
+        .where((media) => media.isReady)
+        .take(2)
+        .toList();
+    final source = _snapshot().source!;
+
+    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(await coordinator.readDiagnostics(), isNull);
+    await coordinator.createPlayer(source);
+    await coordinator.open();
+    final oldMedia = coordinator.diagnosticsMedia;
+    expect(oldMedia.isReady, isTrue);
+    final oldRead = coordinator.readDiagnostics();
+
+    await coordinator.createPlayer(source);
+    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(await coordinator.readDiagnostics(), isNull);
+    await coordinator.open();
+    final currentMedia = coordinator.diagnosticsMedia;
+    expect(currentMedia.isReady, isTrue);
+    expect(currentMedia.revision, greaterThan(oldMedia.revision));
+    expect(await readyMedia, [oldMedia, currentMedia]);
+    const current = PlaybackDiagnostics(width: 1920, height: 1080);
+    factory.created.single.diagnostics = () async => current;
+    pending.complete(const PlaybackDiagnostics(width: 720, height: 480));
+
+    expect(await oldRead, isNull);
+    expect(await coordinator.readDiagnostics(), same(current));
+    await coordinator.stop();
+    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(await coordinator.readDiagnostics(), isNull);
+  });
+
   test('opening media does not create another player', () async {
     final operations = <String>[];
     final factory = _FakeEngineFactory(configure: (engine) {
@@ -580,7 +626,7 @@ class _FakeEngineFactory {
   }
 }
 
-class _FakePlayerEngine implements PlayerEngine {
+class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   _FakePlayerEngine(this.kernel, {required this.shouldFail});
 
   @override
@@ -598,6 +644,10 @@ class _FakePlayerEngine implements PlayerEngine {
   double? volume;
   double? rate;
   Uint8List? screenshotBytes;
+  Future<PlaybackDiagnostics?> Function()? diagnostics;
+
+  @override
+  Future<PlaybackDiagnostics?> readDiagnostics() async => diagnostics?.call();
 
   @override
   var capabilities = const PlayerCapabilities();

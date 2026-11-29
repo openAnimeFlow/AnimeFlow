@@ -4,9 +4,35 @@ import 'package:anime_flow/core/constants/constants.dart';
 import 'package:anime_flow/core/network/api_path.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
+import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Utils {
+  /// 将 bit/s 按十进制单位格式化。
+  static String? formatBitrate(
+    num? bitsPerSecond, {
+    String? locale,
+    int maximumFractionDigits = 2,
+  }) {
+    if (bitsPerSecond == null || !bitsPerSecond.isFinite || bitsPerSecond < 0) {
+      return null;
+    }
+
+    const units = ['bps', 'kbps', 'Mbps', 'Gbps', 'Tbps'];
+    var value = bitsPerSecond.toDouble();
+    var unit = 0;
+    while (value >= 1000 && unit < units.length - 1) {
+      value /= 1000;
+      unit++;
+    }
+
+    final formatter = NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: maximumFractionDigits,
+    )..minimumFractionDigits = 0;
+    return '${formatter.format(value)} ${units[unit]}';
+  }
+
   // 从URL参数中解析 m3u8/mp4
   static String decodeVideoSource(String iframeUrl) {
     var decodedUrl = Uri.decodeFull(iframeUrl);

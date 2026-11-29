@@ -3,6 +3,7 @@ import 'package:anime_flow/features/play/presentation/widgets/player_settings_sh
 import 'package:anime_flow/features/play/presentation/widgets/dialog/danmaku_setting_dialog.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
+import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/core/constants/assets_path_constants.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/core/network/core/flow_response.dart';
@@ -32,6 +33,7 @@ import 'package:riverpod_annotation/experimental/scope.dart';
 /// 顶部区域控件
 @Dependencies([
   playSession,
+  PlaybackInfo,
   VideoUiNotifier,
   PlayStateNotifier,
   playExtra,

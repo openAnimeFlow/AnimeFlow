@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
@@ -9,6 +10,11 @@ import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/player_snapshot.dart';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
+
+typedef PlaybackDiagnosticsMedia = ({
+  int revision,
+  bool isReady,
+});
 
 /// 播放器基础协调层。
 class PlaybackCoordinator {
@@ -22,10 +28,10 @@ class PlaybackCoordinator {
   final PlayerEngineFactory engineFactory;
   final bool adBlocker;
   bool _hardwareDecoder;
-  final void Function(String message, Object error, StackTrace stackTrace)?
-      reportError;
-  final StreamController<PlayerEvent> _events =
-      StreamController<PlayerEvent>.broadcast();
+  final void Function(String message, Object error, StackTrace stackTrace)? reportError;
+  final StreamController<PlayerEvent> _events = StreamController<PlayerEvent>.broadcast();
+  final _diagnosticsChanges = StreamController<PlaybackDiagnosticsMedia>.broadcast();
+  PlaybackDiagnosticsMedia _diagnosticsMedia = (revision: 0, isReady: false);
   StreamSubscription<PlayerEvent>? _engineSubscription;
   PlayerEngine? _engine;
   bool _disposed = false;
@@ -38,6 +44,8 @@ class PlaybackCoordinator {
 
   PlayerKernel get kernel => engine.kernel;
   Stream<PlayerEvent> get events => _events.stream;
+  PlaybackDiagnosticsMedia get diagnosticsMedia => _diagnosticsMedia;
+  Stream<PlaybackDiagnosticsMedia> get diagnosticsChanges => _diagnosticsChanges.stream;
   PlayerCapabilities get capabilities => engine.capabilities;
 
   Future<void> initialize({PlayerKernel kernel = PlayerKernel.mediaKit}) {
@@ -54,18 +62,24 @@ class PlaybackCoordinator {
     })();
   }
 
-  Future<void> createPlayer(PlaybackSource source) =>
-      _run(() => engine.createPlayer(source));
+  Future<void> createPlayer(PlaybackSource source) => _run(() {
+        _setDiagnosticsMediaOpen(false);
+        return engine.createPlayer(source);
+      });
 
   Future<void> open({Duration? startPosition, bool autoPlay = false}) =>
-      _run(() => engine.open(
-            startPosition: startPosition,
-            autoPlay: autoPlay,
-          ));
+      _run(() async {
+        _setDiagnosticsMediaOpen(false);
+        await engine.open(startPosition: startPosition, autoPlay: autoPlay);
+        if (!_disposed) _setDiagnosticsMediaOpen(true);
+      });
 
   Future<void> play() => _run(() => engine.play());
   Future<void> pause() => _run(() => engine.pause());
-  Future<void> stop() => _run(() => engine.stop());
+  Future<void> stop() => _run(() {
+        _setDiagnosticsMediaOpen(false);
+        return engine.stop();
+      });
   Future<void> seek(Duration position) => _run(() => engine.seek(position));
   Future<void> setVolume(double volume) => _run(() => engine.setVolume(volume));
   Future<void> setRate(double rate) => _run(() => engine.setRate(rate));
@@ -84,6 +98,30 @@ class PlaybackCoordinator {
     if (_disposed || engine == null) return null;
     final speed = await engine.readCacheSpeed();
     return !_disposed && identical(engine, _engine) ? speed : null;
+  }
+
+  Future<PlaybackDiagnostics?> readDiagnostics() async {
+    final engine = _engine;
+    final media = _diagnosticsMedia;
+    if (_disposed || !media.isReady || engine is! PlaybackDiagnosticsReader) {
+      return null;
+    }
+    try {
+      final diagnostics =
+          await (engine as PlaybackDiagnosticsReader).readDiagnostics();
+      return !_disposed && media == _diagnosticsMedia ? diagnostics : null;
+    } catch (_) {
+      // 诊断数据可能在内核切换或媒体释放期间不可读。
+      return null;
+    }
+  }
+
+  void _setDiagnosticsMediaOpen(bool open) {
+    _diagnosticsMedia = (
+      revision: _diagnosticsMedia.revision + 1,
+      isReady: open,
+    );
+    _diagnosticsChanges.add(_diagnosticsMedia);
   }
 
   Future<T?> _run<T>(Future<T> Function() command) async {
@@ -143,6 +181,7 @@ class PlaybackCoordinator {
           // 提交后只清理旧内核；准备失败时继续保留原内核。
           final previousSubscription = _engineSubscription;
           _engine = next;
+          _setDiagnosticsMediaOpen(source != null);
           _hardwareDecoder = hardwareDecoder ?? _hardwareDecoder;
           _subscribeToEngine(next);
           await _cleanup(previousSubscription?.cancel);
@@ -180,6 +219,7 @@ class PlaybackCoordinator {
     await _cleanup(_engine?.dispose);
     _engine = null;
     await _cleanup(_events.close);
+    await _cleanup(_diagnosticsChanges.close);
   }
 
   void _subscribeToEngine(PlayerEngine engine) {

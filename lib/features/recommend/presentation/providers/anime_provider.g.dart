@@ -33,7 +33,7 @@ final class AnimeHotProvider
   AnimeHot create() => AnimeHot();
 }
 
-String _$animeHotHash() => r'da1e02a8af8b0617fba709ea31a34c35efa350b8';
+String _$animeHotHash() => r'3252634899e2252506c5513c256f6fbacbd48e4b';
 
 abstract class _$AnimeHot extends $AsyncNotifier<AnimeHotState> {
   FutureOr<AnimeHotState> build();

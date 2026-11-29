@@ -15,7 +15,6 @@ class AnimeHotState {
     this.hasMore = true,
     this.errorMessage,
     this.isRefreshing = false,
-    this.hasUpdate = false,
   });
 
   final List<Data> items;
@@ -24,7 +23,6 @@ class AnimeHotState {
   final bool hasMore;
   final String? errorMessage;
   final bool isRefreshing;
-  final bool hasUpdate;
 
   AnimeHotState copyWith({
     List<Data>? items,
@@ -34,7 +32,6 @@ class AnimeHotState {
     String? errorMessage,
     bool clearErrorMessage = false,
     bool? isRefreshing,
-    bool? hasUpdate,
   }) {
     return AnimeHotState(
       items: items ?? this.items,
@@ -44,7 +41,6 @@ class AnimeHotState {
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
       isRefreshing: isRefreshing ?? this.isRefreshing,
-      hasUpdate: hasUpdate ?? this.hasUpdate,
     );
   }
 }
@@ -53,12 +49,6 @@ class AnimeHotState {
 class AnimeHot extends _$AnimeHot {
   static const int limit = 20;
   CancelToken? _cancelToken;
-  HotItem? _pendingPage;
-  bool _hasScrolled = false;
-
-  /// 用户开始浏览后，不再自动替换排名，避免滚动位置跳变。
-  void markScrolled() => _hasScrolled = true;
-
   CancelToken _startRequest() {
     _cancelToken?.cancel();
     final token = _cancelToken = CancelToken();
@@ -70,7 +60,6 @@ class AnimeHot extends _$AnimeHot {
   Future<AnimeHotState> build() async {
     final repository = ref.watch(popularAnimeRepositoryProvider.notifier);
     final token = _startRequest();
-    _pendingPage = null;
     final cached = repository.readPage(limit: limit, offset: 0);
     if (cached != null) {
       final needsRefresh = !cached.isFresh || !ref.isFirstBuild;
@@ -103,15 +92,7 @@ class AnimeHot extends _$AnimeHot {
           forceRefresh: true,
           fallbackToCache: false);
       if (!ref.mounted || token.isCancelled) return;
-      final current = state.asData?.value;
-      if (current == null) return;
-      if (_hasScrolled) {
-        _pendingPage = page;
-        state =
-            AsyncData(current.copyWith(isRefreshing: false, hasUpdate: true));
-      } else {
-        state = AsyncData(_pageState(page));
-      }
+      state = AsyncData(_pageState(page));
     } catch (_) {
       if (!ref.mounted || token.isCancelled) return;
       final current = state.asData?.value;
@@ -119,15 +100,6 @@ class AnimeHot extends _$AnimeHot {
         state = AsyncData(current.copyWith(isRefreshing: false));
       }
     }
-  }
-
-  void applyUpdate() {
-    if (!ref.mounted || _pendingPage == null) return;
-    final page = _pendingPage!;
-    _pendingPage = null;
-    _startRequest();
-    _hasScrolled = false;
-    state = AsyncData(_pageState(page));
   }
 
   Future<void> loadMore() async {
@@ -138,11 +110,9 @@ class AnimeHot extends _$AnimeHot {
     if (current == null ||
         current.isLoading ||
         current.isRefreshing ||
-        current.hasUpdate ||
         !current.hasMore) {
       return;
     }
-    _hasScrolled = true;
 
     state = AsyncData(
       current.copyWith(isLoading: true, clearErrorMessage: true),
@@ -179,10 +149,6 @@ class AnimeHot extends _$AnimeHot {
 
   Future<void> refresh() async {
     if (!ref.mounted) return;
-    if (_pendingPage != null) {
-      applyUpdate();
-      return;
-    }
     final repository = ref.read(popularAnimeRepositoryProvider.notifier);
     final token = _startRequest();
     final current = state.asData?.value;
@@ -197,7 +163,6 @@ class AnimeHot extends _$AnimeHot {
           forceRefresh: true,
           fallbackToCache: false);
       if (!ref.mounted || token.isCancelled) return;
-      _hasScrolled = false;
       state = AsyncData(_pageState(page));
     } catch (error, stack) {
       if (!ref.mounted || token.isCancelled) return;

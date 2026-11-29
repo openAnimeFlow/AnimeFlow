@@ -62,7 +62,6 @@ class PopularAnimeView extends ConsumerWidget {
           _buildTitleSliver(l10n),
           if (hotState.isRefreshing)
             const SliverToBoxAdapter(child: LinearProgressIndicator()),
-          if (hotState.hasUpdate) _buildUpdateSliver(context, ref, l10n),
           SliverGrid(
             gridDelegate: grid,
             delegate: SliverChildBuilderDelegate(
@@ -127,29 +126,13 @@ class PopularAnimeView extends ConsumerWidget {
                 ),
               ),
             ),
-          if (hotState.hasUpdate) _buildUpdateSliver(context, ref, l10n),
           if (!hotState.hasMore &&
               hotState.errorMessage == null &&
-              !hotState.hasUpdate &&
               !hotState.isRefreshing)
             const SliverToBoxAdapter(
               child: NoMoreIndicator(),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildUpdateSliver(
-      BuildContext context, WidgetRef ref, AppLocalizations l10n) {
-    return SliverToBoxAdapter(
-      child: TextButton.icon(
-        onPressed: () {
-          Scrollable.maybeOf(context)?.position.jumpTo(0);
-          ref.read(animeHotProvider.notifier).applyUpdate();
-        },
-        icon: const Icon(Icons.refresh),
-        label: Text(l10n.popularAnimeUpdateAvailable),
       ),
     );
   }

@@ -30,15 +30,11 @@ class _AnimePageState extends ConsumerState<AnimeView>
 
   void _scrollListener() {
     final position = _scrollController.position;
-    if (position.pixels > 0) {
-      ref.read(animeHotProvider.notifier).markScrolled();
-    }
     if (position.extentAfter <= 200) {
       final hotState = ref.read(animeHotProvider).asData?.value;
       if (hotState != null &&
           !hotState.isLoading &&
           !hotState.isRefreshing &&
-          !hotState.hasUpdate &&
           hotState.errorMessage == null &&
           hotState.hasMore) {
         ref.read(animeHotProvider.notifier).loadMore();

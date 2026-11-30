@@ -75,7 +75,6 @@ class _CommunityPageState extends ConsumerState<CommunityView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final topOcclusion = TopOcclusionScope.of(context);
 
@@ -118,75 +117,16 @@ class _CommunityPageState extends ConsumerState<CommunityView>
           edgeOffset: topOcclusion,
           displacement: 10,
           onRefresh: _refresh,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final connection = ref.watch(communityConnectionProvider);
-
-              return _CommunityContent(
-                subjects: _watching.value ?? const <WatchingSubject>[],
-                isWatchingLoading: _watching.isLoading && !_watching.hasValue,
-                onlineCount: _onlineCount,
-                connection: connection,
-                connectionError: _watching.error ?? _onlineCount.error,
-                retryLabel: l10n.retry,
-                sectionTitle: l10n.watchingAnimeTitle,
-                sectionSummary: (count, viewers) =>
-                    l10n.watchingAnimeSummary(count, viewers),
-                watchingPeopleLabel: l10n.watchingPeople,
-                emptyMessage: l10n.noUsersWatchingAnime,
-                onlineSummary: (count) => l10n.communityOnlineSummary(
-                  count.onlineUsers ?? '--',
-                  count.anonymousUsers ?? '--',
-                  count.loggedInUsers ?? '--',
-                ),
-                onRetry: _refresh,
-              );
-            },
-          ),
+          child: _buildContent(context),
         ),
       ],
     );
   }
-}
 
-class _CommunityContent extends StatelessWidget {
-  const _CommunityContent({
-    required this.subjects,
-    required this.isWatchingLoading,
-    required this.onlineCount,
-    required this.connection,
-    required this.connectionError,
-    required this.retryLabel,
-    required this.sectionTitle,
-    required this.sectionSummary,
-    required this.watchingPeopleLabel,
-    required this.emptyMessage,
-    required this.onlineSummary,
-    required this.onRetry,
-  });
-
-  final List<WatchingSubject> subjects;
-  final bool isWatchingLoading;
-  final AsyncValue<OnlineCount> onlineCount;
-  final CommunityConnectionState connection;
-  final Object? connectionError;
-  final String retryLabel;
-  final String sectionTitle;
-  final String Function(int count, Object viewers) sectionSummary;
-  final String Function(Object count) watchingPeopleLabel;
-  final String emptyMessage;
-  final String Function(OnlineCount count) onlineSummary;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final totalWatching =
-        (subjects.any((subject) => subject.online.onlineUsers == null))
-            ? null
-            : subjects.fold<int>(
-                0,
-                (total, subject) => total + subject.online.onlineUsers!,
-              );
+  Widget _buildContent(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final subjects = _watching.value ?? const <WatchingSubject>[];
+    final isWatchingLoading = _watching.isLoading && !_watching.hasValue;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -218,12 +158,7 @@ class _CommunityContent extends StatelessWidget {
                 5,
               ),
               sliver: SliverToBoxAdapter(
-                child: _CommunityHero(
-                  onlineCount: onlineCount,
-                  connection: connection,
-                  connectionError: connectionError,
-                  onRetry: onRetry,
-                ),
+                child: Consumer(builder: _buildHero),
               ),
             ),
             SliverPadding(
@@ -234,13 +169,7 @@ class _CommunityContent extends StatelessWidget {
                 10,
               ),
               sliver: SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: sectionTitle,
-                  subtitle: subjects.isEmpty
-                      ? null
-                      : sectionSummary(subjects.length, totalWatching ?? '--'),
-                  icon: Icons.ondemand_video_outlined,
-                ),
+                child: _buildSectionHeader(context, subjects),
               ),
             ),
             if (isWatchingLoading)
@@ -255,24 +184,6 @@ class _CommunityContent extends StatelessWidget {
                   child: SizedBox(height: 180, child: _LoadingIndicator()),
                 ),
               )
-            else if (subjects.isEmpty)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  8,
-                  horizontalPadding,
-                  32,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _EmptyCommunityCard(
-                    onlineCount: onlineCount,
-                    retryLabel: retryLabel,
-                    emptyMessage: emptyMessage,
-                    onlineSummary: onlineSummary,
-                    onRetry: onRetry,
-                  ),
-                ),
-              )
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
@@ -281,18 +192,17 @@ class _CommunityContent extends StatelessWidget {
                   horizontalPadding,
                   32,
                 ),
-                sliver: SliverGrid.builder(
-                  itemBuilder: (context, index) => _WatchingSubjectCard(
-                    subject: subjects[index],
-                    watchingPeopleLabel: watchingPeopleLabel,
-                  ),
-                  itemCount: subjects.length,
+                sliver: _WatchingSubjectsGrid(
+                  subjects: subjects,
+                  watchingPeopleLabel: l10n.watchingPeople,
+                  animate: !MediaQuery.disableAnimationsOf(context),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
                     mainAxisSpacing: spacing,
                     crossAxisSpacing: spacing,
                     mainAxisExtent: cardWidth * 1.5 + footerHeight,
                   ),
+                  emptyCardBuilder: _emptyCommunityCard,
                 ),
               ),
           ],
@@ -300,24 +210,11 @@ class _CommunityContent extends StatelessWidget {
       },
     );
   }
-}
 
-class _CommunityHero extends StatelessWidget {
-  const _CommunityHero({
-    required this.onlineCount,
-    required this.connection,
-    required this.connectionError,
-    required this.onRetry,
-  });
-
-  final AsyncValue<OnlineCount> onlineCount;
-  final CommunityConnectionState connection;
-  final Object? connectionError;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildHero(BuildContext context, WidgetRef ref, Widget? _) {
     final l10n = AppLocalizations.of(context);
+    final status = ref.watch(communityConnectionProvider).overall;
+    final connectionError = _watching.error ?? _onlineCount.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -336,15 +233,14 @@ class _CommunityHero extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _ConnectionIndicator(
-                  status: connection.overall,
-                  l10n: AppLocalizations.of(context),
+                  status: status,
+                  l10n: l10n,
                   detail: connectionError?.toString(),
                 ),
-                if (connection.overall == SseConnectionStatus.error)
+                if (status == SseConnectionStatus.error)
                   IconButton(
-                    tooltip:
-                        AppLocalizations.of(context).communityConnectionRetry,
-                    onPressed: onRetry,
+                    tooltip: l10n.communityConnectionRetry,
+                    onPressed: _refresh,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                   ),
               ],
@@ -365,8 +261,9 @@ class _CommunityHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        onlineCount.when(
-          loading: () => _StatsCard.loading(
+        _onlineCount.when(
+          loading: () => _StatsCard(
+            count: null,
             totalLabel: l10n.totalOnlineUsers,
             anonymousLabel: l10n.anonymousUsers,
             loggedInLabel: l10n.loggedInUsers,
@@ -385,6 +282,113 @@ class _CommunityHero extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSectionHeader(
+    BuildContext context,
+    List<WatchingSubject> subjects,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final colorScheme = ColorScheme.of(context);
+    final totalWatching =
+        subjects.any((subject) => subject.online.onlineUsers == null)
+            ? null
+            : subjects.fold<int>(
+                0,
+                (total, subject) => total + subject.online.onlineUsers!,
+              );
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          l10n.watchingAnimeTitle,
+          style: TextStyle(
+            color: colorScheme.onSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (subjects.isNotEmpty)
+          Text(
+            l10n.watchingAnimeSummary(subjects.length, totalWatching ?? '--'),
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: 12,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _emptyCommunityCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: _onlineCount.when(
+        loading: () => const SizedBox(height: 130, child: _LoadingIndicator()),
+        error: (_, __) => Column(
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              color: colorScheme.outline,
+              size: 38,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '在线人数暂时无法获取',
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(onPressed: _refresh, child: Text(l10n.retry)),
+          ],
+        ),
+        data: (count) => Row(
+          children: [
+            SizedBox(
+              width: 130,
+              height: 110,
+              child: Image.asset(AssetsPathConstants.logo),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.noUsersWatchingAnime,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    l10n.communityOnlineSummary(
+                      count.onlineUsers ?? '--',
+                      count.anonymousUsers ?? '--',
+                      count.loggedInUsers ?? '--',
+                    ),
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -529,30 +533,19 @@ class _StatsCard extends StatelessWidget {
     required this.totalLabel,
     required this.anonymousLabel,
     required this.loggedInLabel,
-  })  : loading = false,
-        error = null;
-
-  const _StatsCard.loading({
-    required this.totalLabel,
-    required this.anonymousLabel,
-    required this.loggedInLabel,
-  })  : count = null,
-        loading = true,
-        error = null;
+  }) : error = null;
 
   const _StatsCard.error({
     required this.error,
     required this.totalLabel,
     required this.anonymousLabel,
     required this.loggedInLabel,
-  })  : count = null,
-        loading = false;
+  }) : count = null;
 
   final OnlineCount? count;
   final String totalLabel;
   final String anonymousLabel;
   final String loggedInLabel;
-  final bool loading;
   final Object? error;
 
   @override
@@ -584,20 +577,26 @@ class _StatsCard extends StatelessWidget {
       );
     }
 
-    final values = [
-      count?.onlineUsers,
-      count?.anonymousUsers,
-      count?.loggedInUsers
-    ];
+    final animate = !MediaQuery.disableAnimationsOf(context);
     final items = [
-      (Icons.groups_rounded, totalLabel, values[0], colorScheme.primary),
+      (
+        Icons.groups_rounded,
+        totalLabel,
+        count?.onlineUsers,
+        colorScheme.primary
+      ),
       (
         Icons.visibility_off_rounded,
         anonymousLabel,
-        values[1],
+        count?.anonymousUsers,
         colorScheme.secondary
       ),
-      (Icons.person_rounded, loggedInLabel, values[2], colorScheme.tertiary),
+      (
+        Icons.person_rounded,
+        loggedInLabel,
+        count?.loggedInUsers,
+        colorScheme.tertiary
+      ),
     ];
 
     return Container(
@@ -610,7 +609,10 @@ class _StatsCard extends StatelessWidget {
       child: Row(
         children: [
           for (var index = 0; index < items.length; index++) ...[
-            Expanded(child: _StatItem(item: items[index], loading: loading)),
+            Expanded(
+              child:
+                  _buildStatItem(colorScheme, items[index], animate: animate),
+            ),
             if (index != items.length - 1)
               Container(
                 height: 45,
@@ -622,25 +624,55 @@ class _StatsCard extends StatelessWidget {
       ),
     );
   }
-}
 
-class _StatItem extends StatelessWidget {
-  const _StatItem({required this.item, required this.loading});
+  Widget _buildStatItem(
+    ColorScheme colorScheme,
+    (IconData, String, int?, Color) item, {
+    required bool animate,
+  }) {
+    final (icon, label, count, color) = item;
+    final countText = count?.toString() ?? '--';
+    final countStyle = TextStyle(
+      color: colorScheme.onSurface,
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final Widget countWidget;
+    if (count == null || count < 0 || !animate) {
+      countWidget = Text(countText, style: countStyle);
+    } else {
+      countWidget = Semantics(
+        label: countText,
+        excludeSemantics: true,
+        child: FittedBox(
+          alignment: AlignmentDirectional.centerStart,
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            textDirection: TextDirection.ltr,
+            children: [
+              for (var index = 0; index < countText.length; index++)
+                _RollingDigit(
+                  key: ValueKey(countText.length - index - 1),
+                  digit: int.parse(countText[index]),
+                  count: count,
+                  style: countStyle,
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
-  final (IconData, String, int?, Color) item;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: item.$4.withValues(alpha: .20),
-            child: Icon(item.$1, color: item.$4, size: 23),
+            backgroundColor: color.withValues(alpha: .20),
+            child: Icon(icon, color: color, size: 23),
           ),
           const SizedBox(width: 9),
           Flexible(
@@ -648,21 +680,14 @@ class _StatItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.$2,
+                  label,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  loading ? '--' : (item.$3?.toString() ?? '--'),
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                countWidget,
               ],
             ),
           ),
@@ -672,40 +697,208 @@ class _StatItem extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(
-      {required this.title, required this.icon, this.subtitle});
+class _RollingDigit extends StatefulWidget {
+  const _RollingDigit({
+    super.key,
+    required this.digit,
+    required this.count,
+    required this.style,
+  });
 
-  final String title;
-  final String? subtitle;
-  final IconData icon;
+  final int digit;
+  final int count;
+  final TextStyle style;
+
+  @override
+  State<_RollingDigit> createState() => _RollingDigitState();
+}
+
+class _RollingDigitState extends State<_RollingDigit> {
+  late int _position = widget.digit;
+
+  @override
+  void didUpdateWidget(covariant _RollingDigit oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Keep the wheel position continuous when it wraps between 9 and 0.
+    final delta = widget.digit - oldWidget.digit;
+    _position += widget.count >= oldWidget.count ? delta % 10 : -(-delta % 10);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: colorScheme.onSurface,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _position.toDouble()),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      builder: (context, position, _) {
+        final digit = position.floor();
+        final offset = position - digit;
+        return ClipRect(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              for (var step = 0; step < 2; step++)
+                FractionalTranslation(
+                  translation: Offset(0, step - offset),
+                  child: Text('${(digit + step) % 10}', style: widget.style),
+                ),
+            ],
           ),
-        ),
-        if (subtitle != null)
-          Text(
-            subtitle!,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant,
-              fontSize: 12,
-            ),
-          ),
-      ],
+        );
+      },
     );
   }
+}
+
+class _WatchingSubjectsGrid extends StatefulWidget {
+  const _WatchingSubjectsGrid({
+    required this.subjects,
+    required this.watchingPeopleLabel,
+    required this.animate,
+    required this.gridDelegate,
+    required this.emptyCardBuilder,
+  });
+
+  final List<WatchingSubject> subjects;
+  final String Function(Object count) watchingPeopleLabel;
+  final bool animate;
+  final SliverGridDelegate gridDelegate;
+  final WidgetBuilder emptyCardBuilder;
+
+  @override
+  State<_WatchingSubjectsGrid> createState() => _WatchingSubjectsGridState();
+}
+
+class _WatchingSubjectsGridState extends State<_WatchingSubjectsGrid>
+    with TickerProviderStateMixin {
+  List<_WatchingGridItem> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _syncItems(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WatchingSubjectsGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.subjects != widget.subjects ||
+        oldWidget.animate != widget.animate) {
+      _syncItems(animate: widget.animate);
+    }
+  }
+
+  void _syncItems({required bool animate}) {
+    final previous = {for (final item in _items) item.key: item};
+    final occurrences = <int, int>{};
+    final next = <_WatchingGridItem>[];
+
+    for (final subject in widget.subjects) {
+      final occurrence = occurrences
+          .update(subject.subjectId, (index) => index + 1, ifAbsent: () => 0);
+      final key = ValueKey((subject.subjectId, occurrence));
+      final item = previous.remove(key) ??
+          _WatchingGridItem(
+            key: key,
+            subject: subject,
+            controller: AnimationController(
+              vsync: this,
+              duration: const Duration(milliseconds: 240),
+              value: animate ? 0 : 1,
+            ),
+          );
+      item.subject = subject;
+      if (!animate) {
+        item.controller.value = 1;
+      } else if (item.exiting || item.controller.isDismissed) {
+        item.controller.forward();
+      }
+      item.exiting = false;
+      next.add(item);
+    }
+
+    // Keep outgoing cards in their previous slots until their animation ends.
+    for (var index = 0; index < _items.length; index++) {
+      final item = _items[index];
+      if (!previous.containsKey(item.key)) continue;
+      if (!animate) {
+        item.exiting = false;
+        item.controller.dispose();
+        continue;
+      }
+
+      next.insert(math.min(index, next.length), item);
+      if (item.exiting) continue;
+      item.exiting = true;
+      item.controller.reverse().then((_) {
+        if (!mounted || !item.exiting || !item.controller.isDismissed) return;
+        item.exiting = false;
+        setState(() => _items.remove(item));
+        item.controller.dispose();
+      });
+    }
+    _items = next;
+  }
+
+  @override
+  void dispose() {
+    for (final item in _items) {
+      item.controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) {
+      return SliverToBoxAdapter(child: widget.emptyCardBuilder(context));
+    }
+
+    final indices = {
+      for (var index = 0; index < _items.length; index++)
+        _items[index].key: index,
+    };
+    return SliverGrid.builder(
+      gridDelegate: widget.gridDelegate,
+      itemCount: _items.length,
+      findChildIndexCallback: (key) => indices[key],
+      itemBuilder: (context, index) {
+        final item = _items[index];
+        final progress =
+            item.controller.drive(CurveTween(curve: Curves.easeOutCubic));
+        return IgnorePointer(
+          key: item.key,
+          ignoring: item.exiting,
+          child: ExcludeSemantics(
+            excluding: item.exiting,
+            child: FadeTransition(
+              opacity: progress,
+              child: ScaleTransition(
+                scale: progress.drive(Tween<double>(begin: 0.94, end: 1)),
+                child: _WatchingSubjectCard(
+                  subject: item.subject,
+                  watchingPeopleLabel: widget.watchingPeopleLabel,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _WatchingGridItem {
+  _WatchingGridItem({
+    required this.key,
+    required this.subject,
+    required this.controller,
+  });
+
+  final ValueKey<(int, int)> key;
+  final AnimationController controller;
+  WatchingSubject subject;
+  bool exiting = false;
 }
 
 class _WatchingSubjectCard extends StatelessWidget {
@@ -719,6 +912,7 @@ class _WatchingSubjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final imageUrl = subject.images?.common ?? subject.images?.medium ?? '';
+    final onlineUsers = subject.online.onlineUsers;
     return InkWell(
       borderRadius: BorderRadius.circular(15),
       onTap: () => appNavigatorOf(context).openAnimeInfo<void>(
@@ -739,14 +933,16 @@ class _WatchingSubjectCard extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.visibility_rounded,
+                    onlineUsers == null
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
                     size: 16,
                     color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      watchingPeopleLabel(subject.online.onlineUsers ?? '--'),
+                      watchingPeopleLabel(onlineUsers ?? '--'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -762,102 +958,6 @@ class _WatchingSubjectCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _EmptyCommunityCard extends StatelessWidget {
-  const _EmptyCommunityCard({
-    required this.onlineCount,
-    required this.retryLabel,
-    required this.emptyMessage,
-    required this.onlineSummary,
-    required this.onRetry,
-  });
-
-  final AsyncValue<OnlineCount> onlineCount;
-  final String retryLabel;
-  final String emptyMessage;
-  final String Function(OnlineCount count) onlineSummary;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: onlineCount.when(
-        loading: () => const SizedBox(height: 130, child: _LoadingIndicator()),
-        error: (_, __) =>
-            _EmptyMessage(retryLabel: retryLabel, onRetry: onRetry),
-        data: (count) => Row(
-          children: [
-            SizedBox(
-              width: 130,
-              height: 110,
-              child: Image.asset(AssetsPathConstants.logo),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    emptyMessage,
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    onlineSummary(count),
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyMessage extends StatelessWidget {
-  const _EmptyMessage({required this.retryLabel, required this.onRetry});
-
-  final String retryLabel;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        Icon(
-          Icons.cloud_off_outlined,
-          color: colorScheme.outline,
-          size: 38,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '在线人数暂时无法获取',
-          style: TextStyle(color: colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton(onPressed: onRetry, child: Text(retryLabel)),
-      ],
     );
   }
 }

@@ -11,7 +11,6 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val downloadStorageHandler by lazy { DownloadStorageHandler(this) }
-    private val networkSpeedHandler by lazy { NetworkSpeedHandler() }
 
     override fun getFlutterShellArgs(): FlutterShellArgs {
         val args = super.getFlutterShellArgs()
@@ -26,9 +25,6 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DownloadStorageHandler.CHANNEL)
             .setMethodCallHandler(downloadStorageHandler)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NetworkSpeedHandler.CHANNEL)
-            .setMethodCallHandler(networkSpeedHandler)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "anime_flow/system_volume")
             .setMethodCallHandler { call, result ->

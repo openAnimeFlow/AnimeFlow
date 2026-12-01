@@ -9,6 +9,9 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get pressBackAgainToExit => '再按一次返回键退出应用';
+
+  @override
   String get defaultCollectionCategory => '默认收藏分类';
 
   @override
@@ -2756,6 +2759,9 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hans`).
 class AppLocalizationsZhHans extends AppLocalizationsZh {
   AppLocalizationsZhHans() : super('zh_Hans');
+
+  @override
+  String get pressBackAgainToExit => '再按一次返回键退出应用';
 
   @override
   String get defaultCollectionCategory => '默认收藏分类';
@@ -5506,6 +5512,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   AppLocalizationsZhHantHk() : super('zh_Hant_HK');
 
   @override
+  String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';
+
+  @override
   String get defaultCollectionCategory => '預設收藏分類';
 
   @override
@@ -8253,6 +8262,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   AppLocalizationsZhHantTw() : super('zh_Hant_TW');
+
+  @override
+  String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';
 
   @override
   String get defaultCollectionCategory => '預設收藏分類';

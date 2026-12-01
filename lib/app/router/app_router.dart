@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:anime_flow/features/shell/presentation/widgets/android_exit_scope.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/startup_page.dart';
 import 'package:anime_flow/features/settings/presentation/pages/page_settings_page.dart';
@@ -89,7 +92,14 @@ class MainShellRoute extends StatefulShellRouteData {
     GoRouterState state,
     StatefulNavigationShell navigationShell,
   ) {
-    return AppShellPage(navigationShell: navigationShell);
+    final page = AppShellPage(navigationShell: navigationShell);
+    if (!Platform.isAndroid || ModalRoute.isFirstOf(context) != true) {
+      return page;
+    }
+    return AndroidExitScope(
+      branchIndex: navigationShell.currentIndex,
+      child: page,
+    );
   }
 }
 

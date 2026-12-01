@@ -113,6 +113,8 @@ dependencies:
   open_file: ^4.0.0 # 使用操作系统关联的默认应用打开文件。
 
   # 平台信息与系统集成
+  jni: ^1.2.1 # 通过类型安全的绑定调用 Android 系统 API。
+  jni_flutter: ^1.1.0 # 获取 Android 应用上下文。
   package_info_plus: ^10.2.2 # 读取应用包名、版本号和构建号等元数据。
   file_picker: ^13.1.0 # 调用平台文件选择器选择文件或目录。
   flutter_foreground_task: ^11.0.1 # 提供在后台执行任务的插件。
@@ -190,6 +192,7 @@ dev_dependencies:
   change_app_package_name: ^1.5.0 # 修改 Android 和 iOS 应用的包标识符。
   flutter_launcher_icons: ^0.14.4 # 根据配置为各平台生成应用启动图标。
   flutter_native_splash: ^2.4.7 # 根据配置生成各平台的原生启动画面。
+  jnigen: ^1.1.1 # 生成类型安全的 Android API 绑定。
 
 
 # For information on the generic Dart part of this file, see the

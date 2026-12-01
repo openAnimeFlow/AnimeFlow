@@ -1,4 +1,5 @@
 {
+  "pressBackAgainToExit": "再按一次返回键退出应用",
   "defaultCollectionCategory": "默认收藏分类",
   "defaultCollectionCategoryDescription": "选择打开我的收藏时展示的分类。",
   "pageSettings": "页面设置",

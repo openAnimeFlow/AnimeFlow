@@ -103,6 +103,12 @@ abstract class AppLocalizations {
         languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
   ];
 
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'再按一次返回键退出应用'**
+  String get pressBackAgainToExit;
+
   /// No description provided for @defaultCollectionCategory.
   ///
   /// In zh_Hans, this message translates to:

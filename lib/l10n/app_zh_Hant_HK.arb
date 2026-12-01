@@ -1,4 +1,5 @@
 {
+  "pressBackAgainToExit": "再按一次返回鍵退出應用程式",
   "defaultCollectionCategory": "預設收藏分類",
   "defaultCollectionCategoryDescription": "選擇開啟我的收藏時顯示的分類。",
   "pageSettings": "頁面設定",

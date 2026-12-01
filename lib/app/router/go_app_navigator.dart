@@ -9,6 +9,7 @@ import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_router.dart';
+import 'settings_routes.dart' hide $appRoutes;
 
 /// 将导航请求转换为生成的类型安全路由调用。
 ///

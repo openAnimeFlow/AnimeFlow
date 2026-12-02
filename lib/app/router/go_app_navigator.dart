@@ -161,7 +161,6 @@ class GoAppNavigator implements AppNavigator {
         SettingsDestination.danmaku => const SettingDanmakuRoute(),
         SettingsDestination.download => const SettingDownloadRoute(),
         SettingsDestination.about => const SettingAboutRoute(),
-        SettingsDestination.author => const SettingAuthorRoute(),
         SettingsDestination.updates => const SettingUpdatesRoute(),
         SettingsDestination.website => const SettingWebsiteRoute(),
         SettingsDestination.plugins => const SettingPluginsRoute(),

@@ -102,7 +102,6 @@ class _SettingsMenu extends ConsumerWidget {
         SettingsDestination.downloadPlugins =>
           SettingsDestination.plugins,
         SettingsDestination.thanks ||
-        SettingsDestination.author ||
         SettingsDestination.website ||
         SettingsDestination.sponsor ||
         SettingsDestination.agreement =>

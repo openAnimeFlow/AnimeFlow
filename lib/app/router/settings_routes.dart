@@ -1,5 +1,4 @@
 import 'package:anime_flow/features/settings/presentation/pages/about/about_page.dart';
-import 'package:anime_flow/features/settings/presentation/pages/about/author_page.dart';
 import 'package:anime_flow/features/settings/presentation/pages/about/sponsor_page.dart';
 import 'package:anime_flow/features/settings/presentation/pages/about/thanks_page.dart';
 import 'package:anime_flow/features/settings/presentation/pages/about/updates_page.dart';
@@ -22,6 +21,8 @@ import 'package:anime_flow/features/settings/presentation/pages/theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+// 修改路由定义后，在项目根目录运行以下命令重新生成路由代码。
+// dart run build_runner build
 part 'settings_routes.g.dart';
 
 @TypedShellRoute<SettingsShellRoute>(
@@ -37,7 +38,6 @@ part 'settings_routes.g.dart';
       TypedGoRoute<SettingDanmakuRoute>(path: 'danmaku'),
       TypedGoRoute<SettingDownloadRoute>(path: 'download'),
       TypedGoRoute<SettingAboutRoute>(path: 'about'),
-      TypedGoRoute<SettingAuthorRoute>(path: 'author'),
       TypedGoRoute<SettingUpdatesRoute>(path: 'updates'),
       TypedGoRoute<SettingWebsiteRoute>(path: 'website'),
       TypedGoRoute<SettingPluginsRoute>(path: 'plugins'),
@@ -147,13 +147,6 @@ class SettingAboutRoute extends GoRouteData with $SettingAboutRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const AboutSettingsPage();
-}
-
-class SettingAuthorRoute extends GoRouteData with $SettingAuthorRoute {
-  const SettingAuthorRoute();
-
-  @override
-  Widget build(BuildContext context, GoRouterState state) => const AuthorPage();
 }
 
 class SettingWebsiteRoute extends GoRouteData with $SettingWebsiteRoute {

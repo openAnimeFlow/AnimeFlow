@@ -11,7 +11,6 @@ enum SettingsDestination {
   danmaku,
   download,
   about,
-  author,
   updates,
   website,
   plugins,

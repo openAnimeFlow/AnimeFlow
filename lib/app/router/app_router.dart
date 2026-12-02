@@ -46,6 +46,8 @@ import 'package:anime_flow/shared/navigation/args/video_resource_download_route_
 
 import 'settings_routes.dart' as settings;
 
+// 修改路由定义后，在项目根目录运行以下命令重新生成路由代码。
+// dart run build_runner build
 part 'app_router.g.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey =

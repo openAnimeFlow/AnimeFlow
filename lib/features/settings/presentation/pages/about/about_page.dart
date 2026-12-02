@@ -260,15 +260,6 @@ class _AboutSettingsPageState extends State<AboutSettingsPage> {
                                     ),
                                     const Divider(height: 1),
                                     ListTile(
-                                      title: const Text('关于作者'),
-                                      trailing: const Icon(Icons.chevron_right),
-                                      onTap: () => appNavigatorOf(context)
-                                          .openSettings<void>(
-                                              destination:
-                                                  SettingsDestination.author),
-                                    ),
-                                    const Divider(height: 1),
-                                    ListTile(
                                       title: Text(l10n.sponsor),
                                       trailing: const Icon(
                                         Icons.volunteer_activism_outlined,

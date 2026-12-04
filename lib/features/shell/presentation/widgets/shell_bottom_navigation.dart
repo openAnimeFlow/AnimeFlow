@@ -113,7 +113,7 @@ class ShellBottomNavigation extends StatelessWidget {
     final selected = index == selectedIndex;
     final colors = Theme.of(context).colorScheme;
     final foreground =
-        selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+        selected ? colors.primary : colors.onSurfaceVariant;
     final icon = index == 2 && avatar != null
         ? Container(
             width: 24,

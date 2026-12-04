@@ -7,7 +7,6 @@
 [![GitHub Stars](https://img.shields.io/github/stars/openAnimeFlow/AnimeFlow?style=flat)](https://github.com/openAnimeFlow/AnimeFlow/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/openAnimeFlow/AnimeFlow?style=flat)](https://github.com/openAnimeFlow/AnimeFlow/network/members)
 [![Release](https://img.shields.io/github/v/release/openAnimeFlow/AnimeFlow)](https://github.com/openAnimeFlow/AnimeFlow/releases)
-[![Downloads](https://img.shields.io/github/downloads/openAnimeFlow/AnimeFlow/total)](https://github.com/openAnimeFlow/AnimeFlow/releases)
 </div>
 
 # AnimeFlow · 跨平台看番与追番客户端

@@ -72,7 +72,10 @@ class _RecommendPageState extends State<RecommendPage>
           scrolledUnderElevation: 0,
           title: Row(
             children: [
-              Text(l10n.recommend),
+              Text(
+                l10n.recommend,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(width: 10),
               Flexible(
                 child: SizedBox(

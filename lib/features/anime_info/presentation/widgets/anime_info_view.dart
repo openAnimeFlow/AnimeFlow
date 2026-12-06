@@ -316,27 +316,18 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
     required Future<void> Function(CollectType) onCollectionChanged,
   }) {
     final l10n = AppLocalizations.of(context);
-    if (!isLoggedIn) {
-      return FilledButton.icon(
-        onPressed: () => appNavigatorOf(context).goToUser(),
-        style: OutlinedButton.styleFrom(
-          minimumSize: Size(100 * layoutScale, 0),
-          side: BorderSide(color: Theme.of(context).colorScheme.primary),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
-          ),
-          padding: EdgeInsets.all(15 * layoutScale),
-          textStyle: TextStyle(fontSize: 12 * layoutScale),
-        ),
-        icon: Icon(Icons.login_rounded, size: 16 * layoutScale),
-        label: Text(l10n.loginToCollect),
+    if (isLoggedIn) {
+      return CollectionMenu.labeled(
+        key: ValueKey(subjectId),
+        layoutScale: layoutScale,
+        collectType: collectType,
+        onCollectTypeChanged: onCollectionChanged,
       );
     }
-    return CollectionMenu.labeled(
-      key: ValueKey(subjectId),
-      layoutScale: layoutScale,
-      collectType: collectType,
-      onCollectTypeChanged: onCollectionChanged,
+    return FilledButton.icon(
+      onPressed: () => appNavigatorOf(context).goToUser(),
+      icon: const Icon(Icons.login_rounded),
+      label: Text(l10n.loginToCollect),
     );
   }
 

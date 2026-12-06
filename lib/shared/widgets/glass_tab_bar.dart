@@ -47,6 +47,7 @@ class GlassTabBar extends StatelessWidget implements PreferredSizeWidget {
                   ],
                   dividerColor: Colors.transparent,
                   indicatorSize: TabBarIndicatorSize.tab,
+                  indicatorAnimation: TabIndicatorAnimation.elastic,
                   indicator: BoxDecoration(
                     color: colors.secondaryContainer.withValues(alpha: 0.78),
                     borderRadius: BorderRadius.circular(24),

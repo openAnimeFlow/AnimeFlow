@@ -18,7 +18,7 @@ class GlassCapsule extends StatelessWidget {
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: color ?? surfaceColor(colors),

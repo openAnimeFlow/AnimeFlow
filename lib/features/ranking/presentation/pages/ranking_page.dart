@@ -148,7 +148,13 @@ class _RankingPageState extends State<RankingPage> {
                             title: Padding(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text(l10n.rankingTitle),
+                              child: Text(
+                                l10n.rankingTitle,
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                             toolbarHeight: kToolbarHeight,
                             pinned: true,

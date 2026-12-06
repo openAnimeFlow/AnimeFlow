@@ -71,16 +71,16 @@ class _RecommendPageState extends State<RecommendPage>
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Row(
+            spacing: 10,
             children: [
               Text(
                 l10n.recommend,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(width: 10),
               Flexible(
-                child: SizedBox(
-                  width: 200,
-                  height: 35,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 250),
                   child: GlassCapsule(
                     child: TextField(
                       decoration: InputDecoration(

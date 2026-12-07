@@ -135,7 +135,7 @@ dependencies:
   flutter_markdown_plus: ^1.0.12 # 将 Markdown 文本解析并渲染为 Flutter widget。
   image_picker: ^1.2.1 # 从设备相册选择图片或通过相机采集图片。
   crop_your_image: ^2.0.1 # 在 Flutter 中对图片进行交互式裁剪。
-  dart_onnx: 0.1.1 # 提供 ONNX Runtime 的 Dart FFI 绑定，用于加载和运行 ONNX 模型。
+  flutter_onnxruntime: 1.10.0 # 提供 ONNX Runtime 的跨平台 Flutter 插件，用于加载和运行 ONNX 模型。
   image: 4.9.2 # 提供图像编码、解码、缩放及像素处理功能。
 
 dependency_overrides:

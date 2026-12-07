@@ -346,14 +346,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.7"
-  dart_onnx:
-    dependency: "direct main"
-    description:
-      name: dart_onnx
-      sha256: "8a31184d49e0d0869545d439bc81ce58eb262c79af88cd88aceefccbde1f5801"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.1"
   dart_style:
     dependency: transitive
     description:
@@ -646,6 +638,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.8"
+  flutter_onnxruntime:
+    dependency: "direct main"
+    description:
+      name: flutter_onnxruntime
+      sha256: "90559bd5bfb8c45164dd23a2df92eea2577b6df27385a2046032b44d17be4a8b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.10.0"
   flutter_opencc_plus:
     dependency: "direct main"
     description:

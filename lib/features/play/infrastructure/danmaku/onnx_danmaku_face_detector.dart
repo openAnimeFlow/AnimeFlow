@@ -3,11 +3,13 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show RootIsolateToken;
 
 import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:crypto/crypto.dart';
-import 'package:dart_onnx/dart_onnx.dart';
+import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger;
+import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as image;
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
@@ -23,11 +25,16 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   Future<void>? _disposal;
 
   static Future<OnnxDanmakuFaceDetector> open(String modelPath) async {
+    final rootToken = RootIsolateToken.instance;
+    if (rootToken == null) {
+      throw StateError('Face detection must be opened on the root isolate');
+    }
     final port = ReceivePort();
     final replies = StreamIterator<Object?>(port);
     Isolate? worker;
     try {
-      worker = await Isolate.spawn(_worker, (port.sendPort, modelPath),
+      worker = await Isolate.spawn(
+          _worker, (port.sendPort, modelPath, rootToken),
           onExit: port.sendPort, onError: port.sendPort);
       final requests = await _receive<SendPort>(replies);
       return OnnxDanmakuFaceDetector._(worker, port, replies, requests);
@@ -90,45 +97,47 @@ const _candidates = 8400;
 const _confidence = 0.25;
 const _nmsIou = 0.7;
 
-Future<void> _worker((SendPort, String) startup) async {
-  final (reply, modelPath) = startup;
+Future<void> _worker((SendPort, String, RootIsolateToken) startup) async {
+  final (reply, modelPath, rootToken) = startup;
+  BackgroundIsolateBinaryMessenger.ensureInitialized(rootToken);
   final digest = await sha256.bind(File(modelPath).openRead()).first;
   if (digest.toString() != _modelSha256) {
     throw StateError('Unexpected SHA-256 for the anime face model');
   }
 
-  final runtime = DartONNX(loggingLevel: DartONNXLoggingLevel.warning);
+  final session = await OnnxRuntime().createSession(
+    File(modelPath).absolute.path,
+    options: OrtSessionOptions(
+      providers: const [OrtProvider.CPU],
+      sessionConfigs: const {'session.intra_op.allow_spinning': '0'},
+    ),
+  );
+  final mailbox = ReceivePort();
   try {
-    final session = DartONNXSession.fromFile(runtime, modelPath);
-    final mailbox = ReceivePort();
-    try {
-      reply.send(mailbox.sendPort);
-      await for (final message in mailbox) {
-        if (message == null) break;
-        try {
-          final (data, format, width, height) = message as (
-            TransferableTypedData,
-            VideoAnalysisPixelFormat,
-            int,
-            int
-          );
-          final bytes = data.materialize().asUint8List();
-          reply.send(_detect(session, bytes, format, width, height));
-        } catch (error) {
-          reply.send(error.toString());
-        }
+    reply.send(mailbox.sendPort);
+    await for (final message in mailbox) {
+      if (message == null) break;
+      try {
+        final (data, format, width, height) = message as (
+          TransferableTypedData,
+          VideoAnalysisPixelFormat,
+          int,
+          int
+        );
+        final bytes = data.materialize().asUint8List();
+        reply.send(await _detect(session, bytes, format, width, height));
+      } catch (error) {
+        reply.send(error.toString());
       }
-    } finally {
-      mailbox.close();
-      session.dispose();
     }
   } finally {
-    runtime.dispose();
+    mailbox.close();
+    await session.close();
   }
 }
 
-List<DanmakuFaceBox> _detect(DartONNXSession session, Uint8List bytes,
-    VideoAnalysisPixelFormat format, int width, int height) {
+Future<List<DanmakuFaceBox>> _detect(OrtSession session, Uint8List bytes,
+    VideoAnalysisPixelFormat format, int width, int height) async {
   if (format == VideoAnalysisPixelFormat.png) {
     final decoded = image.decodePng(bytes);
     if (decoded == null || decoded.width != width || decoded.height != height) {
@@ -138,23 +147,23 @@ List<DanmakuFaceBox> _detect(DartONNXSession session, Uint8List bytes,
   }
   final values = _resizeBgrx(bytes, width, height);
 
-  final input = DartONNXTensor.float32(
-      data: values, shape: [1, 3, _inputSize, _inputSize]);
+  final input =
+      await OrtValue.fromList(values, const [1, 3, _inputSize, _inputSize]);
   try {
-    final outputs = session.run({'images': input});
+    final outputs = await session.run({'images': input});
     try {
       final output = outputs['output0'];
-      if (output == null || output.shape.join(',') != '1,5,$_candidates') {
-        throw StateError('Unexpected anime face model output shape');
+      if (output == null ||
+          output.dataType != OrtDataType.float32 ||
+          output.shape.join(',') != '1,5,$_candidates') {
+        throw StateError('Unexpected anime face model output');
       }
-      return _decode(output.data as Float32List);
+      return _decode((await output.asFlattenedList()).cast<double>());
     } finally {
-      for (final tensor in outputs.values) {
-        tensor.dispose();
-      }
+      await Future.wait(outputs.values.map((tensor) => tensor.dispose()));
     }
   } finally {
-    input.dispose();
+    await input.dispose();
   }
 }
 
@@ -196,7 +205,7 @@ Float32List _resizeBgrx(Uint8List bytes, int width, int height) {
   return (lower, math.min(lower + 1, size - 1), coordinate - lower);
 }
 
-List<DanmakuFaceBox> _decode(Float32List output) {
+List<DanmakuFaceBox> _decode(List<double> output) {
   final candidates = <DanmakuFaceBox>[];
   for (var i = 0; i < _candidates; i++) {
     final score = output[4 * _candidates + i];

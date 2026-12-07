@@ -61,6 +61,11 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+if(MSVC AND TARGET flutter_onnxruntime_plugin)
+  # The plugin and ONNX Runtime headers contain UTF-8 source text.
+  target_compile_options(flutter_onnxruntime_plugin PRIVATE /utf-8)
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

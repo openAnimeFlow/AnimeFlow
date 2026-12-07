@@ -11,9 +11,57 @@ import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/player_snapshot.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('pending analysis does not block seek and its old frame is discarded',
+      () async {
+    final capture = Completer<VideoAnalysisFrame>();
+    final seekStarted = Completer<void>();
+    final finishSeek = Completer<void>();
+    final frame = VideoAnalysisFrame(
+      bytes: Uint8List(0),
+      format: VideoAnalysisPixelFormat.png,
+      width: 1,
+      height: 1,
+      position: Duration.zero,
+    );
+    final factory = _FakeEngineFactory(configure: (engine) {
+      engine.analysisFrame = () => capture.future;
+      engine.beforeOperation = (operation) async {
+        if (operation == 'seek') {
+          seekStarted.complete();
+          await finishSeek.future;
+        }
+      };
+    });
+    final coordinator = PlaybackCoordinator(
+      engineFactory: factory.create,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    expect(await coordinator.readAnalysisFrame(), isNull);
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+    final oldRead = coordinator.readAnalysisFrame();
+
+    final seeking = coordinator.seek(const Duration(seconds: 10));
+    try {
+      await seekStarted.future.timeout(const Duration(seconds: 2));
+      capture.complete(frame);
+      expect(await oldRead, isNull);
+      expect(await coordinator.readAnalysisFrame(), isNull);
+    } finally {
+      if (!capture.isCompleted) capture.complete(frame);
+      finishSeek.complete();
+      await seeking;
+    }
+    expect(await coordinator.readAnalysisFrame(), same(frame));
+  });
+
   test('discards diagnostics from replaced media on the same engine', () async {
     final pending = Completer<PlaybackDiagnostics>();
     final factory = _FakeEngineFactory(configure: (engine) {
@@ -626,7 +674,11 @@ class _FakeEngineFactory {
   }
 }
 
-class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
+class _FakePlayerEngine
+    implements
+        PlayerEngine,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader {
   _FakePlayerEngine(this.kernel, {required this.shouldFail});
 
   @override
@@ -645,9 +697,14 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   double? rate;
   Uint8List? screenshotBytes;
   Future<PlaybackDiagnostics?> Function()? diagnostics;
+  Future<VideoAnalysisFrame?> Function()? analysisFrame;
 
   @override
   Future<PlaybackDiagnostics?> readDiagnostics() async => diagnostics?.call();
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async =>
+      analysisFrame?.call();
 
   @override
   var capabilities = const PlayerCapabilities();
@@ -696,7 +753,7 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   }
 
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async => beforeOperation?.call('seek');
 
   @override
   Future<void> setVolume(double volume) async => this.volume = volume;

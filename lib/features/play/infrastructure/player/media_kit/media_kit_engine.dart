@@ -6,6 +6,7 @@ import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
@@ -18,7 +19,11 @@ import 'mpv_upscale_shaders.dart';
 import 'media_kit_video_validation.dart';
 
 class MediaKitEngine
-    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
+    implements
+        PlayerEngine,
+        PlayerVideoSurface,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader {
   final bool adBlocker;
   final bool hardwareDecoder;
   Player? _player;
@@ -34,6 +39,7 @@ class MediaKitEngine
   final List<StreamSubscription<Object?>> _subscriptions = [];
   bool _initialized = false;
   bool _disposed = false;
+  bool _readingAnalysisFrame = false;
 
   MediaKitEngine({
     required this.adBlocker,
@@ -213,6 +219,96 @@ class MediaKitEngine
   @override
   Future<Uint8List?> screenshot() =>
       _operations.run(() async => _player?.screenshot());
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async {
+    final player = _player;
+    final backend = player?.platform;
+    if (_disposed ||
+        player == null ||
+        backend is! NativePlayer ||
+        _pendingSource != null ||
+        _readingAnalysisFrame ||
+        (player.state.playing && player.state.buffering) ||
+        player.state.videoParams.w == null) {
+      return null;
+    }
+
+    _readingAnalysisFrame = true;
+    final before = player.state.position;
+    try {
+      final pixels = await _captureAnalysisPixels(player, backend);
+      final after = player.state.position;
+      if (_disposed ||
+          !identical(player, _player) ||
+          pixels == null ||
+          after < before ||
+          (player.state.playing && player.state.buffering) ||
+          after - before > const Duration(milliseconds: 300)) {
+        return null;
+      }
+
+      return VideoAnalysisFrame(
+        bytes: pixels.bytes,
+        format: pixels.format,
+        width: pixels.width,
+        height: pixels.height,
+        position: before + (after - before) ~/ 2,
+      );
+    } finally {
+      _readingAnalysisFrame = false;
+    }
+  }
+
+  Future<
+      ({
+        Uint8List bytes,
+        VideoAnalysisPixelFormat format,
+        int width,
+        int height
+      })?> _captureAnalysisPixels(Player player, NativePlayer backend) async {
+    final params = player.state.videoParams;
+    final width = params.w;
+    final height = params.h;
+    // The pinned fork owns the screenshot bytes but does not return the raw
+    // stride or dimensions. Use raw only for stable, tightly packed frames
+    // with square pixels and no rotation. PNG preserves layout otherwise.
+    if (width != null &&
+        height != null &&
+        width > 0 &&
+        height > 0 &&
+        params.dw == width &&
+        params.dh == height &&
+        params.rotate == 0) {
+      final raw =
+          await backend.safeScreenshot(format: null, synchronized: false);
+      if (raw != null &&
+          raw.length == width * height * 4 &&
+          player.state.videoParams == params) {
+        return (
+          bytes: raw,
+          format: VideoAnalysisPixelFormat.bgrx8888,
+          width: width,
+          height: height
+        );
+      }
+    }
+
+    if (_disposed || !identical(player, _player)) return null;
+    final png =
+        await backend.screenshot(format: 'image/png', synchronized: false);
+    if (png == null || png.length < 24) return null;
+    final header = ByteData.sublistView(png);
+    final pngWidth = header.getUint32(16);
+    final pngHeight = header.getUint32(20);
+    if (pngWidth == 0 || pngHeight == 0) return null;
+    return (
+      bytes: png,
+      format: VideoAnalysisPixelFormat.png,
+      width: pngWidth,
+      height: pngHeight
+    );
+  }
 
   @override
   Future<void> setUpscalePreset(UpscalePreset preset) =>

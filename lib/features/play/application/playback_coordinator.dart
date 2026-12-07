@@ -9,6 +9,7 @@ import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/player_snapshot.dart';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
 
 typedef PlaybackDiagnosticsMedia = ({
@@ -35,6 +36,8 @@ class PlaybackCoordinator {
   StreamSubscription<PlayerEvent>? _engineSubscription;
   PlayerEngine? _engine;
   bool _disposed = false;
+  int _analysisRevision = 0;
+  int _pendingSeeks = 0;
   late final _operations = SerialOperationQueue(ensureReady: _ensureReady);
   Future<void>? _disposal;
   Future<void>? _initialization;
@@ -80,11 +83,52 @@ class PlaybackCoordinator {
         _setDiagnosticsMediaOpen(false);
         return engine.stop();
       });
-  Future<void> seek(Duration position) => _run(() => engine.seek(position));
+  Future<void> seek(Duration position) async {
+    _analysisRevision++;
+    _pendingSeeks++;
+    try {
+      await _run(() => engine.seek(position));
+    } finally {
+      _pendingSeeks--;
+    }
+  }
+
   Future<void> setVolume(double volume) => _run(() => engine.setVolume(volume));
   Future<void> setRate(double rate) => _run(() => engine.setRate(rate));
   Future<Uint8List?> screenshot() =>
       _run<Uint8List?>(() => engine.screenshot());
+
+  /// Samples independently of playback commands and discards stale snapshots.
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async {
+    final current = _engine;
+    final media = _diagnosticsMedia;
+    final revision = _analysisRevision;
+    if (_disposed ||
+        !media.isReady ||
+        _pendingSeeks != 0 ||
+        current is! VideoAnalysisFrameReader) {
+      return null;
+    }
+    try {
+      final frame =
+          await (current as VideoAnalysisFrameReader).readAnalysisFrame();
+      if (_disposed ||
+          media != _diagnosticsMedia ||
+          revision != _analysisRevision ||
+          !identical(current, _engine)) {
+        return null;
+      }
+      return frame;
+    } catch (error, stackTrace) {
+      if (!_disposed &&
+          media == _diagnosticsMedia &&
+          revision == _analysisRevision) {
+        reportError?.call('读取视频分析帧失败', error, stackTrace);
+      }
+      return null;
+    }
+  }
+
   Future<void> setUpscalePreset(UpscalePreset preset) => _run(() {
         if (!capabilities.supportsUpscalePreset(preset)) {
           throw UnsupportedError('当前播放器内核不支持此超分档位');

@@ -1,4 +1,5 @@
 import 'package:anime_flow/features/play/domain/danmaku_repository.dart';
+import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/local_video_files.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/application/playback_progress_manager.dart';
@@ -41,6 +42,8 @@ final captchaSessionFactoryProvider =
     _dependency<CaptchaSession Function()>('captchaSessionFactoryProvider');
 final danmakuRepositoryProvider =
     _dependency<DanmakuRepository>('danmakuRepositoryProvider');
+final danmakuFaceDetectorFactoryProvider =
+    Provider<DanmakuFaceDetectorFactory?>((ref) => null);
 final danmakuConverterProvider =
     _dependency<DanmakuConverter>('danmakuConverterProvider');
 final markWatchedProvider =

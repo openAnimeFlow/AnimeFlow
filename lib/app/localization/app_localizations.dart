@@ -2528,6 +2528,24 @@ abstract class AppLocalizations {
   /// **'简繁转换'**
   String get danmakuChineseConversion;
 
+  /// No description provided for @danmakuFaceAnalysis.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'人脸检测（调试）'**
+  String get danmakuFaceAnalysis;
+
+  /// No description provided for @danmakuFaceAnalysisDescription.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'在播放画面上显示动漫人物的人脸框'**
+  String get danmakuFaceAnalysisDescription;
+
+  /// No description provided for @danmakuFaceAnalysisUnavailable.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'需要在 Windows 上配置模型，并使用 media_kit 内核'**
+  String get danmakuFaceAnalysisUnavailable;
+
   /// No description provided for @danmakuChineseNone.
   ///
   /// In zh_Hans, this message translates to:

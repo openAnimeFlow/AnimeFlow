@@ -12,6 +12,7 @@ import 'package:anime_flow/features/play/presentation/providers/episodes_provide
 import 'package:anime_flow/features/play/presentation/widgets/danmaku/danmaku_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'face_analysis_debug_overlay.dart';
 import 'gesture/desktop_gesture_detector.dart';
 import 'gesture/mobile_gesture_detector.dart';
 import 'ui/control/bottom_area_control.dart';
@@ -125,6 +126,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         const Positioned.fill(
           child: DanmakuView(),
         ),
+        if (playController.faceAnalysis case final analysis?)
+          Positioned.fill(
+            child: Consumer(builder: (context, ref, child) {
+              final fit = ref
+                  .watch(playStateProvider.select((state) => state.videoFit));
+              return FaceAnalysisDebugOverlay(
+                  analysis: analysis, fit: fit.boxFit);
+            }),
+          ),
 
         /// UI层
         Positioned.fill(

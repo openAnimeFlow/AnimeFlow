@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:anime_flow/core/video_source/infrastructure/webview_captcha_session.dart';
 import 'package:anime_flow/features/play/infrastructure/player/native_playback_device.dart';
 import 'package:anime_flow/features/play/infrastructure/source/crawler_source_repository.dart';
@@ -10,6 +12,7 @@ import 'package:anime_flow/features/play/infrastructure/history/hive_play_histor
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/flow_danmaku_repository.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/opencc_converter.dart';
+import 'package:anime_flow/features/play/infrastructure/danmaku/onnx_danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 
 final playFeatureOverrides = [
@@ -25,6 +28,11 @@ final playFeatureOverrides = [
   captchaSessionFactoryProvider
       .overrideWith((ref) => WebviewCaptchaSession.new),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
+  danmakuFaceDetectorFactoryProvider.overrideWith((ref) {
+    const modelPath = String.fromEnvironment('ANIME_FLOW_FACE_ANALYSIS_MODEL');
+    if (!Platform.isWindows || modelPath.isEmpty) return null;
+    return () => OnnxDanmakuFaceDetector.open(modelPath);
+  }),
   danmakuConverterProvider.overrideWith((ref) {
     final converter = DanmakuChineseConverter();
     ref.onDispose(converter.dispose);

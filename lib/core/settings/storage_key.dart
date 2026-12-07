@@ -23,6 +23,7 @@ class StorageKey {
 
 class DanmakuKey {
   static const String danmakuOn = 'danmaku_on',
+      danmakuFaceAnalysis = 'danmaku_face_analysis',
       danmakuFontSize = 'danmaku_font_size',
       danmakuArea = 'danmaku_area',
       danmakuOpacity = 'danmaku_opacity',

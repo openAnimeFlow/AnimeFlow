@@ -75,6 +75,8 @@ class _PlayPageState extends ConsumerState<PlayPage>
   bool? _lastReportedIsWideScreen;
   bool _subscribedRouteObserver = false;
   bool _resumeWhenRouteVisible = false;
+  bool _faceAnalysisRouteVisible = true;
+  AppLifecycleListener? _faceAnalysisLifecycle;
 
   @override
   void initState() {
@@ -82,6 +84,12 @@ class _PlayPageState extends ConsumerState<PlayPage>
     videoSourceController =
         ref.listenManual(videoSourceProvider.notifier, (_, __) {}).read();
     playSession = ref.listenManual(playSessionProvider, (_, __) {}).read();
+    if (playSession.faceAnalysis != null) {
+      _faceAnalysisLifecycle = AppLifecycleListener(
+        onStateChange: (_) => _updateFaceAnalysisVisibility(),
+      );
+      _updateFaceAnalysisVisibility();
+    }
     _offlinePlayback = OfflinePlayback(
         ref.read(playHistoryServiceProvider), playSession.replacePlayback);
     _screenAwake = PlaybackScreenAwake(playSession.playbackCoordinator.events,
@@ -103,6 +111,8 @@ class _PlayPageState extends ConsumerState<PlayPage>
 
   @override
   void dispose() {
+    _faceAnalysisLifecycle?.dispose();
+    playSession.setFaceAnalysisForeground(false);
     _offlinePlayback.dispose();
     unawaited(_screenAwake.dispose());
     playSession.platform.clearPresence();
@@ -126,6 +136,8 @@ class _PlayPageState extends ConsumerState<PlayPage>
 
   @override
   void didPushNext() {
+    _faceAnalysisRouteVisible = false;
+    _updateFaceAnalysisVisibility();
     _resumeWhenRouteVisible = ref.read(playStateProvider).playing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -135,12 +147,22 @@ class _PlayPageState extends ConsumerState<PlayPage>
 
   @override
   void didPopNext() {
+    _faceAnalysisRouteVisible = true;
+    _updateFaceAnalysisVisibility();
     if (!_resumeWhenRouteVisible) return;
     _resumeWhenRouteVisible = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       playSession.startPlaying();
     });
+  }
+
+  void _updateFaceAnalysisVisibility() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    playSession.setFaceAnalysisForeground(
+      _faceAnalysisRouteVisible &&
+          (state == null || state == AppLifecycleState.resumed),
+    );
   }
 
   void _initResources(String subjectName) {

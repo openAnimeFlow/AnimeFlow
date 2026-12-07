@@ -7,9 +7,11 @@ import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
+import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
+import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -140,11 +142,24 @@ class _DanmakuTypeButton extends StatelessWidget {
 
 class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
   late final PlaySession playController;
+  bool _savingFaceAnalysis = false;
 
   @override
   void initState() {
     super.initState();
     playController = ref.read(playSessionProvider);
+  }
+
+  Future<void> _setFaceAnalysis(bool enabled) async {
+    setState(() => _savingFaceAnalysis = true);
+    try {
+      await playController.setFaceAnalysisEnabled(enabled);
+    } catch (_) {
+      if (mounted)
+        NotificationToast.show(AppLocalizations.of(context).saveFailed);
+    } finally {
+      if (mounted) setState(() => _savingFaceAnalysis = false);
+    }
   }
 
   @override
@@ -158,6 +173,10 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
     final hideTop = danmakuController.option.hideTop;
     final hideBottom = danmakuController.option.hideBottom;
     final danmakuChineseMode = ref.watch(danmakuChineseModeProvider);
+    final (kernel, switchingKernel) = ref.watch(playStateProvider
+        .select((state) => (state.kernel, state.switchingKernel)));
+    final faceAnalysisAvailable =
+        playController.faceAnalysis != null && kernel == PlayerKernel.mediaKit;
     final preferences = ref.read(playPreferencesProvider);
     final speed = preferences.danmakuSpeed;
     final fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];
@@ -202,6 +221,20 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.danmakuFaceAnalysis),
+                    subtitle: Text(faceAnalysisAvailable
+                        ? l10n.danmakuFaceAnalysisDescription
+                        : l10n.danmakuFaceAnalysisUnavailable),
+                    value: faceAnalysisAvailable &&
+                        playController.faceAnalysisEnabled,
+                    onChanged: faceAnalysisAvailable &&
+                            !switchingKernel &&
+                            !_savingFaceAnalysis
+                        ? _setFaceAnalysis
+                        : null,
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -211,7 +244,8 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                       Flexible(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 12, bottom: 16),
-                          child: _buildChineseModeMenu(l10n, danmakuChineseMode),
+                          child:
+                              _buildChineseModeMenu(l10n, danmakuChineseMode),
                         ),
                       ),
                     ],

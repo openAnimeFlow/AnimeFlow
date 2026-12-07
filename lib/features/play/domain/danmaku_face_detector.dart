@@ -16,3 +16,5 @@ abstract interface class DanmakuFaceDetector {
   Future<List<DanmakuFaceBox>> detect(VideoAnalysisFrame frame);
   Future<void> dispose();
 }
+
+typedef DanmakuFaceDetectorFactory = Future<DanmakuFaceDetector> Function();

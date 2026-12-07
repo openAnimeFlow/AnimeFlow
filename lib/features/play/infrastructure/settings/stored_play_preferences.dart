@@ -10,6 +10,8 @@ class StoredPlayPreferences implements PlayPreferences {
   @override
   bool get danmakuOn => AppSettings.danmakuOn;
   @override
+  bool get danmakuFaceAnalysis => AppSettings.danmakuFaceAnalysis;
+  @override
   double get danmakuFontSize => AppSettings.danmakuFontSize;
   @override
   double get danmakuArea => AppSettings.danmakuArea;
@@ -81,6 +83,9 @@ class StoredPlayPreferences implements PlayPreferences {
       AppSettings.setPreferredPlayerKernel(value);
   @override
   Future<void> setDanmakuOn(bool value) => AppSettings.setDanmakuOn(value);
+  @override
+  Future<void> setDanmakuFaceAnalysis(bool value) =>
+      AppSettings.setDanmakuFaceAnalysis(value);
   @override
   Future<void> setDanmakuChineseMode(String value) =>
       AppSettings.setDanmakuChineseMode(value);

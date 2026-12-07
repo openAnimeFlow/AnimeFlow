@@ -1327,6 +1327,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuChineseConversion => 'Chinese conversion';
 
   @override
+  String get danmakuFaceAnalysis => 'Face detection (debug)';
+
+  @override
+  String get danmakuFaceAnalysisDescription =>
+      'Show face detection boxes during playback';
+
+  @override
+  String get danmakuFaceAnalysisUnavailable =>
+      'Requires a model configured on Windows and the media_kit player';
+
+  @override
   String get danmakuChineseNone => 'Off';
 
   @override

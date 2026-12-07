@@ -60,6 +60,7 @@ PlaySession playSession(Ref ref) {
     readPlayState: () => ref.read(playStateProvider),
     episodesActions: ref.watch(episodesProvider.notifier),
     danmaku: danmaku,
+    createFaceDetector: ref.read(danmakuFaceDetectorFactoryProvider),
     engineFactory: ref.read(playerEngineFactoryProvider),
     setEpisodeWatched: ({
       required subjectId,

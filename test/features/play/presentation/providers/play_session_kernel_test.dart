@@ -41,6 +41,19 @@ void main() {
   setUpAll(() => Storage.setting = _Settings());
   setUp(() => (Storage.setting as _Settings).stored.clear());
 
+  test('face analysis is off by default and its preference survives reopening',
+      () async {
+    final preferences = StoredPlayPreferences();
+    expect(preferences.danmakuFaceAnalysis, isFalse);
+
+    await preferences.setDanmakuFaceAnalysis(true);
+    final reopened = StoredPlayPreferences();
+    expect(reopened.danmakuFaceAnalysis, isTrue);
+
+    await reopened.setDanmakuFaceAnalysis(false);
+    expect(preferences.danmakuFaceAnalysis, isFalse);
+  });
+
   test('replacement waits for old progress before resolving and stops once',
       () async {
     final factory = _Factory();

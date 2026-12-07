@@ -155,8 +155,9 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
     try {
       await playController.setFaceAnalysisEnabled(enabled);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         NotificationToast.show(AppLocalizations.of(context).saveFailed);
+      }
     } finally {
       if (mounted) setState(() => _savingFaceAnalysis = false);
     }

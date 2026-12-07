@@ -479,8 +479,9 @@ class PlaySession {
 
   Future<void> setFaceAnalysisEnabled(bool enabled) async {
     final analysis = _faceAnalysis;
-    if (analysis == null || _isDisposed || _faceAnalysisEnabled == enabled)
+    if (analysis == null || _isDisposed || _faceAnalysisEnabled == enabled) {
       return;
+    }
     final revision = ++_faceAnalysisSettingsRevision;
     _faceAnalysisEnabled = enabled;
     if (enabled) {

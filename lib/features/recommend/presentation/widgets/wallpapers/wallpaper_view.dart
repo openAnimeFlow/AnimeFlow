@@ -100,7 +100,8 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
     unawaited(_refresh(sort: result.sort, keyword: result.keyword));
   }
 
-  Widget _buildFilterMenu(WallpaperWallState wall, AppLocalizations l10n) {
+  Widget _buildFilterMenu(
+      SortType sort, String keyword, AppLocalizations l10n) {
     final theme = Theme.of(context);
     return JellyMenu<WallpaperFilterResult?>(
       tooltip: l10n.filterWallpapers,
@@ -136,8 +137,8 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
       menuBuilder: (context, select) => FocusScope(
         key: ValueKey(_filterSession),
         child: WallpaperFilterForm(
-          initialKeyword: wall.keyword,
-          initialSort: wall.sort,
+          initialKeyword: keyword,
+          initialSort: sort,
           onKeyboardAnchorHeightChanged: (height) {
             if (_filterKeyboardAnchorHeight == height) return;
             setState(() => _filterKeyboardAnchorHeight = height);
@@ -168,7 +169,6 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = AppLocalizations.of(context);
-    final wall = ref.watch(wallpaperWallProvider);
     ref.listen(authSessionRevisionProvider, (previous, next) {
       if (previous != null && previous != next) unawaited(_wall.refresh());
     });
@@ -178,7 +178,6 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
         _scheduleScrollCheck();
       }
     });
-    final items = wall.items;
     return ValueListenableBuilder<bool>(
       valueListenable: _backToTopVisible,
       builder: (context, visible, child) => Scaffold(
@@ -202,6 +201,7 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
         child: LayoutBuilder(builder: (context, constraints) {
           final padding = math.max(
               12.0, (constraints.maxWidth - LayoutConstant.maxWidth) / 2);
+          final availableWidth = constraints.maxWidth - padding * 2;
           final topOcclusion = TopOcclusionScope.of(context);
           return NotificationListener<ScrollMetricsNotification>(
             onNotification: (notification) {
@@ -225,92 +225,111 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
                     padding:
                         EdgeInsets.symmetric(horizontal: padding, vertical: 12),
                     sliver: SliverMainAxisGroup(slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              _buildFilterMenu(wall, l10n),
-                              // 已生效的筛选条件随按钮一起展示，可单独清除。
-                              if (wall.sort != SortType.trends)
-                                InputChip(
-                                  label:
-                                      Text(wallpaperSortLabel(l10n, wall.sort)),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  onDeleted: () => unawaited(
-                                      _refresh(sort: SortType.trends)),
-                                ),
-                              if (wall.keyword.isNotEmpty)
-                                InputChip(
-                                  avatar: const Icon(Icons.search, size: 18),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  label: Text(wall.keyword),
-                                  onDeleted: () =>
-                                      unawaited(_refresh(keyword: '')),
-                                ),
-                            ],
-                          ),
-                        ),
+                      Consumer(builder: (context, ref, child) {
+                        final (sort, keyword) = ref.watch(wallpaperWallProvider
+                            .select((wall) => (wall.sort, wall.keyword)));
+                        return _buildFilterSliver(sort, keyword, l10n);
+                      }),
+                      Consumer(
+                        builder: (context, ref, child) {
+                          final (
+                            items,
+                            isLoading
+                          ) = ref.watch(wallpaperWallProvider
+                              .select((wall) => (wall.items, wall.isLoading)));
+                          if (items.isEmpty && isLoading) {
+                            return WallpaperSkeleton(
+                              availableWidth: availableWidth,
+                              rows: WallpaperSkeleton.rowsFor(
+                                availableWidth: availableWidth,
+                                viewportHeight: constraints.maxHeight,
+                              ),
+                            );
+                          }
+                          return WallpaperFlow(
+                            items: items,
+                            onOpen: widget.onOpen,
+                            availableWidth: availableWidth,
+                            // 加载更多时把占位接在真实图片末尾，随末行一起排布。
+                            skeletonCount: isLoading ? 6 : 0,
+                          );
+                        },
                       ),
-                      if (items.isEmpty && wall.isLoading)
-                        WallpaperSkeleton(
-                          availableWidth: constraints.maxWidth - padding * 2,
-                          rows: WallpaperSkeleton.rowsFor(
-                            availableWidth: constraints.maxWidth - padding * 2,
-                            viewportHeight: constraints.maxHeight,
-                          ),
-                        )
-                      else
-                        WallpaperFlow(
-                          items: items,
-                          onOpen: widget.onOpen,
-                          availableWidth: constraints.maxWidth - padding * 2,
-                          // 加载更多时把占位接在真实图片末尾，随末行一起排布。
-                          skeletonCount:
-                              wall.isLoading && items.isNotEmpty ? 6 : 0,
-                        ),
                     ]),
                   ),
-                  if (wall.failure != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Text(_failureMessage(wall.failure!, l10n)),
-                              const SizedBox(height: 8),
-                              TextButton(
-                                onPressed: () => unawaited(_wall.loadMore()),
-                                child: Text(l10n.retry),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  else if (!wall.hasMore)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(
-                          child: Text(
-                              items.isEmpty ? l10n.noData : l10n.rankingEnd),
-                        ),
-                      ),
-                    ),
+                  Consumer(builder: (context, ref, child) {
+                    final (
+                      failure,
+                      hasMore,
+                      isEmpty
+                    ) = ref.watch(wallpaperWallProvider.select(
+                        (wall) => (wall.failure, wall.hasMore, wall.isEmpty)));
+                    return _buildFooter(failure, hasMore, isEmpty, l10n);
+                  }),
                 ],
               ),
             ),
           );
         }),
+      ),
+    );
+  }
+
+  Widget _buildFilterSliver(
+      SortType sort, String keyword, AppLocalizations l10n) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _buildFilterMenu(sort, keyword, l10n),
+            if (sort != SortType.trends)
+              InputChip(
+                label: Text(wallpaperSortLabel(l10n, sort)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                onDeleted: () => unawaited(_refresh(sort: SortType.trends)),
+              ),
+            if (keyword.isNotEmpty)
+              InputChip(
+                avatar: const Icon(Icons.search, size: 18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                label: Text(keyword),
+                onDeleted: () => unawaited(_refresh(keyword: '')),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter(WallpaperFailure? failure, bool hasMore, bool isEmpty,
+      AppLocalizations l10n) {
+    if (failure == null && hasMore) return const SliverToBoxAdapter();
+
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: failure == null
+              ? Text(isEmpty ? l10n.noData : l10n.rankingEnd)
+              : Column(
+                  children: [
+                    Text(_failureMessage(failure, l10n)),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => unawaited(_wall.loadMore()),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

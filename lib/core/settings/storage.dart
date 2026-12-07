@@ -1,11 +1,16 @@
-import 'package:anime_flow/core/settings/storage_key.dart';
+import 'dart:io';
+
 import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
+import 'package:anime_flow/core/settings/desktop_hive_migration.dart';
+import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:anime_flow/features/download/data/storage/download_hive_adapters.dart';
 import 'package:anime_flow/hive_registrar.g.dart';
 import 'package:anime_flow/features/download/domain/download_record.dart';
 import 'package:anime_flow/shared/models/player/play/play_history.dart';
 import 'package:anime_flow/shared/models/search/search_history_module.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:hive_ce_flutter/adapters.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
 class Storage {
   static late final Box<dynamic> setting;
@@ -24,6 +29,7 @@ class Storage {
   static late final Box<String> userDataCache;
 
   static Future<void> init() async {
+    await _initializeHive();
     Hive.registerAdapters();
     Hive.registerDownloadAdapters();
     crawlConfigs = await _openCrawlConfigs();
@@ -52,6 +58,41 @@ class Storage {
         await _openBoxWithFallback<String>(StorageKey.userDataCacheKey);
   }
 
+  static Future<void> _initializeHive() async {
+    if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
+      await Hive.initFlutter();
+      return;
+    }
+
+    final support = await getApplicationSupportDirectory();
+    // Windows and Linux already return an application-specific directory.
+    final directory = Directory(Platform.isMacOS
+        ? path.join(support.path, 'AnimeFlow', 'hive')
+        : path.join(support.path, 'hive'));
+    await directory.create(recursive: true);
+
+    Directory? documents;
+    try {
+      documents = await getApplicationDocumentsDirectory();
+    } on MissingPlatformDirectoryException {
+      // For example, Linux can run without an XDG documents directory.
+    }
+    if (documents != null) {
+      await migrateDesktopHiveFiles(documents, directory);
+    }
+
+    Hive.init(directory.path);
+    // Match the adapter registration performed by Hive.initFlutter().
+    final colorAdapter = ColorAdapter();
+    const timeOfDayAdapter = TimeOfDayAdapter();
+    if (!Hive.isAdapterRegistered(colorAdapter.typeId)) {
+      Hive.registerAdapter(colorAdapter);
+    }
+    if (!Hive.isAdapterRegistered(timeOfDayAdapter.typeId)) {
+      Hive.registerAdapter(timeOfDayAdapter);
+    }
+  }
+
   static Future<Box<CrawlConfigItem>> _openCrawlConfigs() async {
     final legacyBox = await _openBoxWithFallback<dynamic>(
       StorageKey.crawlConfigs,
@@ -77,6 +118,9 @@ class Storage {
   static Future<Box<T>> _openBoxWithFallback<T>(String boxName) async {
     try {
       return await Hive.openBox<T>(boxName);
+    } on FileSystemException {
+      // A lock held by another instance or a filesystem error can be retried.
+      rethrow;
     } catch (_) {
       if (Hive.isBoxOpen(boxName)) {
         await Hive.box<dynamic>(boxName).close();

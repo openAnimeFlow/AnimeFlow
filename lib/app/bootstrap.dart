@@ -26,7 +26,6 @@ import 'package:anime_flow/features/source/data/services/source_config_initializ
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:window_manager/window_manager.dart';
@@ -36,7 +35,6 @@ Future<void> bootstrap() async {
   registerEchHttpLicenses();
   initializeErrorLogging();
   MediaKit.ensureInitialized();
-  await Hive.initFlutter();
   await Storage.init();
   if (Platform.isIOS) {
     await rebaseIosDownloadPaths(Storage.downloads);

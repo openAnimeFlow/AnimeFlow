@@ -353,7 +353,11 @@ class _UserViewState extends ConsumerState<UserCenterView>
     );
   }
 
-  Widget _buildCollectionTabLabel(BuildContext context, String label) {
+  Widget _buildCollectionTabLabel(
+    BuildContext context,
+    String label,
+    int index,
+  ) {
     final colors = Theme.of(context).colorScheme;
     final parts = label.split('\n');
     return Row(
@@ -361,19 +365,31 @@ class _UserViewState extends ConsumerState<UserCenterView>
       spacing: 5,
       children: [
         Text(parts.first, maxLines: 1, overflow: TextOverflow.ellipsis),
-        DecoratedBox(
-          decoration: ShapeDecoration(
-            color: colors.onSurfaceVariant.withValues(alpha: 0.12),
-            shape: const StadiumBorder(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Text(
-              parts.length > 1 ? parts[1] : '0',
-              maxLines: 1,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-            ),
-          ),
+        ListenableBuilder(
+          listenable: _tabController,
+          builder: (context, _) {
+            final isSelected = _tabController.index == index;
+            return DecoratedBox(
+              decoration: ShapeDecoration(
+                color: isSelected
+                    ? colors.primary
+                    : colors.onSurfaceVariant.withValues(alpha: 0.12),
+                shape: const StadiumBorder(),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  parts.length > 1 ? parts[1] : '0',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: isSelected ? colors.onPrimary : null,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );

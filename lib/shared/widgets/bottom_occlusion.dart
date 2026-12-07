@@ -58,6 +58,16 @@ class OcclusionAwareFabLocation extends FloatingActionButtonLocation {
   final double bottomOcclusion;
 
   @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OcclusionAwareFabLocation &&
+          other.runtimeType == runtimeType &&
+          other.bottomOcclusion == bottomOcclusion;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, bottomOcclusion);
+
+  @override
   Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
     final normal = FloatingActionButtonLocation.endFloat.getOffset(geometry);
     if (bottomOcclusion <= 0) return normal;

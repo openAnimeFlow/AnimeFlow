@@ -122,10 +122,13 @@ class _UserSpacePageState extends State<UserSpacePage>
   }
 
   Widget wrapBodyMaxWidth(Widget child, {required double maxWidth}) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: child,
+    return SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
       ),
     );
   }

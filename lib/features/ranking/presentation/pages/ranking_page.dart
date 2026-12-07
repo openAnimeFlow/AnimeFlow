@@ -104,156 +104,164 @@ class _RankingPageState extends State<RankingPage> {
               )
             : null,
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontalPadding = _horizontalPadding(constraints.maxWidth);
-          final contentWidth = constraints.maxWidth - horizontalPadding * 2;
-          return Consumer(
-            builder: (context, ref, child) {
-              final rankingAsync = ref.watch(rankingProvider);
-              final rankingState = rankingAsync.asData?.value;
-              final isReloading = rankingState?.isReloading ?? false;
-              return RefreshIndicator(
-                  onRefresh: () => ref.read(rankingProvider.notifier).refresh(),
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      // 内部横向列表（例如前三名卡片）也会冒泡滚动通知，
-                      // 只有外层纵向滚动视图才能触发分页加载。
-                      if (notification is ScrollUpdateNotification &&
-                          notification.depth == 0 &&
-                          notification.metrics.axis == Axis.vertical) {
-                        final metrics = notification.metrics;
-                        final state = rankingAsync.asData?.value;
-                        if (metrics.pixels >= metrics.maxScrollExtent - 200 &&
-                            state != null &&
-                            state.items.isNotEmpty &&
-                            !state.isReloading &&
-                            !state.isLoadingMore &&
-                            state.errorMessage == null &&
-                            state.hasMore) {
-                          ref.read(rankingProvider.notifier).loadMore();
+      child: SafeArea(
+        left: false,
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final horizontalPadding = _horizontalPadding(constraints.maxWidth);
+            final contentWidth = constraints.maxWidth - horizontalPadding * 2;
+            return Consumer(
+              builder: (context, ref, child) {
+                final rankingAsync = ref.watch(rankingProvider);
+                final rankingState = rankingAsync.asData?.value;
+                final isReloading = rankingState?.isReloading ?? false;
+                return RefreshIndicator(
+                    onRefresh: () =>
+                        ref.read(rankingProvider.notifier).refresh(),
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        // 内部横向列表（例如前三名卡片）也会冒泡滚动通知，
+                        // 只有外层纵向滚动视图才能触发分页加载。
+                        if (notification is ScrollUpdateNotification &&
+                            notification.depth == 0 &&
+                            notification.metrics.axis == Axis.vertical) {
+                          final metrics = notification.metrics;
+                          final state = rankingAsync.asData?.value;
+                          if (metrics.pixels >= metrics.maxScrollExtent - 200 &&
+                              state != null &&
+                              state.items.isNotEmpty &&
+                              !state.isReloading &&
+                              !state.isLoadingMore &&
+                              state.errorMessage == null &&
+                              state.hasMore) {
+                            ref.read(rankingProvider.notifier).loadMore();
+                          }
                         }
-                      }
-                      return false;
-                    },
-                    child: OcclusionAwareCustomScrollView(
-                      controller: scrollController,
-                      slivers: [
-                        MediaQuery.removePadding(
-                          context: context,
-                          removeLeft: true,
-                          child: SliverAppBar(
-                            automaticallyImplyLeading: false,
-                            titleSpacing: 0,
-                            title: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text(
-                                l10n.rankingTitle,
-                                style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
+                        return false;
+                      },
+                      child: OcclusionAwareCustomScrollView(
+                        controller: scrollController,
+                        slivers: [
+                          MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            child: SliverAppBar(
+                              automaticallyImplyLeading: false,
+                              titleSpacing: 0,
+                              title: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Text(
+                                  l10n.rankingTitle,
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                            ),
-                            toolbarHeight: kToolbarHeight,
-                            pinned: true,
-                            backgroundColor: Colors.transparent,
-                            surfaceTintColor: Colors.transparent,
-                            forceMaterialTransparency: true,
-                            elevation: 0,
-                            scrolledUnderElevation: 0,
-                            expandedHeight: kToolbarHeight +
-                                _filterHeight +
-                                _progressHeight,
-                            bottom: PreferredSize(
-                              preferredSize:
-                                  const Size.fromHeight(_progressHeight),
-                              child: isReloading
-                                  ? const LinearProgressIndicator(
-                                      minHeight: _progressHeight)
-                                  : const SizedBox.shrink(),
-                            ),
-                            flexibleSpace: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                const Positioned.fill(child: TopGradientMask()),
-                                _buildFilterSpace(context),
-                              ],
+                              toolbarHeight: kToolbarHeight,
+                              pinned: true,
+                              backgroundColor: Colors.transparent,
+                              surfaceTintColor: Colors.transparent,
+                              forceMaterialTransparency: true,
+                              elevation: 0,
+                              scrolledUnderElevation: 0,
+                              expandedHeight: kToolbarHeight +
+                                  _filterHeight +
+                                  _progressHeight,
+                              bottom: PreferredSize(
+                                preferredSize:
+                                    const Size.fromHeight(_progressHeight),
+                                child: isReloading
+                                    ? const LinearProgressIndicator(
+                                        minHeight: _progressHeight)
+                                    : const SizedBox.shrink(),
+                              ),
+                              flexibleSpace: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  const Positioned.fill(
+                                      child: TopGradientMask()),
+                                  _buildFilterSpace(context),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        if (rankingState?.errorMessage case final errorMessage?)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Material(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Text(
-                                    errorMessage,
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onErrorContainer,
+                          if (rankingState?.errorMessage
+                              case final errorMessage?)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Material(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .errorContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Text(
+                                      errorMessage,
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onErrorContainer,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        rankingAsync.when(
-                          loading: () => SliverPadding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPadding,
+                          rankingAsync.when(
+                            loading: () => SliverPadding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: horizontalPadding,
+                              ),
+                              sliver: _RankingLoadingSkeleton(
+                                contentWidth: contentWidth,
+                                isDetailsContent: isDetailsContent,
+                              ),
                             ),
-                            sliver: _RankingLoadingSkeleton(
-                              contentWidth: contentWidth,
-                              isDetailsContent: isDetailsContent,
-                            ),
-                          ),
-                          error: (error, _) => SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: 320,
-                              child: Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(l10n
-                                        .rankingLoadFailed(error.toString())),
-                                    const SizedBox(height: 12),
-                                    FilledButton(
-                                      onPressed: () => ref
-                                          .read(rankingProvider.notifier)
-                                          .refresh(),
-                                      child: Text(l10n.retry),
-                                    ),
-                                  ],
+                            error: (error, _) => SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: 320,
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(l10n
+                                          .rankingLoadFailed(error.toString())),
+                                      const SizedBox(height: 12),
+                                      FilledButton(
+                                        onPressed: () => ref
+                                            .read(rankingProvider.notifier)
+                                            .refresh(),
+                                        child: Text(l10n.retry),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          data: (_) => SliverPadding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPadding,
+                            data: (_) => SliverPadding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: horizontalPadding,
+                              ),
+                              sliver: RankingGrid(
+                                contentWidth: contentWidth,
+                                isDetailsContent: isDetailsContent,
+                                onToggleLayout: toggleLayout,
+                              ),
                             ),
-                            sliver: RankingGrid(
-                              contentWidth: contentWidth,
-                              isDetailsContent: isDetailsContent,
-                              onToggleLayout: toggleLayout,
-                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ));
-            },
-          );
-        },
+                        ],
+                      ),
+                    ));
+              },
+            );
+          },
+        ),
       ),
     );
   }

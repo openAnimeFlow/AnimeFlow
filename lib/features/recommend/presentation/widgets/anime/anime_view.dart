@@ -81,36 +81,41 @@ class _AnimePageState extends ConsumerState<AnimeView>
               )
             : null,
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontalPadding = math.max(
-            10.0,
-            (constraints.maxWidth - LayoutConstant.maxWidth) / 2 + 10,
-          );
-          final contentWidth =
-              math.max(0.0, constraints.maxWidth - horizontalPadding * 2);
-          return OcclusionAwareCustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                sliver: SliverMainAxisGroup(
-                  slivers: [
-                    const CalendarView(),
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: 15),
-                    ),
-                    const PlayRecordView(),
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: 15),
-                    ),
-                    PopularAnimeView(contentWidth: contentWidth),
-                  ],
+      child: SafeArea(
+        left: false,
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final horizontalPadding = math.max(
+              10.0,
+              (constraints.maxWidth - LayoutConstant.maxWidth) / 2 + 10,
+            );
+            final contentWidth =
+                math.max(0.0, constraints.maxWidth - horizontalPadding * 2);
+            return OcclusionAwareCustomScrollView(
+              controller: _scrollController,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      const CalendarView(),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 15),
+                      ),
+                      const PlayRecordView(),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 15),
+                      ),
+                      PopularAnimeView(contentWidth: contentWidth),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

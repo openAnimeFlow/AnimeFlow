@@ -112,12 +112,17 @@ class _CommunityPageState extends ConsumerState<CommunityView>
             ),
           ),
         ),
-        RefreshIndicator(
-          color: colorScheme.primary,
-          edgeOffset: topOcclusion,
-          displacement: 10,
-          onRefresh: _refresh,
-          child: _buildContent(context),
+        SafeArea(
+          left: false,
+          top: false,
+          bottom: false,
+          child: RefreshIndicator(
+            color: colorScheme.primary,
+            edgeOffset: topOcclusion,
+            displacement: 10,
+            onRefresh: _refresh,
+            child: _buildContent(context),
+          ),
         ),
       ],
     );

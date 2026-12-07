@@ -22,8 +22,7 @@ class _PlayRecordPageState extends ConsumerState<PlayRecordPage> {
   bool _isSyncing = false;
   bool _isClearing = false;
 
-  int _calculateCrossAxisCount(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+  int _calculateCrossAxisCount(double width) {
     const minItemWidth = 320.0;
     if (width < 450) return 1;
     return (width / minItemWidth).floor().clamp(1, 4);
@@ -177,30 +176,39 @@ class _PlayRecordPageState extends ConsumerState<PlayRecordPage> {
           ),
         ],
       ),
-      body: Center(
-        child: Consumer(
-          builder: (context, ref, child) {
-            final playHistoryAsync = ref.watch(playHistoryProvider);
-            final playHistoryList = playHistoryAsync.value?.records;
-            if (playHistoryAsync.isLoading && playHistoryList == null) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            } else if (playHistoryList == null || playHistoryList.isEmpty) {
-              return Center(
-                child: Text(l10n.noData),
-              );
-            } else {
-              return ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1800),
-                child: GridView.builder(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const maxWidth = 1800.0;
+          final safePadding = MediaQuery.paddingOf(context);
+          final safeWidth = (constraints.maxWidth - safePadding.horizontal)
+              .clamp(0.0, constraints.maxWidth);
+          final contentWidth = safeWidth.clamp(0.0, maxWidth);
+          final sidePadding = (safeWidth - contentWidth) / 2 + 16;
+          final crossAxisCount = _calculateCrossAxisCount(contentWidth);
+
+          return Consumer(
+            builder: (context, ref, child) {
+              final playHistoryAsync = ref.watch(playHistoryProvider);
+              final playHistoryList = playHistoryAsync.value?.records;
+              if (playHistoryList == null || playHistoryList.isEmpty) {
+                return SafeArea(
+                  top: false,
+                  child: Center(
+                    child: playHistoryAsync.isLoading && playHistoryList == null
+                        ? const CircularProgressIndicator()
+                        : Text(l10n.noData),
+                  ),
+                );
+              } else {
+                return GridView.builder(
                   padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      bottom: MediaQuery.of(context).padding.bottom),
+                    left: sidePadding + safePadding.left,
+                    right: sidePadding + safePadding.right,
+                    bottom: safePadding.bottom,
+                  ),
                   itemCount: playHistoryList.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: _calculateCrossAxisCount(context),
+                    crossAxisCount: crossAxisCount,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                     childAspectRatio: 2.5,
@@ -234,6 +242,8 @@ class _PlayRecordPageState extends ConsumerState<PlayRecordPage> {
                                 children: [
                                   Text(
                                     playHistory.subjectName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold),
@@ -296,34 +306,40 @@ class _PlayRecordPageState extends ConsumerState<PlayRecordPage> {
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       const Spacer(),
-                                      ElevatedButton(
-                                          style: ElevatedButton.styleFrom(
-                                              elevation: 0),
-                                          onPressed: () async {
-                                            await appNavigatorOf(context)
-                                                .openPlay<void>(PlayRouteExtra(
-                                                    playExtra: PlayExtra(
-                                                      subjectId:
-                                                          playHistory.subjectId,
-                                                      subjectName: playHistory
-                                                          .subjectName,
-                                                      subjectCover:
-                                                          playHistory.cover,
-                                                      subjectAliases:
-                                                          playHistory.alias,
-                                                    ),
-                                                    continueEpisodeId:
-                                                        playHistory.episodeId));
-                                          },
-                                          child: Text(
-                                            l10n.playEpisode(
-                                              playHistory.episodeSort
-                                                  .toString()
-                                                  .padLeft(2, '0'),
+                                      FilledButton(
+                                        onPressed: () async {
+                                          await appNavigatorOf(context)
+                                              .openPlay<void>(PlayRouteExtra(
+                                                  playExtra: PlayExtra(
+                                                    subjectId:
+                                                        playHistory.subjectId,
+                                                    subjectName:
+                                                        playHistory.subjectName,
+                                                    subjectCover:
+                                                        playHistory.cover,
+                                                    subjectAliases:
+                                                        playHistory.alias,
+                                                  ),
+                                                  continueEpisodeId:
+                                                      playHistory.episodeId));
+                                        },
+                                        child: Row(
+                                          spacing: 8,
+                                          children: [
+                                            const Icon(
+                                                Icons.play_arrow_rounded),
+                                            Text(
+                                              l10n.playEpisode(
+                                                playHistory.episodeSort
+                                                    .toString()
+                                                    .padLeft(2, '0'),
+                                              ),
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold),
                                             ),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold),
-                                          ))
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ))
                                 ],
@@ -334,11 +350,11 @@ class _PlayRecordPageState extends ConsumerState<PlayRecordPage> {
                       ),
                     );
                   },
-                ),
-              );
-            }
-          },
-        ),
+                );
+              }
+            },
+          );
+        },
       ),
     );
   }

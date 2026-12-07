@@ -195,118 +195,123 @@ class _WallpaperViewState extends ConsumerState<WallpaperView>
             : null,
       ),
       // Box constraints change on resize, not on every scroll offset.
-      child: LayoutBuilder(builder: (context, constraints) {
-        final padding = math.max(
-            12.0, (constraints.maxWidth - LayoutConstant.maxWidth) / 2);
-        final topOcclusion = TopOcclusionScope.of(context);
-        return NotificationListener<ScrollMetricsNotification>(
-          onNotification: (notification) {
-            // 图片比例重排和窗口缩放后也要补满视口，多个通知合并检查。
-            if (notification.depth == 0 &&
-                notification.metrics.axis == Axis.vertical) {
-              _scheduleScrollCheck();
-            }
-            return false;
-          },
-          child: RefreshIndicator(
-            edgeOffset: topOcclusion,
-            displacement: 10,
-            onRefresh: _refresh,
-            child: OcclusionAwareCustomScrollView(
-              key: const PageStorageKey('wallpapers'),
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverPadding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: padding, vertical: 12),
-                  sliver: SliverMainAxisGroup(slivers: [
+      child: SafeArea(
+        left: false,
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final padding = math.max(
+              12.0, (constraints.maxWidth - LayoutConstant.maxWidth) / 2);
+          final topOcclusion = TopOcclusionScope.of(context);
+          return NotificationListener<ScrollMetricsNotification>(
+            onNotification: (notification) {
+              // 图片比例重排和窗口缩放后也要补满视口，多个通知合并检查。
+              if (notification.depth == 0 &&
+                  notification.metrics.axis == Axis.vertical) {
+                _scheduleScrollCheck();
+              }
+              return false;
+            },
+            child: RefreshIndicator(
+              edgeOffset: topOcclusion,
+              displacement: 10,
+              onRefresh: _refresh,
+              child: OcclusionAwareCustomScrollView(
+                key: const PageStorageKey('wallpapers'),
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: padding, vertical: 12),
+                    sliver: SliverMainAxisGroup(slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _buildFilterMenu(wall, l10n),
+                              // 已生效的筛选条件随按钮一起展示，可单独清除。
+                              if (wall.sort != SortType.trends)
+                                InputChip(
+                                  label:
+                                      Text(wallpaperSortLabel(l10n, wall.sort)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  onDeleted: () => unawaited(
+                                      _refresh(sort: SortType.trends)),
+                                ),
+                              if (wall.keyword.isNotEmpty)
+                                InputChip(
+                                  avatar: const Icon(Icons.search, size: 18),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  label: Text(wall.keyword),
+                                  onDeleted: () =>
+                                      unawaited(_refresh(keyword: '')),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (items.isEmpty && wall.isLoading)
+                        WallpaperSkeleton(
+                          availableWidth: constraints.maxWidth - padding * 2,
+                          rows: WallpaperSkeleton.rowsFor(
+                            availableWidth: constraints.maxWidth - padding * 2,
+                            viewportHeight: constraints.maxHeight,
+                          ),
+                        )
+                      else
+                        WallpaperFlow(
+                          items: items,
+                          onOpen: widget.onOpen,
+                          availableWidth: constraints.maxWidth - padding * 2,
+                          // 加载更多时把占位接在真实图片末尾，随末行一起排布。
+                          skeletonCount:
+                              wall.isLoading && items.isNotEmpty ? 6 : 0,
+                        ),
+                    ]),
+                  ),
+                  if (wall.failure != null)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _buildFilterMenu(wall, l10n),
-                            // 已生效的筛选条件随按钮一起展示，可单独清除。
-                            if (wall.sort != SortType.trends)
-                              InputChip(
-                                label:
-                                    Text(wallpaperSortLabel(l10n, wall.sort)),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                onDeleted: () =>
-                                    unawaited(_refresh(sort: SortType.trends)),
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Text(_failureMessage(wall.failure!, l10n)),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: () => unawaited(_wall.loadMore()),
+                                child: Text(l10n.retry),
                               ),
-                            if (wall.keyword.isNotEmpty)
-                              InputChip(
-                                avatar: const Icon(Icons.search, size: 18),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                label: Text(wall.keyword),
-                                onDeleted: () =>
-                                    unawaited(_refresh(keyword: '')),
-                              ),
-                          ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (!wall.hasMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: Text(
+                              items.isEmpty ? l10n.noData : l10n.rankingEnd),
                         ),
                       ),
                     ),
-                    if (items.isEmpty && wall.isLoading)
-                      WallpaperSkeleton(
-                        availableWidth: constraints.maxWidth - padding * 2,
-                        rows: WallpaperSkeleton.rowsFor(
-                          availableWidth: constraints.maxWidth - padding * 2,
-                          viewportHeight: constraints.maxHeight,
-                        ),
-                      )
-                    else
-                      WallpaperFlow(
-                        items: items,
-                        onOpen: widget.onOpen,
-                        availableWidth: constraints.maxWidth - padding * 2,
-                        // 加载更多时把占位接在真实图片末尾，随末行一起排布。
-                        skeletonCount:
-                            wall.isLoading && items.isNotEmpty ? 6 : 0,
-                      ),
-                  ]),
-                ),
-                if (wall.failure != null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Text(_failureMessage(wall.failure!, l10n)),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: () => unawaited(_wall.loadMore()),
-                              child: Text(l10n.retry),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                else if (!wall.hasMore)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child:
-                            Text(items.isEmpty ? l10n.noData : l10n.rankingEnd),
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        }),
+      ),
     );
   }
 }

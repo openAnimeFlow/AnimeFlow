@@ -13,6 +13,7 @@ class HeaderContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sign = userInfo.sign;
+    final padding = MediaQuery.paddingOf(context);
     return Stack(
       children: [
         Positioned.fill(
@@ -44,6 +45,8 @@ class HeaderContent extends StatelessWidget {
           ),
         ),
         Positioned.fill(
+          left: padding.left,
+          right: padding.right,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

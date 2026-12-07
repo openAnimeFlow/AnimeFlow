@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:anime_flow/shared/navigation/args/image_viewer_extra.dart';
 import 'package:anime_flow/shared/widgets/animation_network_image.dart';
@@ -22,41 +24,59 @@ class AnimePreviewPage extends StatelessWidget {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final sidePadding = constraints.maxWidth > maxContentWidth
-              ? (constraints.maxWidth - maxContentWidth) / 2
-              : 0.0;
-
-          final contentWidth = constraints.maxWidth - sidePadding * 2;
-          final gridWidth = contentWidth - innerPadding * 2;
-
+          final safeWidth = math.max(
+            0.0,
+            constraints.maxWidth - MediaQuery.paddingOf(context).horizontal,
+          );
+          final sidePadding =
+              math.max(0.0, (safeWidth - maxContentWidth) / 2) + innerPadding;
+          final gridWidth = safeWidth - sidePadding * 2;
           final crossAxisCount = (gridWidth / itemWidth).floor().clamp(2, 7);
-          return GridView.builder(
-              padding: EdgeInsets.fromLTRB(sidePadding + innerPadding,
-                  innerPadding, sidePadding + innerPadding, innerPadding),
-              itemCount: images.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                  childAspectRatio: 16 / 9),
-              itemBuilder: (context, index) {
-                final image = images[index];
-                final heroTag = ImageViewer.heroTagFor(image, index);
-                return GestureDetector(
-                  onTap: () => appNavigatorOf(context).openImagePreview<void>(
-                      ImageViewerRouteArgs(
-                          imageUrls: images,
-                          initialIndex: index,
-                          heroTag: heroTag)),
-                  child: Hero(
-                    tag: heroTag,
-                    child: AnimationNetworkImage(
-                      url: image,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+
+          return CustomScrollView(
+            semanticChildCount: images.length,
+            slivers: [
+              SliverSafeArea(
+                top: false,
+                sliver: SliverPadding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: sidePadding,
+                    vertical: innerPadding,
                   ),
-                );
-              });
+                  sliver: SliverGrid.builder(
+                    itemCount: images.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    itemBuilder: (context, index) {
+                      final image = images[index];
+                      final heroTag = ImageViewer.heroTagFor(image, index);
+                      return GestureDetector(
+                        onTap: () =>
+                            appNavigatorOf(context).openImagePreview<void>(
+                          ImageViewerRouteArgs(
+                            imageUrls: images,
+                            initialIndex: index,
+                            heroTag: heroTag,
+                          ),
+                        ),
+                        child: Hero(
+                          tag: heroTag,
+                          child: AnimationNetworkImage(
+                            url: image,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          );
         },
       ),
     );

@@ -123,179 +123,191 @@ class _FavoriteWallpapersPageState
       body: login.isLoading
           ? const Center(child: CircularProgressIndicator())
           : login.asData?.value != true
-          ? Center(child: Text(l10n.loginToCollect))
-          : RefreshIndicator(
-        onRefresh: () =>
-            ref
-                .read(favoriteWallpaperListProvider.notifier)
-                .refresh(),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final contentWidth = (constraints.maxWidth
-              .clamp(0.0, LayoutConstant.maxWidth) -
-              20)
-              .clamp(0.0, double.infinity);
-          final compact = contentWidth < 600;
-          final spacing = compact ? 10.0 : 15.0;
-          final minCardWidth = compact ? 120.0 : 200.0;
-          final columns =
-          ((contentWidth + spacing) / (minCardWidth + spacing))
-              .floor()
-              .clamp(3, 7);
-          return CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                        maxWidth: LayoutConstant.maxWidth),
-                    child: Padding(
-                      padding:
-                      const EdgeInsets.fromLTRB(10, 26, 10, 22),
-                      child: Row(
-                        children: [
-                          Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                Text(l10n.favoriteWallpapers,
-                                    style: Theme
-                                        .of(context)
-                                        .textTheme
-                                        .headlineMedium
-                                        ?.copyWith(
-                                        fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 8),
-                                Text(l10n.favoriteWallpapersSubtitle,
-                                    style: TextStyle(
-                                        color: colors.onSurfaceVariant)),
-                              ]),
-                          const Spacer(),
-                          Row(
-                            spacing: 5,
-                            children: [
-                              Icon(Icons.favorite, color: colors.primary),
-                              Text(
-                                  l10n.favoriteWallpapersCount(
-                                      list.total),
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color:
-                                      colors.onSurfaceVariant)),
+              ? Center(child: Text(l10n.loginToCollect))
+              : RefreshIndicator(
+                  onRefresh: () => ref
+                      .read(favoriteWallpaperListProvider.notifier)
+                      .refresh(),
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    final safeWidth = constraints.maxWidth -
+                        MediaQuery.paddingOf(context).horizontal;
+                    final contentWidth =
+                        (safeWidth.clamp(0.0, LayoutConstant.maxWidth) - 20)
+                            .clamp(0.0, double.infinity);
+                    final compact = contentWidth < 600;
+                    final spacing = compact ? 10.0 : 15.0;
+                    final minCardWidth = compact ? 120.0 : 200.0;
+                    final columns =
+                        ((contentWidth + spacing) / (minCardWidth + spacing))
+                            .floor()
+                            .clamp(3, 7);
+                    return CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverSafeArea(
+                          top: false,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                        maxWidth: LayoutConstant.maxWidth),
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          10, 26, 10, 22),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(l10n.favoriteWallpapers,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                          ?.copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold)),
+                                                  const SizedBox(height: 8),
+                                                  Text(
+                                                      l10n
+                                                          .favoriteWallpapersSubtitle,
+                                                      style: TextStyle(
+                                                          color: colors
+                                                              .onSurfaceVariant)),
+                                                ]),
+                                          ),
+                                          Row(
+                                            spacing: 5,
+                                            children: [
+                                              Icon(Icons.favorite,
+                                                  color: colors.primary),
+                                              Text(
+                                                  l10n.favoriteWallpapersCount(
+                                                      list.total),
+                                                  style: TextStyle(
+                                                      fontSize: 20,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: colors
+                                                          .onSurfaceVariant)),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (list.items.isEmpty && list.loading)
+                                const SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                        child: CircularProgressIndicator()))
+                              else if (list.items.isEmpty && list.error != null)
+                                SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                        child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                          Text(l10n.loadFailed),
+                                          TextButton(
+                                              onPressed: () => ref
+                                                  .read(
+                                                      favoriteWallpaperListProvider
+                                                          .notifier)
+                                                  .refresh(),
+                                              child: Text(l10n.retry)),
+                                        ])))
+                              else if (list.items.isEmpty)
+                                SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                        child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                          Icon(Icons.favorite_border_rounded,
+                                              size: 64, color: colors.primary),
+                                          const SizedBox(height: 16),
+                                          Text(l10n.favoriteWallpapersEmpty,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium),
+                                          const SizedBox(height: 8),
+                                          Text(l10n.favoriteWallpapersEmptyHint,
+                                              style: TextStyle(
+                                                  color:
+                                                      colors.onSurfaceVariant)),
+                                          const SizedBox(height: 16),
+                                          FilledButton.tonal(
+                                              onPressed: () =>
+                                                  appNavigatorOf(context)
+                                                      .goToRecommend(),
+                                              child: Text(l10n
+                                                  .favoriteWallpapersExplore)),
+                                        ])))
+                              else
+                                SliverToBoxAdapter(
+                                    child: Center(
+                                        child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                      maxWidth: LayoutConstant.maxWidth),
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      child: Column(children: [
+                                        GridView.builder(
+                                          shrinkWrap: true,
+                                          physics:
+                                              const NeverScrollableScrollPhysics(),
+                                          itemCount: list.items.length,
+                                          gridDelegate:
+                                              SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: columns,
+                                            crossAxisSpacing: spacing,
+                                            mainAxisSpacing: spacing,
+                                            childAspectRatio: 0.7,
+                                          ),
+                                          itemBuilder: (context, index) {
+                                            final item = list.items[index];
+                                            return _FavoriteCard(
+                                                subject: item,
+                                                pending: changes.pending
+                                                    .contains(item.subjectId),
+                                                onOpen: () => _open(item),
+                                                onRemove: () => _remove(item));
+                                          },
+                                        ),
+                                        const SizedBox(height: 20),
+                                        if (list.loading)
+                                          const CircularProgressIndicator()
+                                        else if (list.hasMore ||
+                                            list.error != null)
+                                          FilledButton.tonal(
+                                            onPressed: () => ref
+                                                .read(
+                                                    favoriteWallpaperListProvider
+                                                        .notifier)
+                                                .loadMore(),
+                                            child: Text(list.error != null
+                                                ? l10n.retry
+                                                : l10n
+                                                    .favoriteWallpapersLoadMore),
+                                          ),
+                                        const SizedBox(height: 32),
+                                      ])),
+                                ))),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
+                      ],
+                    );
+                  }),
                 ),
-              ),
-              if (list.items.isEmpty && list.loading)
-                const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()))
-              else
-                if (list.items.isEmpty && list.error != null)
-                  SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(l10n.loadFailed),
-                                TextButton(
-                                    onPressed: () =>
-                                        ref
-                                            .read(favoriteWallpaperListProvider
-                                            .notifier)
-                                            .refresh(),
-                                    child: Text(l10n.retry)),
-                              ])))
-                else
-                  if (list.items.isEmpty)
-                    SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.favorite_border_rounded,
-                                      size: 64, color: colors.primary),
-                                  const SizedBox(height: 16),
-                                  Text(l10n.favoriteWallpapersEmpty,
-                                      style: Theme
-                                          .of(context)
-                                          .textTheme
-                                          .titleMedium),
-                                  const SizedBox(height: 8),
-                                  Text(l10n.favoriteWallpapersEmptyHint,
-                                      style: TextStyle(
-                                          color: colors.onSurfaceVariant)),
-                                  const SizedBox(height: 16),
-                                  FilledButton.tonal(
-                                      onPressed: () =>
-                                          appNavigatorOf(context)
-                                              .goToRecommend(),
-                                      child: Text(
-                                          l10n.favoriteWallpapersExplore)),
-                                ])))
-                  else
-                    SliverToBoxAdapter(
-                        child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                  maxWidth: LayoutConstant.maxWidth),
-                              child: Padding(
-                                  padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
-                                  child: Column(children: [
-                                    GridView.builder(
-                                      shrinkWrap: true,
-                                      physics:
-                                      const NeverScrollableScrollPhysics(),
-                                      itemCount: list.items.length,
-                                      gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: columns,
-                                        crossAxisSpacing: spacing,
-                                        mainAxisSpacing: spacing,
-                                        childAspectRatio: 0.7,
-                                      ),
-                                      itemBuilder: (context, index) {
-                                        final item = list.items[index];
-                                        return _FavoriteCard(
-                                            subject: item,
-                                            pending: changes.pending
-                                                .contains(item.subjectId),
-                                            onOpen: () => _open(item),
-                                            onRemove: () => _remove(item));
-                                      },
-                                    ),
-                                    const SizedBox(height: 20),
-                                    if (list.loading)
-                                      const CircularProgressIndicator()
-                                    else
-                                      if (list.hasMore || list.error != null)
-                                        FilledButton.tonal(
-                                          onPressed: () =>
-                                              ref
-                                                  .read(
-                                                  favoriteWallpaperListProvider
-                                                      .notifier)
-                                                  .loadMore(),
-                                          child: Text(list.error != null
-                                              ? l10n.retry
-                                              : l10n
-                                              .favoriteWallpapersLoadMore),
-                                        ),
-                                    const SizedBox(height: 32),
-                                  ])),
-                            ))),
-            ],
-          );
-        }),
-      ),
     );
   }
 }

@@ -169,7 +169,8 @@ class _ImageSearchPageState extends ConsumerState<ImageSearchPage> {
         title: Text(l10n.imageSearch),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24) +
+            MediaQuery.paddingOf(context).copyWith(top: 0),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1400),
@@ -552,6 +553,7 @@ class _ImageSearchPageState extends ConsumerState<ImageSearchPage> {
               constraints.maxWidth,
             );
             return GridView.builder(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: results.length,

@@ -37,7 +37,6 @@ class _CharacterPageState extends State<CharacterPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final screenWidth = MediaQuery.of(context).size.width - 32;
     const maxWidth = 1400.0;
     const double itemHeight = 160.0;
 
@@ -70,10 +69,18 @@ class _CharacterPageState extends State<CharacterPage> {
                 },
               ),
             ),
-            body: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: maxWidth),
-                child: Consumer(
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                final safePadding = MediaQuery.paddingOf(context);
+                final safeWidth =
+                    (constraints.maxWidth - safePadding.horizontal)
+                        .clamp(0.0, constraints.maxWidth);
+                final contentWidth = safeWidth.clamp(0.0, maxWidth);
+                final sidePadding = (safeWidth - contentWidth) / 2 + 10;
+                final crossAxisCount =
+                    _calculateCrossAxisCount(contentWidth - 32);
+
+                return Consumer(
                   builder: (context, ref, _) {
                     final charactersAsync = ref.watch(charactersListProvider);
 
@@ -92,11 +99,6 @@ class _CharacterPageState extends State<CharacterPage> {
                           );
                         }
 
-                        final effectiveWidth =
-                            screenWidth.clamp(0.0, maxWidth - 32);
-                        final crossAxisCount =
-                            _calculateCrossAxisCount(effectiveWidth);
-
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (_autoFillChecked ||
                               !_scrollController.hasClients) {
@@ -112,9 +114,11 @@ class _CharacterPageState extends State<CharacterPage> {
 
                         return GridView.builder(
                           controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
+                          padding: EdgeInsets.fromLTRB(
+                            sidePadding + safePadding.left,
+                            10,
+                            sidePadding + safePadding.right,
+                            10 + safePadding.bottom,
                           ),
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
@@ -154,8 +158,8 @@ class _CharacterPageState extends State<CharacterPage> {
                       },
                     );
                   },
-                ),
-              ),
+                );
+              },
             ),
           ),
         );

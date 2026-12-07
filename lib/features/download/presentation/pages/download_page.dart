@@ -35,9 +35,13 @@ class DownloadPage extends ConsumerWidget {
         title: Text(l10n.downloadsTitle),
       ),
       body: recordKeys.isEmpty
-          ? Center(child: Text(l10n.downloadTasksEmpty))
+          ? SafeArea(
+              top: false,
+              child: Center(child: Text(l10n.downloadTasksEmpty)),
+            )
           : ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(12) +
+                  MediaQuery.paddingOf(context).copyWith(top: 0),
               itemCount: recordKeys.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {

@@ -7,6 +7,8 @@ import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/features/user/user_api.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -29,10 +31,11 @@ class AppShellPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final isDesktop = constraints.maxWidth >= 640;
-      final colorScheme = Theme.of(context).colorScheme;
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
       final l10n = AppLocalizations.of(context);
       final tabs = shellNavigationTabs(l10n);
-      return Scaffold(
+      final scaffold = Scaffold(
         extendBody: true,
         body: Row(
           children: [
@@ -107,6 +110,22 @@ class AppShellPage extends StatelessWidget {
                   onSelected: navigationShell.goBranch,
                 ),
               ),
+      );
+      if (defaultTargetPlatform != TargetPlatform.android) return scaffold;
+
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (theme.appBarTheme.systemOverlayStyle ??
+                const SystemUiOverlayStyle())
+            .copyWith(
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+          systemNavigationBarIconBrightness:
+              theme.brightness == Brightness.light
+                  ? Brightness.dark
+                  : Brightness.light,
+        ),
+        child: scaffold,
       );
     });
   }

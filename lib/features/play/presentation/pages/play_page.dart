@@ -272,6 +272,10 @@ class _PlayPageState extends ConsumerState<PlayPage>
                   backgroundColor: Colors.black,
                   systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
                     systemNavigationBarColor: Colors.transparent,
+                    systemNavigationBarIconBrightness:
+                        Theme.of(context).brightness == Brightness.light
+                            ? Brightness.dark
+                            : Brightness.light,
                   ),
                 ),
                 body: SafeArea(

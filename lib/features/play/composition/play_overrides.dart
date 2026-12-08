@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:anime_flow/core/video_source/infrastructure/webview_captcha_session.dart';
 import 'package:anime_flow/features/play/infrastructure/player/native_playback_device.dart';
 import 'package:anime_flow/features/play/infrastructure/source/crawler_source_repository.dart';
@@ -28,11 +26,7 @@ final playFeatureOverrides = [
   captchaSessionFactoryProvider
       .overrideWith((ref) => WebviewCaptchaSession.new),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
-  danmakuFaceDetectorFactoryProvider.overrideWith(
-    (ref) => Platform.isWindows || Platform.isAndroid
-        ? LiteRtDanmakuFaceDetector.openBundled
-        : null,
-  ),
+  danmakuFaceDetectorFactoryProvider.overrideWith((ref) => LiteRtDanmakuFaceDetector.openBundled),
   danmakuConverterProvider.overrideWith((ref) {
     final converter = DanmakuChineseConverter();
     ref.onDispose(converter.dispose);

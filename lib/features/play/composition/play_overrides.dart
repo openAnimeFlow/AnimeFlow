@@ -12,7 +12,7 @@ import 'package:anime_flow/features/play/infrastructure/history/hive_play_histor
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/flow_danmaku_repository.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/opencc_converter.dart';
-import 'package:anime_flow/features/play/infrastructure/danmaku/onnx_danmaku_face_detector.dart';
+import 'package:anime_flow/features/play/infrastructure/danmaku/litert_danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 
 final playFeatureOverrides = [
@@ -30,7 +30,7 @@ final playFeatureOverrides = [
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
   danmakuFaceDetectorFactoryProvider.overrideWith(
     (ref) => Platform.isWindows || Platform.isAndroid
-        ? OnnxDanmakuFaceDetector.openBundled
+        ? LiteRtDanmakuFaceDetector.openBundled
         : null,
   ),
   danmakuConverterProvider.overrideWith((ref) {

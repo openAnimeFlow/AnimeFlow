@@ -617,6 +617,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_litert:
+    dependency: "direct main"
+    description:
+      name: flutter_litert
+      sha256: e9fb853fa184e6b112865c477497876fd18077562e57721fbbefd9abe251b07b
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.3.0"
   flutter_localizations:
     dependency: "direct main"
     description: flutter
@@ -638,14 +646,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.8"
-  flutter_onnxruntime:
-    dependency: "direct main"
-    description:
-      name: flutter_onnxruntime
-      sha256: "90559bd5bfb8c45164dd23a2df92eea2577b6df27385a2046032b44d17be4a8b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.10.0"
   flutter_opencc_plus:
     dependency: "direct main"
     description:

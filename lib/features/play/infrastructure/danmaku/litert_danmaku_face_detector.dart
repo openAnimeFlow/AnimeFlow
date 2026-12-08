@@ -1,23 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show RootIsolateToken;
 
 import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart'
-    show BackgroundIsolateBinaryMessenger, rootBundle;
-import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_litert/flutter_litert.dart';
 import 'package:image/image.dart' as image;
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
-final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
-  OnnxDanmakuFaceDetector._(
+final class LiteRtDanmakuFaceDetector implements DanmakuFaceDetector {
+  LiteRtDanmakuFaceDetector._(
       this._isolate, this._port, this._replies, this._requests);
 
   final Isolate _isolate;
@@ -27,55 +22,34 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   Future<List<DanmakuFaceBox>>? _pending;
   Future<void>? _disposal;
 
-  static Future<OnnxDanmakuFaceDetector> openBundled() async {
-    if (Platform.isAndroid) {
-      // ORT opens a file path. The bundled asset lives inside the APK.
-      final data = await rootBundle.load(_modelAsset);
-      final cache = await getTemporaryDirectory();
-      final directory = await cache.createTemp('anime-face-');
-      final model = File(p.join(directory.path, p.basename(_modelAsset)));
-      try {
-        await model.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        );
-        return await open(model.path);
-      } finally {
-        try {
-          if (await model.exists()) await model.delete();
-          await directory.delete();
-        } on FileSystemException {
-          // Cache eviction may have removed the temporary files already.
-        }
-      }
-    }
-    // The Windows runner installs its Flutter assets beside the executable.
-    final modelPath = p.join(
-      p.dirname(Platform.resolvedExecutable),
-      'data',
-      'flutter_assets',
-      _modelAsset,
-    );
-    return open(modelPath);
+  static Future<LiteRtDanmakuFaceDetector> openBundled() async {
+    final data = await rootBundle.load(_modelAsset);
+    return open(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
   }
 
-  /// Opens a local model compatible with this detector's input and output.
-  static Future<OnnxDanmakuFaceDetector> open(
-    String modelPath, {
+  /// Opens a model compatible with this detector's input and output.
+  static Future<LiteRtDanmakuFaceDetector> open(
+    Uint8List model, {
     String expectedSha256 = _modelSha256,
   }) async {
-    final rootToken = RootIsolateToken.instance;
-    if (rootToken == null) {
-      throw StateError('Face detection must be opened on the root isolate');
-    }
     final port = ReceivePort();
     final replies = StreamIterator<Object?>(port);
     Isolate? worker;
     try {
       worker = await Isolate.spawn(
-          _worker, (port.sendPort, modelPath, expectedSha256, rootToken),
-          onExit: port.sendPort, onError: port.sendPort);
+        _worker,
+        (
+          port.sendPort,
+          TransferableTypedData.fromList([model]),
+          expectedSha256
+        ),
+        onExit: port.sendPort,
+        onError: port.sendPort,
+        debugName: 'Anime face detection',
+      );
       final requests = await _receive<SendPort>(replies);
-      return OnnxDanmakuFaceDetector._(worker, port, replies, requests);
+      return LiteRtDanmakuFaceDetector._(worker, port, replies, requests);
     } catch (_) {
       worker?.kill();
       await replies.cancel();
@@ -128,31 +102,24 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   }
 }
 
-const _modelAsset = 'assets/models/deepghs-face-detect-v1.4-n.onnx';
-const _modelSha256 = 'fd860b650a4377046842c3cd80d01b0b408bdfbdb4acee5759630f82c6ef04a9';
+const _modelAsset = 'assets/models/deepghs-face-detect-v1.4-n_float32.tflite';
+const _modelSha256 = 'a18a6de3db567e7bc9878cdff8807974ee04c39916f262740a337460cf4a9ab2';
 const _inputSize = 640;
 const _candidates = 8400;
 const _confidence = 0.25;
 const _nmsIou = 0.7;
 
-Future<void> _worker(
-    (SendPort, String, String, RootIsolateToken) startup) async {
-  final (reply, modelPath, expectedSha256, rootToken) = startup;
-  BackgroundIsolateBinaryMessenger.ensureInitialized(rootToken);
-  final digest = await sha256.bind(File(modelPath).openRead()).first;
-  if (digest.toString() != expectedSha256) {
+Future<void> _worker((SendPort, TransferableTypedData, String) startup) async {
+  final (reply, data, expectedSha256) = startup;
+  final modelBytes = data.materialize().asUint8List();
+  if (sha256.convert(modelBytes).toString() != expectedSha256) {
     throw StateError('Unexpected SHA-256 for the anime face model');
   }
 
-  final session = await OnnxRuntime().createSession(
-    File(modelPath).absolute.path,
-    options: OrtSessionOptions(
-      providers: const [OrtProvider.CPU],
-      sessionConfigs: const {'session.intra_op.allow_spinning': '0'},
-    ),
-  );
+  var model = CompiledModel.fromBufferWithConfig(modelBytes);
   final mailbox = ReceivePort();
   try {
+    final input = Float32List(_inputSize * _inputSize * 3);
     reply.send(mailbox.sendPort);
     await for (final message in mailbox) {
       if (message == null) break;
@@ -164,21 +131,41 @@ Future<void> _worker(
           int
         );
         final bytes = data.materialize().asUint8List();
-        reply.send(await _detect(session, bytes, format, width, height));
+        _writeRgbInput(input, bytes, format, width, height);
+
+        Float32List output;
+        try {
+          output = _runModel(model, input);
+        } on StateError {
+          if (!model.accelerators.contains(Accelerator.gpu)) rethrow;
+          model.close();
+          model = CompiledModel.fromBufferWithConfig(
+            modelBytes,
+            config: const CompiledModelConfig.cpu(),
+          );
+          output = _runModel(model, input);
+        }
+        reply.send(_decode(output));
       } catch (error) {
         reply.send(error.toString());
       }
     }
   } finally {
     mailbox.close();
-    await session.close();
-    // The background binary messenger can keep the isolate alive after close.
-    reply.send(null);
+    model.close();
   }
 }
 
-Future<List<DanmakuFaceBox>> _detect(OrtSession session, Uint8List bytes,
-    VideoAnalysisPixelFormat format, int width, int height) async {
+Float32List _runModel(CompiledModel model, Float32List input) {
+  final outputs = model.run([input]);
+  if (outputs.length != 1 || outputs.single.length != 5 * _candidates) {
+    throw StateError('Unexpected anime face model output');
+  }
+  return outputs.single;
+}
+
+void _writeRgbInput(Float32List input, Uint8List bytes,
+    VideoAnalysisPixelFormat format, int width, int height) {
   if (format == VideoAnalysisPixelFormat.png) {
     final decoded = image.decodePng(bytes);
     if (decoded == null || decoded.width != width || decoded.height != height) {
@@ -186,34 +173,9 @@ Future<List<DanmakuFaceBox>> _detect(OrtSession session, Uint8List bytes,
     }
     bytes = decoded.getBytes(order: image.ChannelOrder.bgra);
   }
-  final values = _resizeBgrx(bytes, width, height);
-
-  final input =
-      await OrtValue.fromList(values, const [1, 3, _inputSize, _inputSize]);
-  try {
-    final outputs = await session.run({'images': input});
-    try {
-      final output = outputs['output0'];
-      if (output == null ||
-          output.dataType != OrtDataType.float32 ||
-          output.shape.join(',') != '1,5,$_candidates') {
-        throw StateError('Unexpected anime face model output');
-      }
-      return _decode((await output.asFlattenedList()).cast<double>());
-    } finally {
-      await Future.wait(outputs.values.map((tensor) => tensor.dispose()));
-    }
-  } finally {
-    await input.dispose();
-  }
-}
-
-Float32List _resizeBgrx(Uint8List bytes, int width, int height) {
   if (width <= 0 || height <= 0 || bytes.length != width * height * 4) {
     throw const FormatException('Invalid analysis pixel layout');
   }
-  const plane = _inputSize * _inputSize;
-  final values = Float32List(3 * plane);
   final column = List.generate(_inputSize, (x) => _sourceSample(x, width));
   for (var y = 0; y < _inputSize; y++) {
     final (firstRow, nextRow, wy) = _sourceSample(y, height);
@@ -231,12 +193,11 @@ Float32List _resizeBgrx(Uint8List bytes, int width, int height) {
         final d = bytes[rowB + colB + bgr];
         final top = a + (b - a) * wx;
         final bottom = c + (d - c) * wx;
-        values[channel * plane + y * _inputSize + x] =
+        input[(y * _inputSize + x) * 3 + channel] =
             (top + (bottom - top) * wy) / 255.0;
       }
     }
   }
-  return values;
 }
 
 (int, int, double) _sourceSample(int index, int size) {

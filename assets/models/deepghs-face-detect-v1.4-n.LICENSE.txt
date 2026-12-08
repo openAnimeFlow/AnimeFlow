@@ -1,5 +1,7 @@
 DeepGHS anime_face_detection, model face_detect_v1.4_n
 Source: https://huggingface.co/deepghs/anime_face_detection/tree/5cd298c0307a890c4762d50dcbfd7e62702c7476/face_detect_v1.4_n
+Converted with onnx2tf 2.6.9 to FP32 TFLite at 640x640. Dynamic tensor shape
+signatures were replaced by the exported concrete shapes for GPU delegation.
 
 MIT License
 

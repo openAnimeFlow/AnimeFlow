@@ -59,13 +59,7 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
-set(USE_SYSTEM_ONNXRUNTIME OFF CACHE BOOL "Use system-installed ONNX Runtime" FORCE)
 include(flutter/generated_plugins.cmake)
-
-if(MSVC AND TARGET flutter_onnxruntime_plugin)
-  # The plugin and ONNX Runtime headers contain UTF-8 source text.
-  target_compile_options(flutter_onnxruntime_plugin PRIVATE /utf-8)
-endif()
 
 
 # === Installation ===

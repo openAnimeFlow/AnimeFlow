@@ -133,7 +133,6 @@ dependencies:
   image_picker: ^1.2.1 # 从设备相册选择图片或通过相机采集图片。
   crop_your_image: ^2.0.1 # 在 Flutter 中对图片进行交互式裁剪。
   flutter_litert: 4.3.0 # 提供 LiteRT 的跨平台 Flutter 绑定，用于加载模型和执行端侧推理。
-  image: 4.9.2 # 提供图像编码、解码、缩放及像素处理功能。
 
 dependency_overrides:
   # video_player 及其平台接口、Android 和 AVFoundation 实现。

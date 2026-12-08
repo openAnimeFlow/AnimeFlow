@@ -221,6 +221,10 @@ flutter:
     - assets/animation/
     - assets/image/
     - assets/network/ligg-candidates.txt
+    - path: assets/models/deepghs-face-detect-v1.4-n.onnx
+      platforms: [windows]
+    - path: assets/models/deepghs-face-detect-v1.4-n.LICENSE.txt
+      platforms: [windows]
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

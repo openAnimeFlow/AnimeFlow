@@ -28,11 +28,9 @@ final playFeatureOverrides = [
   captchaSessionFactoryProvider
       .overrideWith((ref) => WebviewCaptchaSession.new),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
-  danmakuFaceDetectorFactoryProvider.overrideWith((ref) {
-    const modelPath = String.fromEnvironment('ANIME_FLOW_FACE_ANALYSIS_MODEL');
-    if (!Platform.isWindows || modelPath.isEmpty) return null;
-    return () => OnnxDanmakuFaceDetector.open(modelPath);
-  }),
+  danmakuFaceDetectorFactoryProvider.overrideWith(
+    (ref) => Platform.isWindows ? OnnxDanmakuFaceDetector.openBundled : null,
+  ),
   danmakuConverterProvider.overrideWith((ref) {
     final converter = DanmakuChineseConverter();
     ref.onDispose(converter.dispose);

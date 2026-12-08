@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger;
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as image;
+import 'package:path/path.dart' as p;
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
 final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
@@ -24,7 +25,24 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   Future<List<DanmakuFaceBox>>? _pending;
   Future<void>? _disposal;
 
-  static Future<OnnxDanmakuFaceDetector> open(String modelPath) async {
+  static Future<OnnxDanmakuFaceDetector> openBundled() {
+    // The Windows runner installs its Flutter assets beside the executable.
+    final modelPath = p.join(
+      p.dirname(Platform.resolvedExecutable),
+      'data',
+      'flutter_assets',
+      'assets',
+      'models',
+      'deepghs-face-detect-v1.4-n.onnx',
+    );
+    return open(modelPath);
+  }
+
+  /// Opens a local model compatible with this detector's input and output.
+  static Future<OnnxDanmakuFaceDetector> open(
+    String modelPath, {
+    String expectedSha256 = _modelSha256,
+  }) async {
     final rootToken = RootIsolateToken.instance;
     if (rootToken == null) {
       throw StateError('Face detection must be opened on the root isolate');
@@ -34,7 +52,7 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
     Isolate? worker;
     try {
       worker = await Isolate.spawn(
-          _worker, (port.sendPort, modelPath, rootToken),
+          _worker, (port.sendPort, modelPath, expectedSha256, rootToken),
           onExit: port.sendPort, onError: port.sendPort);
       final requests = await _receive<SendPort>(replies);
       return OnnxDanmakuFaceDetector._(worker, port, replies, requests);
@@ -97,11 +115,12 @@ const _candidates = 8400;
 const _confidence = 0.25;
 const _nmsIou = 0.7;
 
-Future<void> _worker((SendPort, String, RootIsolateToken) startup) async {
-  final (reply, modelPath, rootToken) = startup;
+Future<void> _worker(
+    (SendPort, String, String, RootIsolateToken) startup) async {
+  final (reply, modelPath, expectedSha256, rootToken) = startup;
   BackgroundIsolateBinaryMessenger.ensureInitialized(rootToken);
   final digest = await sha256.bind(File(modelPath).openRead()).first;
-  if (digest.toString() != _modelSha256) {
+  if (digest.toString() != expectedSha256) {
     throw StateError('Unexpected SHA-256 for the anime face model');
   }
 

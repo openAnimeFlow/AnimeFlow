@@ -23,6 +23,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include "d3d11_renderer.h"
+#include "include/media_kit_video/media_kit_video_plugin_c_api.h"
 #include "thread_pool.h"
 
 typedef struct _VideoOutputConfiguration {
@@ -37,6 +38,21 @@ typedef struct _VideoOutputConfiguration {
         height(height),
         enable_hardware_acceleration(enable_hardware_acceleration) {}
 } VideoOutputConfiguration;
+
+class D3D11FrameRequestSlot {
+ public:
+  bool Request(MediaKitVideoD3D11FrameCallback callback, void* user_data);
+  bool Cancel(MediaKitVideoD3D11FrameCallback callback, void* user_data);
+  void Deliver(ID3D11Texture2D* texture);
+
+ private:
+  struct RequestData {
+    MediaKitVideoD3D11FrameCallback callback;
+    void* user_data;
+  };
+  std::mutex mutex_;
+  std::optional<RequestData> pending_;
+};
 
 class VideoOutput {
  public:
@@ -76,6 +92,11 @@ class VideoOutput {
 
   void SetSize(std::optional<int64_t> width, std::optional<int64_t> height);
 
+  MediaKitVideoD3D11FrameRequestResult RequestD3D11Frame(
+      MediaKitVideoD3D11FrameCallback callback, void* user_data,
+      std::weak_ptr<D3D11FrameRequestSlot>* slot);
+  bool CancelD3D11Frame(MediaKitVideoD3D11FrameCallback callback, void* user_data);
+
  private:
   void NotifyRender();
 
@@ -108,6 +129,9 @@ class VideoOutput {
 
   // H/W rendering.
 
+  // A sampler can cancel through this slot without locking the output manager.
+  const std::shared_ptr<D3D11FrameRequestSlot> frame_requests_ =
+      std::make_shared<D3D11FrameRequestSlot>();
   std::unique_ptr<D3D11Renderer> d3d11_renderer_ = nullptr;
   std::unordered_map<int64_t,
                      std::unique_ptr<FlutterDesktopGpuSurfaceDescriptor>>

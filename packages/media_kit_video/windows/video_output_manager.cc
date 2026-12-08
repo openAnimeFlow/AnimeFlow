@@ -47,6 +47,31 @@ void VideoOutputManager::Dispose(int64_t handle,
   }).detach();
 }
 
+MediaKitVideoD3D11FrameRequestResult VideoOutputManager::RequestD3D11Frame(
+    int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data,
+    std::weak_ptr<D3D11FrameRequestSlot>* slot) {
+  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+  if (!lock.owns_lock()) {
+    return MEDIA_KIT_VIDEO_FRAME_BUSY;
+  }
+  const auto output = video_outputs_.find(handle);
+  if (output == video_outputs_.end()) {
+    return MEDIA_KIT_VIDEO_FRAME_OUTPUT_UNAVAILABLE;
+  }
+  return output->second->RequestD3D11Frame(callback, user_data, slot);
+}
+
+bool VideoOutputManager::CancelD3D11Frame(
+    int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data) {
+  std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+  if (!lock.owns_lock()) {
+    return false;
+  }
+  const auto output = video_outputs_.find(handle);
+  return output != video_outputs_.end() &&
+         output->second->CancelD3D11Frame(callback, user_data);
+}
+
 VideoOutputManager::~VideoOutputManager() {
   std::lock_guard<std::mutex> lock(mutex_);
   video_outputs_.clear();

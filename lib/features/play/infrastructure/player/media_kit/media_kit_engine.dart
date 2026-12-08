@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
@@ -23,7 +25,10 @@ class MediaKitEngine
         PlayerEngine,
         PlayerVideoSurface,
         PlaybackDiagnosticsReader,
-        VideoAnalysisFrameReader {
+        VideoAnalysisFrameReader,
+        VideoAnalysisTextureReader {
+  static const _analysisTextureMaxDimension = 640;
+
   final bool adBlocker;
   final bool hardwareDecoder;
   Player? _player;
@@ -221,93 +226,79 @@ class MediaKitEngine
       _operations.run(() async => _player?.screenshot());
 
   @override
+  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
+    required double scale,
+    bool readPixels = false,
+  }) async {
+    final controller = _videoController.value;
+    if (_disposed || controller == null) return null;
+    final texture = await controller.requestVideoTexture(
+      scale: scale,
+      readPixels: readPixels,
+    );
+    if (texture == null) return null;
+    if (_disposed || !identical(controller, _videoController.value)) {
+      await texture.release();
+      return null;
+    }
+    return VideoAnalysisTexture(
+      kernel: kernel,
+      id: texture.id,
+      width: texture.width,
+      height: texture.height,
+      release: texture.release,
+      bgrxBytes: texture.bgrxBytes,
+    );
+  }
+
+  @override
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final player = _player;
-    final backend = player?.platform;
+    final rect = _videoController.value?.rect.value;
     if (_disposed ||
         player == null ||
-        backend is! NativePlayer ||
+        rect == null ||
+        rect.isEmpty ||
         _pendingSource != null ||
         _readingAnalysisFrame ||
-        (player.state.playing && player.state.buffering) ||
-        player.state.videoParams.w == null) {
+        player.state.buffering) {
       return null;
     }
 
     _readingAnalysisFrame = true;
     final before = player.state.position;
     try {
-      final pixels = await _captureAnalysisPixels(player, backend);
-      final after = player.state.position;
-      if (_disposed ||
-          !identical(player, _player) ||
-          pixels == null ||
-          after < before ||
-          (player.state.playing && player.state.buffering) ||
-          after - before > const Duration(milliseconds: 300)) {
-        return null;
-      }
-
-      return VideoAnalysisFrame(
-        bytes: pixels.bytes,
-        format: pixels.format,
-        width: pixels.width,
-        height: pixels.height,
-        position: before + (after - before) ~/ 2,
+      final texture = await requestGpuAnalysisTexture(
+        scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
+        readPixels: true,
       );
+      if (texture == null) return null;
+
+      try {
+        final pixels = texture.bgrxBytes;
+        final after = player.state.position;
+        if (_disposed ||
+            !identical(player, _player) ||
+            pixels == null ||
+            after < before ||
+            player.state.buffering ||
+            after - before > const Duration(milliseconds: 300)) {
+          return null;
+        }
+
+        return VideoAnalysisFrame(
+          bytes: pixels,
+          format: VideoAnalysisPixelFormat.bgrx8888,
+          width: texture.width,
+          height: texture.height,
+          position: before + (after - before) ~/ 2,
+        );
+      } finally {
+        await texture.release();
+      }
     } finally {
       _readingAnalysisFrame = false;
     }
-  }
-
-  Future<
-      ({
-        Uint8List bytes,
-        VideoAnalysisPixelFormat format,
-        int width,
-        int height
-      })?> _captureAnalysisPixels(Player player, NativePlayer backend) async {
-    final params = player.state.videoParams;
-    final width = params.w;
-    final height = params.h;
-    // The pinned fork owns the screenshot bytes but does not return the raw
-    // stride or dimensions. Use raw only for stable, tightly packed frames
-    // with square pixels and no rotation. PNG preserves layout otherwise.
-    if (width != null &&
-        height != null &&
-        width > 0 &&
-        height > 0 &&
-        params.dw == width &&
-        params.dh == height &&
-        params.rotate == 0) {
-      final raw =
-          await backend.safeScreenshot(format: null, synchronized: false);
-      if (raw != null &&
-          raw.length == width * height * 4 &&
-          player.state.videoParams == params) {
-        return (
-          bytes: raw,
-          format: VideoAnalysisPixelFormat.bgrx8888,
-          width: width,
-          height: height
-        );
-      }
-    }
-
-    if (_disposed || !identical(player, _player)) return null;
-    final png =
-        await backend.screenshot(format: 'image/png', synchronized: false);
-    if (png == null || png.length < 24) return null;
-    final header = ByteData.sublistView(png);
-    final pngWidth = header.getUint32(16);
-    final pngHeight = header.getUint32(20);
-    if (pngWidth == 0 || pngHeight == 0) return null;
-    return (
-      bytes: png,
-      format: VideoAnalysisPixelFormat.png,
-      width: pngWidth,
-      height: pngHeight
-    );
   }
 
   @override

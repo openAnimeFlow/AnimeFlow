@@ -10,6 +10,9 @@
 
 #include <Windows.h>
 
+#include <cmath>
+#include <new>
+
 namespace media_kit_video {
 
 MediaKitVideoPlugin* MediaKitVideoPlugin::instance_ = nullptr;
@@ -18,6 +21,29 @@ void MediaKitVideoPlugin::RegisterWithRegistrar(
     flutter::PluginRegistrarWindows* registrar) {
   auto plugin = std::make_unique<MediaKitVideoPlugin>(registrar);
   registrar->AddPlugin(std::move(plugin));
+}
+
+MediaKitVideoD3D11FrameRequestResult MediaKitVideoPlugin::RequestD3D11Frame(
+    int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data) {
+  if (!callback) {
+    return MEDIA_KIT_VIDEO_FRAME_INVALID_CALLBACK;
+  }
+  if (!instance_) {
+    return MEDIA_KIT_VIDEO_FRAME_OUTPUT_UNAVAILABLE;
+  }
+  return instance_->video_output_manager_->RequestD3D11Frame(
+      handle, callback, user_data);
+}
+
+bool MediaKitVideoPlugin::CancelD3D11Frame(
+    int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data) {
+  return instance_ && instance_->video_output_manager_->CancelD3D11Frame(
+                          handle, callback, user_data);
+}
+
+bool MediaKitVideoPlugin::AcquireVideoTexture(int64_t id,
+                                              ID3D11Texture2D** texture) {
+  return instance_ && instance_->video_texture_sampler_.Acquire(id, texture);
 }
 
 MediaKitVideoPlugin::MediaKitVideoPlugin(
@@ -182,6 +208,7 @@ void MediaKitVideoPlugin::HandleMethodCall(
     auto handle =
         std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
     auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    video_texture_sampler_.ReleasePlayer(handle_value);
     auto completion =
         std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(std::move(result));
     video_output_manager_->Dispose(handle_value, [this, completion]() {
@@ -209,6 +236,65 @@ void MediaKitVideoPlugin::HandleMethodCall(
     }
     video_output_manager_->SetSize(handle_value, width_value, height_value);
     result->Success(flutter::EncodableValue(std::monostate{}));
+  } else if (method_call.method_name() == "VideoOutputManager.RequestVideoTexture") {
+    const auto& arguments =
+        std::get<flutter::EncodableMap>(*method_call.arguments());
+    const auto player = std::stoll(
+        std::get<std::string>(arguments.at(flutter::EncodableValue("handle"))));
+    const auto scale =
+        std::get<double>(arguments.at(flutter::EncodableValue("scale")));
+    const auto read = arguments.find(flutter::EncodableValue("readPixels"));
+    const bool read_pixels =
+        read != arguments.end() && std::get<bool>(read->second);
+    if (!std::isfinite(scale) || scale <= 0 || scale > 1) {
+      result->Error("invalid_scale", "Scale must be in (0, 1].");
+      return;
+    }
+    std::optional<int64_t> id;
+    try {
+      id = video_texture_sampler_.Request(player, scale, read_pixels,
+                                          *video_output_manager_);
+    } catch (const std::bad_alloc&) {
+      result->Success();
+      return;
+    }
+    if (id) {
+      result->Success(flutter::EncodableValue(*id));
+    } else {
+      result->Success();
+    }
+  } else if (method_call.method_name() == "VideoOutputManager.PollVideoTexture") {
+    const auto id = method_call.arguments()->LongValue();
+    const auto size = video_texture_sampler_.Poll(id);
+    if (!size) {
+      result->Success();
+      return;
+    }
+    flutter::EncodableMap frame;
+    if (size->width != 0) {
+      frame.emplace(flutter::EncodableValue("width"),
+                    flutter::EncodableValue(size->width));
+      frame.emplace(flutter::EncodableValue("height"),
+                    flutter::EncodableValue(size->height));
+    }
+    result->Success(flutter::EncodableValue(std::move(frame)));
+  } else if (method_call.method_name() ==
+             "VideoOutputManager.PollVideoTexturePixels") {
+    auto pixels = video_texture_sampler_.PollPixels(
+        method_call.arguments()->LongValue(),
+        video_output_manager_->render_worker());
+    if (pixels) {
+      try {
+        result->Success(flutter::EncodableValue(std::move(*pixels)));
+        return;
+      } catch (const std::bad_alloc&) {
+        // The method codec needs a separate buffer for the pixel reply.
+      }
+    }
+    result->Success();
+  } else if (method_call.method_name() == "VideoOutputManager.ReleaseVideoTexture") {
+    video_texture_sampler_.Release(method_call.arguments()->LongValue());
+    result->Success();
   } else if (method_call.method_name().compare("Utils.EnterNativeFullscreen") ==
              0) {
     auto window =

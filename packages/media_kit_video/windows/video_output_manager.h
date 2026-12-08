@@ -29,6 +29,14 @@ class VideoOutputManager {
                std::optional<int64_t> width,
                std::optional<int64_t> height);
 
+  MediaKitVideoD3D11FrameRequestResult RequestD3D11Frame(
+      int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data,
+      std::weak_ptr<D3D11FrameRequestSlot>* slot = nullptr);
+  bool CancelD3D11Frame(int64_t handle,
+                        MediaKitVideoD3D11FrameCallback callback,
+                        void* user_data);
+  ThreadPool& render_worker() { return *thread_pool_; }
+
   // Completion follows render-context destruction.
   void Dispose(int64_t handle, std::function<void()> on_disposed);
 

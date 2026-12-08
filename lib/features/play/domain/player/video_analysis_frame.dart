@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 enum VideoAnalysisPixelFormat { bgrx8888, png }
 
-/// An owned, subtitle-free snapshot from the current playback source.
+/// An owned frame from the current playback source.
 final class VideoAnalysisFrame {
   const VideoAnalysisFrame({
     required this.bytes,

@@ -6,6 +6,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'dart:collection';
+import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
@@ -14,6 +15,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'package:media_kit_video/src/utils/query_decoders.dart';
 import 'package:media_kit_video/src/video_controller/platform_video_controller.dart';
+import 'package:media_kit_video/src/video_controller/video_texture_frame.dart';
 
 /// {@template native_video_controller}
 ///
@@ -234,6 +236,84 @@ class NativeVideoController extends PlatformVideoController {
           'height': videoParamsHeight?.toString() ?? 'null',
         },
       );
+    }
+  }
+
+  @override
+  Future<VideoTextureFrame?> requestVideoTexture({
+    required double scale,
+    required Duration timeout,
+    bool readPixels = false,
+  }) {
+    final timer = Stopwatch()..start();
+    return _requestVideoTexture(
+      scale: scale,
+      readPixels: readPixels,
+      remaining: () => timeout - timer.elapsed,
+    ).timeout(timeout, onTimeout: () => null);
+  }
+
+  Future<VideoTextureFrame?> _requestVideoTexture({
+    required double scale,
+    required bool readPixels,
+    required Duration Function() remaining,
+  }) async {
+    final handle = await player.handle;
+    bool canContinue() =>
+        remaining() > Duration.zero && identical(_controllers[handle], this);
+    if (!canContinue()) return null;
+    const methods = 'VideoOutputManager';
+    final int? id;
+    try {
+      id = await _channel.invokeMethod<int>(
+        '$methods.RequestVideoTexture',
+        {'handle': handle.toString(), 'scale': scale, 'readPixels': readPixels},
+      );
+    } on MissingPluginException {
+      return null;
+    }
+    if (id == null) return null;
+    Future<void> release() =>
+        _channel.invokeMethod<void>('$methods.ReleaseVideoTexture', id);
+    var transferred = false;
+    try {
+      while (canContinue()) {
+        final frame = await _channel
+            .invokeMapMethod<String, int>('$methods.PollVideoTexture', id)
+            .timeout(remaining(), onTimeout: () => null);
+        if (!canContinue() || frame == null) return null;
+        final width = frame['width'];
+        final height = frame['height'];
+        if (width != null && height != null) {
+          final pixels = readPixels
+              ? await _channel
+                  .invokeMethod<Uint8List>('$methods.PollVideoTexturePixels', id)
+                  .timeout(remaining(), onTimeout: () => null)
+              : null;
+          if (!canContinue()) return null;
+          if (readPixels) {
+            if (pixels == null) return null;
+            if (pixels.isEmpty) {
+              await Future<void>.delayed(const Duration(milliseconds: 16));
+              continue;
+            }
+          }
+          transferred = true;
+          return VideoTextureFrame(
+            id: id,
+            width: width,
+            height: height,
+            release: release,
+            bgrxBytes: pixels,
+          );
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+      return null;
+    } finally {
+      if (!transferred) {
+        await release();
+      }
     }
   }
 

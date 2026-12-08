@@ -150,9 +150,63 @@ VideoOutput::~VideoOutput() {
   }
   texture_id_ = 0;
 
-  thread_pool_ref_->Post([render_context = render_context_]() {
-    if (render_context) mpv_render_context_free(render_context);
+  thread_pool_ref_->Post([this]() {
+    frame_requests_->Deliver(nullptr);
+    if (render_context_) mpv_render_context_free(render_context_);
   }).wait();
+}
+
+MediaKitVideoD3D11FrameRequestResult VideoOutput::RequestD3D11Frame(
+    MediaKitVideoD3D11FrameCallback callback, void* user_data,
+    std::weak_ptr<D3D11FrameRequestSlot>* slot) {
+  if (!d3d11_renderer_) {
+    return MEDIA_KIT_VIDEO_FRAME_UNSUPPORTED;
+  }
+  if (!frame_requests_->Request(callback, user_data)) {
+    return MEDIA_KIT_VIDEO_FRAME_BUSY;
+  }
+  if (slot) *slot = frame_requests_;
+  return MEDIA_KIT_VIDEO_FRAME_QUEUED;
+}
+
+bool VideoOutput::CancelD3D11Frame(
+    MediaKitVideoD3D11FrameCallback callback, void* user_data) {
+  return frame_requests_->Cancel(callback, user_data);
+}
+
+bool D3D11FrameRequestSlot::Request(MediaKitVideoD3D11FrameCallback callback,
+                                   void* user_data) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (pending_) return false;
+  pending_ = RequestData{callback, user_data};
+  return true;
+}
+
+bool D3D11FrameRequestSlot::Cancel(MediaKitVideoD3D11FrameCallback callback,
+                                  void* user_data) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (!pending_ || pending_->callback != callback ||
+      pending_->user_data != user_data) {
+    return false;
+  }
+  pending_.reset();
+  return true;
+}
+
+void D3D11FrameRequestSlot::Deliver(ID3D11Texture2D* texture) {
+  std::optional<RequestData> request;
+  {
+    std::unique_lock<std::mutex> lock(mutex_, std::defer_lock);
+    if (!texture) {
+      lock.lock();
+    } else if (!lock.try_lock()) {
+      return;
+    }
+    request.swap(pending_);
+  }
+  if (request) {
+    request->callback(request->user_data, texture);
+  }
 }
 
 void VideoOutput::NotifyRender() {
@@ -169,7 +223,8 @@ void VideoOutput::Render() {
     if (d3d11_renderer_ != nullptr) {
       // mpv renders into the mailbox slot owned by the producer and flushes
       // its work to the immediate context before returning.
-      mpv_d3d11_fbo fbo = {d3d11_renderer_->render_target()};
+      auto* texture = d3d11_renderer_->render_target();
+      mpv_d3d11_fbo fbo = {texture};
       mpv_render_param params[]{
           {MPV_RENDER_PARAM_D3D11_FBO, &fbo},
           {MPV_RENDER_PARAM_INVALID, nullptr},
@@ -177,6 +232,9 @@ void VideoOutput::Render() {
       // Publish the slot only if mpv actually rendered into it.
       if (mpv_render_context_render(render_context_, params) >= 0) {
         mpv_render_context_report_swap(render_context_);
+        if (!destroyed_ && texture) {
+          frame_requests_->Deliver(texture);
+        }
         d3d11_renderer_->ProducerCommit();
       }
     }

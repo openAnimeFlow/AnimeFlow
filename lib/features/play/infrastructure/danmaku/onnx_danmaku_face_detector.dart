@@ -133,6 +133,8 @@ Future<void> _worker((SendPort, String, RootIsolateToken) startup) async {
   } finally {
     mailbox.close();
     await session.close();
+    // The background binary messenger can keep the isolate alive after close.
+    reply.send(null);
   }
 }
 

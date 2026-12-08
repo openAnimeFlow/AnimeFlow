@@ -16,12 +16,19 @@
 #include <mutex>
 
 #include "video_output_manager.h"
+#include "video_texture_sampler.h"
 
 namespace media_kit_video {
 
 class MediaKitVideoPlugin : public flutter::Plugin {
  public:
   static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar);
+  static MediaKitVideoD3D11FrameRequestResult RequestD3D11Frame(
+      int64_t handle, MediaKitVideoD3D11FrameCallback callback, void* user_data);
+  static bool CancelD3D11Frame(int64_t handle,
+                               MediaKitVideoD3D11FrameCallback callback,
+                               void* user_data);
+  static bool AcquireVideoTexture(int64_t id, ID3D11Texture2D** texture);
 
   MediaKitVideoPlugin(flutter::PluginRegistrarWindows* registrar);
 
@@ -45,6 +52,7 @@ class MediaKitVideoPlugin : public flutter::Plugin {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_ =
       nullptr;
   std::unique_ptr<VideoOutputManager> video_output_manager_ = nullptr;
+  VideoTextureSampler video_texture_sampler_;
   HWND flutter_window_ = nullptr;
   WNDPROC original_window_proc_ = nullptr;
   std::queue<std::function<void()>> main_thread_tasks_;

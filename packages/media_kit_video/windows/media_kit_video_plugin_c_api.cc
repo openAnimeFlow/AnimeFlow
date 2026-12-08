@@ -18,3 +18,22 @@ void MediaKitVideoPluginCApiRegisterWithRegistrar(
       flutter::PluginRegistrarManager::GetInstance()
           ->GetRegistrar<flutter::PluginRegistrarWindows>(registrar));
 }
+
+MediaKitVideoD3D11FrameRequestResult MediaKitVideoPluginCApiRequestD3D11Frame(
+    int64_t player_handle, MediaKitVideoD3D11FrameCallback callback,
+    void* user_data) {
+  return media_kit_video::MediaKitVideoPlugin::RequestD3D11Frame(
+      player_handle, callback, user_data);
+}
+
+int MediaKitVideoPluginCApiCancelD3D11Frame(
+    int64_t player_handle, MediaKitVideoD3D11FrameCallback callback,
+    void* user_data) {
+  return media_kit_video::MediaKitVideoPlugin::CancelD3D11Frame(
+      player_handle, callback, user_data);
+}
+
+int MediaKitVideoPluginCApiAcquireVideoTexture(
+    int64_t id, ID3D11Texture2D** texture) {
+  return media_kit_video::MediaKitVideoPlugin::AcquireVideoTexture(id, texture);
+}

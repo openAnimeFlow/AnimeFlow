@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'package:media_kit_video/src/video_controller/video_controller.dart';
+import 'package:media_kit_video/src/video_controller/video_texture_frame.dart';
 
 /// {@template platform_video_controller}
 ///
@@ -50,6 +51,12 @@ abstract class PlatformVideoController {
     int? width,
     int? height,
   });
+
+  Future<VideoTextureFrame?> requestVideoTexture({
+    required double scale,
+    required Duration timeout,
+    bool readPixels = false,
+  }) async => null;
 
   /// A [Future] that completes when the first video frame has been rendered.
   Future<void> get waitUntilFirstFrameRendered =>

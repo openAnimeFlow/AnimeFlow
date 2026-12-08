@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
@@ -16,6 +17,8 @@ typedef PlaybackDiagnosticsMedia = ({
   int revision,
   bool isReady,
 });
+
+typedef _AnalysisSampling = ({int seekRevision, bool isSeeking});
 
 /// 播放器基础协调层。
 class PlaybackCoordinator {
@@ -35,9 +38,7 @@ class PlaybackCoordinator {
   PlaybackDiagnosticsMedia _diagnosticsMedia = (revision: 0, isReady: false);
   StreamSubscription<PlayerEvent>? _engineSubscription;
   PlayerEngine? _engine;
-  bool _disposed = false;
-  int _analysisRevision = 0;
-  int _pendingSeeks = 0;
+  _AnalysisSampling _analysisSampling = (seekRevision: 0, isSeeking: false);
   late final _operations = SerialOperationQueue(ensureReady: _ensureReady);
   Future<void>? _disposal;
   Future<void>? _initialization;
@@ -52,7 +53,7 @@ class PlaybackCoordinator {
   PlayerCapabilities get capabilities => engine.capabilities;
 
   Future<void> initialize({PlayerKernel kernel = PlayerKernel.mediaKit}) {
-    if (_disposed) {
+    if (_disposal != null) {
       return Future<void>.error(StateError('PlaybackCoordinator is disposed'));
     }
     return _initialization ??= (() async {
@@ -60,7 +61,7 @@ class PlaybackCoordinator {
           adBlocker: adBlocker, hardwareDecoder: _hardwareDecoder);
       _engine = engine;
       await engine.initialize();
-      if (_disposed) return;
+      if (_disposal != null) return;
       _subscribeToEngine(engine);
     })();
   }
@@ -74,7 +75,7 @@ class PlaybackCoordinator {
       _run(() async {
         _setDiagnosticsMediaOpen(false);
         await engine.open(startPosition: startPosition, autoPlay: autoPlay);
-        if (!_disposed) _setDiagnosticsMediaOpen(true);
+        if (_disposal == null) _setDiagnosticsMediaOpen(true);
       });
 
   Future<void> play() => _run(() => engine.play());
@@ -84,12 +85,20 @@ class PlaybackCoordinator {
         return engine.stop();
       });
   Future<void> seek(Duration position) async {
-    _analysisRevision++;
-    _pendingSeeks++;
+    if (_disposal != null) return;
+    final seeking = (
+      seekRevision: _analysisSampling.seekRevision + 1,
+      isSeeking: true,
+    );
+    _analysisSampling = seeking;
     try {
       await _run(() => engine.seek(position));
     } finally {
-      _pendingSeeks--;
+      // The queue is FIFO. Only the newest seek can reopen sampling.
+      if (_analysisSampling == seeking) {
+        _analysisSampling =
+            (seekRevision: seeking.seekRevision, isSeeking: false);
+      }
     }
   }
 
@@ -102,32 +111,67 @@ class PlaybackCoordinator {
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final current = _engine;
     final media = _diagnosticsMedia;
-    final revision = _analysisRevision;
-    if (_disposed ||
+    final sampling = _analysisSampling;
+    if (_disposal != null ||
         !media.isReady ||
-        _pendingSeeks != 0 ||
+        sampling.isSeeking ||
+        current == null ||
         current is! VideoAnalysisFrameReader) {
       return null;
     }
     try {
       final frame =
           await (current as VideoAnalysisFrameReader).readAnalysisFrame();
-      if (_disposed ||
-          media != _diagnosticsMedia ||
-          revision != _analysisRevision ||
-          !identical(current, _engine)) {
+      if (!_isCurrentAnalysisSource(current, media, sampling)) {
         return null;
       }
       return frame;
     } catch (error, stackTrace) {
-      if (!_disposed &&
-          media == _diagnosticsMedia &&
-          revision == _analysisRevision) {
+      if (_isCurrentAnalysisSource(current, media, sampling)) {
         reportError?.call('读取视频分析帧失败', error, stackTrace);
       }
       return null;
     }
   }
+
+  /// Requests a texture from the active engine and releases stale results.
+  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
+    required double scale,
+    bool readPixels = false,
+  }) async {
+    final current = _engine;
+    final media = _diagnosticsMedia;
+    final sampling = _analysisSampling;
+    if (_disposal != null ||
+        !media.isReady ||
+        sampling.isSeeking ||
+        current == null ||
+        current is! VideoAnalysisTextureReader) {
+      return null;
+    }
+
+    try {
+      final texture = await (current as VideoAnalysisTextureReader)
+          .requestGpuAnalysisTexture(scale: scale, readPixels: readPixels);
+      if (_isCurrentAnalysisSource(current, media, sampling)) return texture;
+      await texture?.release();
+    } catch (error, stackTrace) {
+      if (_isCurrentAnalysisSource(current, media, sampling)) {
+        reportError?.call('读取 GPU 视频分析纹理失败', error, stackTrace);
+      }
+    }
+    return null;
+  }
+
+  bool _isCurrentAnalysisSource(
+    PlayerEngine engine,
+    PlaybackDiagnosticsMedia media,
+    _AnalysisSampling sampling,
+  ) =>
+      _disposal == null &&
+      media == _diagnosticsMedia &&
+      sampling == _analysisSampling &&
+      identical(engine, _engine);
 
   Future<void> setUpscalePreset(UpscalePreset preset) => _run(() {
         if (!capabilities.supportsUpscalePreset(preset)) {
@@ -139,21 +183,25 @@ class PlaybackCoordinator {
   /// 只在 UI 需要时读取，不向播放操作队列添加周期性任务。
   Future<double?> readCacheSpeed() async {
     final engine = _engine;
-    if (_disposed || engine == null) return null;
+    if (_disposal != null || engine == null) return null;
     final speed = await engine.readCacheSpeed();
-    return !_disposed && identical(engine, _engine) ? speed : null;
+    return _disposal == null && identical(engine, _engine) ? speed : null;
   }
 
   Future<PlaybackDiagnostics?> readDiagnostics() async {
     final engine = _engine;
     final media = _diagnosticsMedia;
-    if (_disposed || !media.isReady || engine is! PlaybackDiagnosticsReader) {
+    if (_disposal != null ||
+        !media.isReady ||
+        engine is! PlaybackDiagnosticsReader) {
       return null;
     }
     try {
       final diagnostics =
           await (engine as PlaybackDiagnosticsReader).readDiagnostics();
-      return !_disposed && media == _diagnosticsMedia ? diagnostics : null;
+      return _disposal == null && media == _diagnosticsMedia
+          ? diagnostics
+          : null;
     } catch (_) {
       // 诊断数据可能在内核切换或媒体释放期间不可读。
       return null;
@@ -173,7 +221,7 @@ class PlaybackCoordinator {
       return await _operations.run(command);
     } catch (_) {
       // 页面退出后，静默取消尚未执行的控制命令。
-      if (!_disposed) rethrow;
+      if (_disposal == null) rethrow;
       return null;
     }
   }
@@ -216,7 +264,7 @@ class PlaybackCoordinator {
           }
         } catch (error, stackTrace) {
           await _cleanup(next?.dispose);
-          if (_disposed) return false;
+          if (_disposal != null) return false;
           reportError?.call('准备播放器内核失败', error, stackTrace);
           next = null;
         }
@@ -231,14 +279,14 @@ class PlaybackCoordinator {
           await _cleanup(previousSubscription?.cancel);
           await _cleanup(current.dispose);
         }
-        if (!_disposed && source != null && snapshot.wasPlaying) {
+        if (_disposal == null && source != null && snapshot.wasPlaying) {
           try {
             await engine.play();
           } catch (error, stackTrace) {
-            if (!_disposed) _events.add(PlayerError(error, stackTrace));
+            if (_disposal == null) _events.add(PlayerError(error, stackTrace));
           }
         }
-        return !_disposed && next != null;
+        return _disposal == null && next != null;
       }) ??
       false;
 
@@ -250,10 +298,18 @@ class PlaybackCoordinator {
     }
   }
 
-  Future<void> dispose() => _disposal ??= _dispose();
+  Future<void> dispose() {
+    final pending = _disposal;
+    if (pending != null) return pending;
+
+    final completion = Completer<void>();
+    final future = completion.future;
+    _disposal = future;
+    completion.complete(_dispose());
+    return future;
+  }
 
   Future<void> _dispose() async {
-    _disposed = true;
     // 初始化异常由调用方处理，清理仍等待初始化和已提交的原生操作完成。
     if (_engineSubscription == null) {
       await _initialization?.catchError((Object _) {});
@@ -268,13 +324,13 @@ class PlaybackCoordinator {
 
   void _subscribeToEngine(PlayerEngine engine) {
     _engineSubscription = engine.events.listen((event) {
-      if (_disposed || engine != _engine || _events.isClosed) return;
+      if (_disposal != null || engine != _engine || _events.isClosed) return;
       _events.add(event);
     });
   }
 
   void _ensureReady() {
-    if (_engineSubscription == null || _disposed) {
+    if (_engineSubscription == null || _disposal != null) {
       throw StateError('PlaybackCoordinator is not initialized');
     }
   }

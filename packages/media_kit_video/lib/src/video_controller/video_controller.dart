@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'package:media_kit_video/src/video_controller/platform_video_controller.dart';
+import 'package:media_kit_video/src/video_controller/video_texture_frame.dart';
 
 import 'package:media_kit_video/src/video_controller/native_video_controller/native_video_controller.dart';
 import 'package:media_kit_video/src/video_controller/android_video_controller/android_video_controller.dart';
@@ -154,6 +155,39 @@ class VideoController {
       width: width,
       height: height,
     );
+  }
+
+  /// Requests the next rendered video frame as a native GPU texture.
+  ///
+  /// [scale] must be in (0, 1]. Both rendered dimensions use this factor.
+  /// For example, 0.5 produces a 960×540 texture from a 1920×1080 render.
+  /// Returns null while the output is unavailable or busy, when a backend
+  /// does not support this operation, or when no frame arrives by [timeout].
+  /// Set [readPixels] to also read back the scaled texture as packed BGRX.
+  /// On Windows, readbacks exceeding 32 MiB of packed pixels return null.
+  /// Release a returned frame when the native consumer no longer needs it.
+  Future<VideoTextureFrame?> requestVideoTexture({
+    required double scale,
+    Duration timeout = const Duration(milliseconds: 500),
+    bool readPixels = false,
+  }) {
+    if (!scale.isFinite || scale <= 0 || scale > 1) {
+      throw ArgumentError.value(
+        scale,
+        'scale',
+        'must be greater than 0 and at most 1',
+      );
+    }
+    if (timeout <= Duration.zero) {
+      throw ArgumentError.value(timeout, 'timeout', 'must be positive');
+    }
+    final controller = notifier.value;
+    return controller?.requestVideoTexture(
+          scale: scale,
+          timeout: timeout,
+          readPixels: readPixels,
+        ) ??
+        Future.value();
   }
 
   /// A [Future] that completes when the first video frame has been rendered.

@@ -4,6 +4,7 @@ import 'package:anime_flow/features/play/domain/player/video_fit.dart';
 import 'dart:async';
 
 import 'package:anime_flow/features/play/application/playback_coordinator.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
@@ -60,6 +61,81 @@ void main() {
       await seeking;
     }
     expect(await coordinator.readAnalysisFrame(), same(frame));
+  });
+
+  test('releases stale GPU textures and waits for the newest queued seek',
+      () async {
+    final engine = _FakeGpuTextureEngine();
+    final finishLatestSeek = Completer<void>();
+    var seekCount = 0;
+    engine.beforeOperation = (operation) async {
+      if (operation == 'seek' && ++seekCount == 2) {
+        await finishLatestSeek.future;
+      }
+    };
+    final coordinator = PlaybackCoordinator(
+      engineFactory: (_, {required adBlocker, required hardwareDecoder}) =>
+          engine,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    addTearDown(coordinator.dispose);
+    await coordinator.initialize(kernel: PlayerKernel.fvp);
+    expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
+    expect(engine.requestedScale, isNull);
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+
+    var releases = 0;
+    VideoAnalysisTexture buildTexture(int id) => VideoAnalysisTexture(
+          kernel: PlayerKernel.fvp,
+          id: id,
+          width: 480,
+          height: 270,
+          release: () async {
+            releases++;
+          },
+        );
+
+    final stale = coordinator.requestGpuAnalysisTexture(scale: 0.25);
+    expect(engine.requestedScale, 0.25);
+    final firstSeek = coordinator.seek(const Duration(seconds: 10));
+    final latestSeek = coordinator.seek(const Duration(seconds: 20));
+    try {
+      await firstSeek.timeout(const Duration(seconds: 2));
+      engine.capture.complete(buildTexture(1));
+      expect(await stale, isNull);
+      expect(releases, 1);
+      expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
+      expect(engine.requestedScale, 0.25);
+    } finally {
+      finishLatestSeek.complete();
+      if (!engine.capture.isCompleted) engine.capture.complete(buildTexture(1));
+      await latestSeek;
+    }
+
+    final freshTexture = buildTexture(2);
+    engine.capture = Completer<VideoAnalysisTexture>()
+      ..complete(freshTexture);
+    final fresh = await coordinator.requestGpuAnalysisTexture(scale: 0.5);
+    expect(engine.requestedScale, 0.5);
+    expect(fresh, same(freshTexture));
+    expect(releases, 1);
+    await fresh!.release();
+    expect(releases, 2);
+  });
+
+  test('GPU texture sampling is optional for an open engine', () async {
+    final coordinator = PlaybackCoordinator(
+      engineFactory: _FakeEngineFactory().create,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    addTearDown(coordinator.dispose);
+    await coordinator.initialize();
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+    expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
   });
 
   test('discards diagnostics from replaced media on the same engine', () async {
@@ -214,12 +290,14 @@ void main() {
     final screenshot = coordinator.screenshot();
     await started.future;
     final disposal = coordinator.dispose();
+    expect(coordinator.dispose(), same(disposal));
     expect(factory.created.single.disposeCount, 0);
     final cancelled = coordinator.screenshot();
     gate.complete();
     expect(await screenshot, same(bytes));
     expect(await cancelled, isNull);
     await disposal;
+    expect(coordinator.dispose(), same(disposal));
     expect(factory.created.single.disposeCount, 1);
   });
 
@@ -787,4 +865,21 @@ class _FakePlayerEngine
   }
 
   void emit(PlayerEvent event) => _events.add(event);
+}
+
+class _FakeGpuTextureEngine extends _FakePlayerEngine
+    implements VideoAnalysisTextureReader {
+  _FakeGpuTextureEngine() : super(PlayerKernel.fvp, shouldFail: false);
+
+  var capture = Completer<VideoAnalysisTexture>();
+  double? requestedScale;
+
+  @override
+  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
+    required double scale,
+    bool readPixels = false,
+  }) {
+    requestedScale = scale;
+    return capture.future;
+  }
 }

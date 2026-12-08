@@ -65,8 +65,16 @@ dependencies:
   # WebView 与网页容器
   webview_flutter: ^4.13.0 # 在 Flutter 中嵌入并控制原生 WebView。
   flutter_inappwebview_platform_interface: ^1.4.0-beta.3 # 定义 InAppWebView 插件的平台接口。
-  flutter_inappwebview_ios: ^1.2.0-beta.3 # 提供 InAppWebView 的 iOS 平台实现。
-  flutter_inappwebview_macos: ^1.2.0-beta.3 # 提供 InAppWebView 的 macOS 平台实现。
+  flutter_inappwebview_ios: # 提供 InAppWebView 的 iOS 平台实现。
+    git:
+      url: https://github.com/openAnimeFlow/flutter_inappwebview.git
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      path: flutter_inappwebview_ios
+  flutter_inappwebview_macos:  # 提供 InAppWebView 的 macOS 平台实现。
+    git:
+      url: https://github.com/openAnimeFlow/flutter_inappwebview.git
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      path: flutter_inappwebview_macos
   flutter_inappwebview_android: # 提供 InAppWebView 的 Android 平台实现。
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git

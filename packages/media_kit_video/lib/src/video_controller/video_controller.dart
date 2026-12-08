@@ -157,15 +157,17 @@ class VideoController {
     );
   }
 
-  /// Requests the next rendered video frame as a native GPU texture.
+  /// Requests a scaled frame from the video render output.
   ///
   /// [scale] must be in (0, 1]. Both rendered dimensions use this factor.
   /// For example, 0.5 produces a 960×540 texture from a 1920×1080 render.
   /// Returns null while the output is unavailable or busy, when a backend
   /// does not support this operation, or when no frame arrives by [timeout].
-  /// Set [readPixels] to also read back the scaled texture as packed BGRX.
-  /// On Windows, readbacks exceeding 32 MiB of packed pixels return null.
-  /// Release a returned frame when the native consumer no longer needs it.
+  /// When [readPixels] is false, the backend must provide a native texture.
+  /// When true, the frame includes packed BGRX pixels and may include a texture.
+  /// Android API 24+ supports pixel readback from the video surface.
+  /// On Android and Windows, packed readbacks larger than 32 MiB return null.
+  /// Call [VideoTextureFrame.release] when done with the frame.
   Future<VideoTextureFrame?> requestVideoTexture({
     required double scale,
     Duration timeout = const Duration(milliseconds: 500),

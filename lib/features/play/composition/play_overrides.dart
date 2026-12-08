@@ -29,7 +29,9 @@ final playFeatureOverrides = [
       .overrideWith((ref) => WebviewCaptchaSession.new),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
   danmakuFaceDetectorFactoryProvider.overrideWith(
-    (ref) => Platform.isWindows ? OnnxDanmakuFaceDetector.openBundled : null,
+    (ref) => Platform.isWindows || Platform.isAndroid
+        ? OnnxDanmakuFaceDetector.openBundled
+        : null,
   ),
   danmakuConverterProvider.overrideWith((ref) {
     final converter = DanmakuChineseConverter();

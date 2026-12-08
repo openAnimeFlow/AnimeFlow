@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 import io.flutter.view.TextureRegistry;
+import io.flutter.plugin.common.MethodChannel.Result;
 
 public class VideoOutputManager {
     private static final String TAG = "VideoOutputManager";
@@ -52,6 +53,26 @@ public class VideoOutputManager {
             if (videoOutputs.containsKey(handle)) {
                 Objects.requireNonNull(videoOutputs.get(handle)).setSurfaceSize(width, height);
             }
+        }
+    }
+
+    public void readVideoFrame(long handle, double scale, Result result) {
+        synchronized (lock) {
+            final VideoOutput output = videoOutputs.get(handle);
+            if (output == null) {
+                result.success(null);
+                return;
+            }
+            output.readVideoFrame(scale, result);
+        }
+    }
+
+    public void disposeAll() {
+        synchronized (lock) {
+            for (VideoOutput output : videoOutputs.values()) {
+                output.dispose();
+            }
+            videoOutputs.clear();
         }
     }
 }

@@ -71,6 +71,12 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 result.success(null);
                 break;
             }
+            case "VideoOutputManager.ReadVideoFrame": {
+                final long handle = Long.parseLong(call.argument("handle"));
+                final double scale = call.argument("scale");
+                videoOutputManager.readVideoFrame(handle, scale, result);
+                break;
+            }
             case "Utils.IsEmulator": {
                 result.success(Utils.isEmulator());
                 break;
@@ -85,5 +91,6 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
         channel.setMethodCallHandler(null);
+        videoOutputManager.disposeAll();
     }
 }

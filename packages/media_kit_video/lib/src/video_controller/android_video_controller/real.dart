@@ -14,6 +14,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'package:media_kit_video/src/utils/query_decoders.dart';
 import 'package:media_kit_video/src/video_controller/platform_video_controller.dart';
+import 'package:media_kit_video/src/video_controller/video_texture_frame.dart';
 
 /// {@template android_video_controller}
 ///
@@ -219,6 +220,44 @@ class AndroidVideoController extends PlatformVideoController {
     throw UnsupportedError(
       '[AndroidVideoController.setSize] is not available on Android',
     );
+  }
+
+  @override
+  Future<VideoTextureFrame?> requestVideoTexture({
+    required double scale,
+    required Duration timeout,
+    bool readPixels = false,
+  }) {
+    if (!readPixels) return Future.value();
+    return player.handle.then<VideoTextureFrame?>((handle) async {
+      if (!identical(_controllers[handle], this)) return null;
+      final Map<String, Object?>? frame;
+      try {
+        frame = await _channel.invokeMapMethod<String, Object?>(
+          'VideoOutputManager.ReadVideoFrame',
+          {'handle': handle.toString(), 'scale': scale},
+        );
+      } on MissingPluginException {
+        return null;
+      }
+      if (frame == null || !identical(_controllers[handle], this)) return null;
+      final width = frame['width'];
+      final height = frame['height'];
+      final pixels = frame['pixels'];
+      if (width is! int ||
+          height is! int ||
+          pixels is! Uint8List ||
+          width <= 0 ||
+          height <= 0 ||
+          pixels.length != width * height * 4) {
+        return null;
+      }
+      return VideoTextureFrame.pixels(
+        width: width,
+        height: height,
+        bgrxBytes: pixels,
+      );
+    }).timeout(timeout, onTimeout: () => null);
   }
 
   /// Disposes the instance. Releases allocated resources back to the system.

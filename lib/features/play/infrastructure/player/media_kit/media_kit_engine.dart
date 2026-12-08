@@ -237,13 +237,16 @@ class MediaKitEngine
       readPixels: readPixels,
     );
     if (texture == null) return null;
-    if (_disposed || !identical(controller, _videoController.value)) {
+    final id = texture.id;
+    if (id == null ||
+        _disposed ||
+        !identical(controller, _videoController.value)) {
       await texture.release();
       return null;
     }
     return VideoAnalysisTexture(
       kernel: kernel,
-      id: texture.id,
+      id: id,
       width: texture.width,
       height: texture.height,
       release: texture.release,
@@ -254,9 +257,11 @@ class MediaKitEngine
   @override
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final player = _player;
-    final rect = _videoController.value?.rect.value;
+    final controller = _videoController.value;
+    final rect = controller?.rect.value;
     if (_disposed ||
         player == null ||
+        controller == null ||
         rect == null ||
         rect.isEmpty ||
         _pendingSource != null ||
@@ -268,18 +273,18 @@ class MediaKitEngine
     _readingAnalysisFrame = true;
     final before = player.state.position;
     try {
-      final texture = await requestGpuAnalysisTexture(
+      final frame = await controller.requestVideoTexture(
         scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
         readPixels: true,
       );
-      if (texture == null) return null;
-
+      if (frame == null) return null;
       try {
-        final pixels = texture.bgrxBytes;
+        final pixels = frame.bgrxBytes;
         final after = player.state.position;
-        if (_disposed ||
+        if (pixels == null ||
+            _disposed ||
             !identical(player, _player) ||
-            pixels == null ||
+            !identical(controller, _videoController.value) ||
             after < before ||
             player.state.buffering ||
             after - before > const Duration(milliseconds: 300)) {
@@ -289,12 +294,12 @@ class MediaKitEngine
         return VideoAnalysisFrame(
           bytes: pixels,
           format: VideoAnalysisPixelFormat.bgrx8888,
-          width: texture.width,
-          height: texture.height,
+          width: frame.width,
+          height: frame.height,
           position: before + (after - before) ~/ 2,
         );
       } finally {
-        await texture.release();
+        await frame.release();
       }
     } finally {
       _readingAnalysisFrame = false;

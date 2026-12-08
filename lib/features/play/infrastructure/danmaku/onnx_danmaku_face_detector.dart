@@ -8,10 +8,12 @@ import 'dart:ui' show RootIsolateToken;
 import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger;
+import 'package:flutter/services.dart'
+    show BackgroundIsolateBinaryMessenger, rootBundle;
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as image;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
 final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
@@ -25,15 +27,33 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   Future<List<DanmakuFaceBox>>? _pending;
   Future<void>? _disposal;
 
-  static Future<OnnxDanmakuFaceDetector> openBundled() {
+  static Future<OnnxDanmakuFaceDetector> openBundled() async {
+    if (Platform.isAndroid) {
+      // ORT opens a file path. The bundled asset lives inside the APK.
+      final data = await rootBundle.load(_modelAsset);
+      final cache = await getTemporaryDirectory();
+      final directory = await cache.createTemp('anime-face-');
+      final model = File(p.join(directory.path, p.basename(_modelAsset)));
+      try {
+        await model.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+        return await open(model.path);
+      } finally {
+        try {
+          if (await model.exists()) await model.delete();
+          await directory.delete();
+        } on FileSystemException {
+          // Cache eviction may have removed the temporary files already.
+        }
+      }
+    }
     // The Windows runner installs its Flutter assets beside the executable.
     final modelPath = p.join(
       p.dirname(Platform.resolvedExecutable),
       'data',
       'flutter_assets',
-      'assets',
-      'models',
-      'deepghs-face-detect-v1.4-n.onnx',
+      _modelAsset,
     );
     return open(modelPath);
   }
@@ -108,8 +128,8 @@ final class OnnxDanmakuFaceDetector implements DanmakuFaceDetector {
   }
 }
 
-const _modelSha256 =
-    'fd860b650a4377046842c3cd80d01b0b408bdfbdb4acee5759630f82c6ef04a9';
+const _modelAsset = 'assets/models/deepghs-face-detect-v1.4-n.onnx';
+const _modelSha256 = 'fd860b650a4377046842c3cd80d01b0b408bdfbdb4acee5759630f82c6ef04a9';
 const _inputSize = 640;
 const _candidates = 8400;
 const _confidence = 0.25;

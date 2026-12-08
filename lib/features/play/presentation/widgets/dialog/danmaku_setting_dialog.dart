@@ -225,9 +225,6 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.danmakuFaceAnalysis),
-                    subtitle: Text(faceAnalysisAvailable
-                        ? l10n.danmakuFaceAnalysisDescription
-                        : l10n.danmakuFaceAnalysisUnavailable),
                     value: faceAnalysisAvailable &&
                         playController.faceAnalysisEnabled,
                     onChanged: faceAnalysisAvailable &&

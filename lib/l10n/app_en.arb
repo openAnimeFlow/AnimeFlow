@@ -442,8 +442,6 @@
   "danmakuDisplayType": "Danmaku display type",
   "danmakuChineseConversion": "Chinese conversion",
   "danmakuFaceAnalysis": "Face detection (debug)",
-  "danmakuFaceAnalysisDescription": "Show face detection boxes during playback",
-  "danmakuFaceAnalysisUnavailable": "Requires a model configured on Windows and the media_kit player",
   "danmakuChineseNone": "Off",
   "danmakuChineseToTraditional": "Simplified to traditional",
   "danmakuChineseToSimplified": "Traditional to simplified",

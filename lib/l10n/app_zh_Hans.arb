@@ -444,8 +444,6 @@
   "danmakuDisplayType": "弹幕显示类型",
   "danmakuChineseConversion": "简繁转换",
   "danmakuFaceAnalysis": "人脸检测（调试）",
-  "danmakuFaceAnalysisDescription": "在播放画面上显示动漫人物的人脸框",
-  "danmakuFaceAnalysisUnavailable": "需要在 Windows 上配置模型，并使用 media_kit 内核",
   "danmakuChineseNone": "关闭",
   "danmakuChineseToTraditional": "简体转繁体",
   "danmakuChineseToSimplified": "繁体转简体",

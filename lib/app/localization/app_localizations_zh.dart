@@ -1300,13 +1300,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuFaceAnalysis => '人脸检测（调试）';
 
   @override
-  String get danmakuFaceAnalysisDescription => '在播放画面上显示动漫人物的人脸框';
-
-  @override
-  String get danmakuFaceAnalysisUnavailable =>
-      '需要在 Windows 上配置模型，并使用 media_kit 内核';
-
-  @override
   String get danmakuChineseNone => '关闭';
 
   @override
@@ -4060,13 +4053,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get danmakuFaceAnalysis => '人脸检测（调试）';
-
-  @override
-  String get danmakuFaceAnalysisDescription => '在播放画面上显示动漫人物的人脸框';
-
-  @override
-  String get danmakuFaceAnalysisUnavailable =>
-      '需要在 Windows 上配置模型，并使用 media_kit 内核';
 
   @override
   String get danmakuChineseNone => '关闭';
@@ -6823,13 +6809,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get danmakuFaceAnalysis => '人臉偵測（偵錯）';
 
   @override
-  String get danmakuFaceAnalysisDescription => '在播放畫面上顯示動漫角色的人臉框';
-
-  @override
-  String get danmakuFaceAnalysisUnavailable =>
-      '需要在 Windows 上設定模型，並使用 media_kit 核心';
-
-  @override
   String get danmakuChineseNone => '關閉';
 
   @override
@@ -9583,13 +9562,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get danmakuFaceAnalysis => '人臉偵測（偵錯）';
-
-  @override
-  String get danmakuFaceAnalysisDescription => '在播放畫面上顯示動畫角色的人臉框';
-
-  @override
-  String get danmakuFaceAnalysisUnavailable =>
-      '需要在 Windows 上設定模型，並使用 media_kit 核心';
 
   @override
   String get danmakuChineseNone => '關閉';

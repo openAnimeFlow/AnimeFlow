@@ -14,6 +14,7 @@
 
 #include "media_kit_mpv.h"
 #include "gl_render_thread.h"
+#include "video_frame.h"
 
 typedef struct _VideoOutputConfiguration {
   gint64 width;
@@ -62,6 +63,11 @@ void video_output_set_texture_update_callback(
 // Sets the required video output size. Pass 0 to size the texture based on
 // the video's own resolution.
 void video_output_set_size(VideoOutput* self, gint64 width, gint64 height);
+
+// Completion runs on the GL thread for hardware output and on the platform
+// thread for software output. An empty frame means no sample was available.
+void video_output_read_frame(VideoOutput* self, double scale,
+                             std::function<void(VideoFrame)> complete);
 
 mpv_render_context* video_output_get_render_context(VideoOutput* self);
 

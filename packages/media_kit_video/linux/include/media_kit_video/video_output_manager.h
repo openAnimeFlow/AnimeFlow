@@ -45,4 +45,8 @@ void video_output_manager_set_size(VideoOutputManager* self,
 // Disposes |VideoOutput| instance for given |handle|.
 void video_output_manager_dispose(VideoOutputManager* self, gint64 handle);
 
+void video_output_manager_read_frame(VideoOutputManager* self, gint64 handle,
+                                    double scale,
+                                    std::function<void(VideoFrame)> complete);
+
 #endif

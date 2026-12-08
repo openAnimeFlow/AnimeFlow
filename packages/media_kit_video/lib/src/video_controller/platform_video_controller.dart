@@ -4,6 +4,7 @@
 /// All rights reserved.
 /// Use of this source code is governed by MIT license that can be found in the LICENSE file.
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:media_kit/media_kit.dart';
@@ -57,6 +58,40 @@ abstract class PlatformVideoController {
     required Duration timeout,
     bool readPixels = false,
   }) async => null;
+
+  @protected
+  Future<VideoTextureFrame?> readVideoTexturePixels(
+    MethodChannel channel,
+    int handle,
+    double scale,
+  ) async {
+    final Map<String, Object?>? frame;
+    try {
+      frame = await channel.invokeMapMethod<String, Object?>(
+        'VideoOutputManager.ReadVideoFrame',
+        {'handle': handle.toString(), 'scale': scale},
+      );
+    } on MissingPluginException {
+      return null;
+    }
+    if (frame == null) return null;
+    final width = frame['width'];
+    final height = frame['height'];
+    final pixels = frame['pixels'];
+    if (width is! int ||
+        height is! int ||
+        pixels is! Uint8List ||
+        width <= 0 ||
+        height <= 0 ||
+        pixels.length != width * height * 4) {
+      return null;
+    }
+    return VideoTextureFrame.pixels(
+      width: width,
+      height: height,
+      bgrxBytes: pixels,
+    );
+  }
 
   /// A [Future] that completes when the first video frame has been rendered.
   Future<void> get waitUntilFirstFrameRendered =>

@@ -245,6 +245,7 @@ class NativeVideoController extends PlatformVideoController {
     required Duration timeout,
     bool readPixels = false,
   }) {
+    if (Platform.isLinux && !readPixels) return Future.value();
     final timer = Stopwatch()..start();
     return _requestVideoTexture(
       scale: scale,
@@ -262,6 +263,10 @@ class NativeVideoController extends PlatformVideoController {
     bool canContinue() =>
         remaining() > Duration.zero && identical(_controllers[handle], this);
     if (!canContinue()) return null;
+    if (Platform.isLinux) {
+      final frame = await readVideoTexturePixels(_channel, handle, scale);
+      return canContinue() ? frame : null;
+    }
     const methods = 'VideoOutputManager';
     final int? id;
     try {

@@ -29,6 +29,9 @@ void texture_gl_check_and_resize(TextureGL* self, gint64 required_width, gint64 
 // Returns TRUE if a frame was rendered.
 gboolean texture_gl_render(TextureGL* self);
 
+// Samples the last rendered FBO in the producer's EGL context.
+VideoFrame texture_gl_read_frame(TextureGL* self, double scale);
+
 // Publishes the back buffer into the mailbox (dirty=1). GL thread only.
 void texture_gl_swap_buffers(TextureGL* self);
 

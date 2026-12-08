@@ -24,6 +24,8 @@ struct _VideoOutput {
   EGLint egl_client_version; /* GLES major version of |egl_config|. */
   EGLContext egl_context; /* Isolated (non-shared) context for mpv. */
   guint8* pixel_buffer;
+  int software_width;
+  int software_height;
   TextureSW* texture_sw;
   GMutex mutex; /* Only used in S/W rendering. */
   mpv_handle* handle;
@@ -35,14 +37,30 @@ struct _VideoOutput {
   gpointer texture_update_callback_context;
   FlTextureRegistrar* texture_registrar;
   GLRenderThread* gl_render_thread;
-  gboolean destroyed;
+  gint destroyed;
+  gint frame_read_pending;
 };
 
 G_DEFINE_TYPE(VideoOutput, video_output, G_TYPE_OBJECT)
 
+static media_kit::VideoDimensions video_output_get_dimensions(VideoOutput* self) {
+  auto dimensions = self->width && self->height
+      ? media_kit::VideoDimensions{self->width, self->height}
+      : media_kit::GetVideoDimensions(self->handle);
+  if (self->width) dimensions.width = self->width;
+  if (self->height) dimensions.height = self->height;
+  const auto [width, height] = dimensions;
+  if (!self->texture_sw || width <= 0 || height <= 0) return dimensions;
+
+  const double scale = std::min({1.0, SW_RENDERING_MAX_WIDTH / static_cast<double>(width),
+                                SW_RENDERING_MAX_HEIGHT / static_cast<double>(height)});
+  return {std::max<int64_t>(1, std::lround(width * scale)),
+          std::max<int64_t>(1, std::lround(height * scale))};
+}
+
 static void video_output_dispose(GObject* object) {
   VideoOutput* self = VIDEO_OUTPUT(object);
-  self->destroyed = TRUE;
+  g_atomic_int_set(&self->destroyed, TRUE);
 
   // Make sure that no more callbacks are invoked from mpv.
   if (self->render_context) {
@@ -101,6 +119,8 @@ static void video_output_init(VideoOutput* self) {
   self->egl_context = EGL_NO_CONTEXT;
   self->texture_sw = NULL;
   self->pixel_buffer = NULL;
+  self->software_width = 0;
+  self->software_height = 0;
   self->handle = NULL;
   self->render_context = NULL;
   self->width = 0;
@@ -111,6 +131,7 @@ static void video_output_init(VideoOutput* self) {
   self->texture_registrar = NULL;
   self->gl_render_thread = NULL;
   self->destroyed = FALSE;
+  self->frame_read_pending = FALSE;
   g_mutex_init(&self->mutex);
 }
 
@@ -298,7 +319,7 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                 self->render_context,
                 [](void* data) {
                   VideoOutput* self = (VideoOutput*)data;
-                  if (self->destroyed) {
+                  if (g_atomic_int_get(&self->destroyed)) {
                     return;
                   }
                   // Asynchronous: must not block mpv's thread.
@@ -350,15 +371,14 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
               gdk_threads_add_idle(
                   [](gpointer data) -> gboolean {
                     VideoOutput* self = (VideoOutput*)data;
-                    if (self->destroyed) {
+                    if (g_atomic_int_get(&self->destroyed)) {
                       return FALSE;
                     }
                     g_mutex_lock(&self->mutex);
-                    gint64 width = video_output_get_width(self);
-                    gint64 height = video_output_get_height(self);
+                    const auto [width, height] = video_output_get_dimensions(self);
                     if (width > 0 && height > 0) {
                       gint32 size[]{(gint32)width, (gint32)height};
-                      gint32 pitch = 4 * (gint32)width;
+                      size_t pitch = 4 * static_cast<size_t>(width);
                       mpv_render_param params[]{
                           {MPV_RENDER_PARAM_SW_SIZE, size},
                           {MPV_RENDER_PARAM_SW_FORMAT, (void*)"rgb0"},
@@ -366,10 +386,15 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                           {MPV_RENDER_PARAM_SW_POINTER, self->pixel_buffer},
                           {MPV_RENDER_PARAM_INVALID, (void*)0},
                       };
-                      mpv_render_context_render(self->render_context, params);
-                      fl_texture_registrar_mark_texture_frame_available(
-                          self->texture_registrar,
-                          FL_TEXTURE(self->texture_sw));
+                      const bool rendered =
+                          mpv_render_context_render(self->render_context, params) >= 0;
+                      self->software_width = rendered ? size[0] : 0;
+                      self->software_height = rendered ? size[1] : 0;
+                      if (rendered) {
+                        fl_texture_registrar_mark_texture_frame_available(
+                            self->texture_registrar,
+                            FL_TEXTURE(self->texture_sw));
+                      }
                     }
                     g_mutex_unlock(&self->mutex);
                     return FALSE;
@@ -412,16 +437,45 @@ void video_output_set_size(VideoOutput* self, gint64 width, gint64 height) {
   // deadlock. Flutter itself seems to have some synchronization mechanism in
   // rendering & platform channels AFAIK.
 
-  // H/W
+  self->width = std::max<gint64>(0, width);
+  self->height = std::max<gint64>(0, height);
+}
+
+void video_output_read_frame(VideoOutput* self, double scale,
+                             std::function<void(VideoFrame)> complete) {
+  if (g_atomic_int_get(&self->destroyed)) {
+    complete({});
+    return;
+  }
   if (self->texture_gl) {
-    self->width = width;
-    self->height = height;
+    if (!g_atomic_int_compare_and_exchange(&self->frame_read_pending, FALSE, TRUE)) {
+      complete({});
+      return;
+    }
+    // Disposal drains the GL queue before freeing the output and its FBOs.
+    self->gl_render_thread->Post([self, scale, complete = std::move(complete)] {
+      VideoFrame frame;
+      if (!g_atomic_int_get(&self->destroyed)) {
+        frame = texture_gl_read_frame(self->texture_gl, scale);
+      }
+      g_atomic_int_set(&self->frame_read_pending, FALSE);
+      complete(std::move(frame));
+    });
+    return;
   }
-  // S/W
-  if (self->texture_sw) {
-    self->width = CLAMP(width, 0, SW_RENDERING_MAX_WIDTH);
-    self->height = CLAMP(height, 0, SW_RENDERING_MAX_HEIGHT);
+
+  VideoFrame frame;
+  g_mutex_lock(&self->mutex);
+  const int width = self->software_width;
+  const int height = self->software_height;
+  if (self->pixel_buffer && width > 0 && height > 0) {
+    frame = video_frame_scaled(width, height, scale);
+    if (video_frame_fits(frame.width, frame.height)) {
+      video_frame_copy_bgrx(self->pixel_buffer, width, height, frame);
+    }
   }
+  g_mutex_unlock(&self->mutex);
+  complete(std::move(frame));
 }
 
 mpv_render_context* video_output_get_render_context(VideoOutput* self) {
@@ -445,45 +499,11 @@ guint8* video_output_get_pixel_buffer(VideoOutput* self) {
 }
 
 gint64 video_output_get_width(VideoOutput* self) {
-  // Fixed width.
-  if (self->width) {
-    return self->width;
-  }
-
-  const auto [width, height] = media_kit::GetVideoDimensions(self->handle);
-
-  if (self->texture_sw != NULL) {
-    // Clamp to S/W rendering limits while maintaining aspect ratio.
-    if (width >= SW_RENDERING_MAX_WIDTH) {
-      return SW_RENDERING_MAX_WIDTH;
-    }
-    if (height >= SW_RENDERING_MAX_HEIGHT) {
-      return width / height * SW_RENDERING_MAX_HEIGHT;
-    }
-  }
-
-  return width;
+  return video_output_get_dimensions(self).width;
 }
 
 gint64 video_output_get_height(VideoOutput* self) {
-  // Fixed height.
-  if (self->width) {
-    return self->height;
-  }
-
-  const auto [width, height] = media_kit::GetVideoDimensions(self->handle);
-
-  if (self->texture_sw != NULL) {
-    // Clamp to S/W rendering limits while maintaining aspect ratio.
-    if (height >= SW_RENDERING_MAX_HEIGHT) {
-      return SW_RENDERING_MAX_HEIGHT;
-    }
-    if (width >= SW_RENDERING_MAX_WIDTH) {
-      return height / width * SW_RENDERING_MAX_WIDTH;
-    }
-  }
-
-  return height;
+  return video_output_get_dimensions(self).height;
 }
 
 gint64 video_output_get_texture_id(VideoOutput* self) {
@@ -501,8 +521,7 @@ gint64 video_output_get_texture_id(VideoOutput* self) {
 
 void video_output_notify_texture_update(VideoOutput* self) {
   gint64 id = video_output_get_texture_id(self);
-  gint64 width = video_output_get_width(self);
-  gint64 height = video_output_get_height(self);
+  const auto [width, height] = video_output_get_dimensions(self);
   gpointer context = self->texture_update_callback_context;
   if (self->texture_update_callback != NULL) {
     self->texture_update_callback(id, width, height, context);
@@ -511,12 +530,11 @@ void video_output_notify_texture_update(VideoOutput* self) {
 
 // Both run in the dedicated GL thread.
 static void video_output_check_and_resize(VideoOutput* self) {
-  if (self->destroyed || !self->texture_gl) {
+  if (g_atomic_int_get(&self->destroyed) || !self->texture_gl) {
     return;
   }
 
-  gint64 required_width = video_output_get_width(self);
-  gint64 required_height = video_output_get_height(self);
+  const auto [required_width, required_height] = video_output_get_dimensions(self);
   if (required_width < 1 || required_height < 1) {
     return;
   }
@@ -525,7 +543,7 @@ static void video_output_check_and_resize(VideoOutput* self) {
 }
 
 static void video_output_render(VideoOutput* self) {
-  if (self->destroyed) {
+  if (g_atomic_int_get(&self->destroyed)) {
     return;
   }
 
@@ -539,7 +557,7 @@ static void video_output_render(VideoOutput* self) {
 }
 
 void video_output_notify_render(VideoOutput* self) {
-  if (self->destroyed || !self->gl_render_thread) {
+  if (g_atomic_int_get(&self->destroyed) || !self->gl_render_thread) {
     return;
   }
   self->gl_render_thread->Post([self]() {

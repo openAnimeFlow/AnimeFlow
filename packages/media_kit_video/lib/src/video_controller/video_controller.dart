@@ -166,7 +166,8 @@ class VideoController {
   /// When [readPixels] is false, the backend must provide a native texture.
   /// When true, the frame includes packed BGRX pixels and may include a texture.
   /// Android API 24+ supports pixel readback from the video surface.
-  /// On Android and Windows, packed readbacks larger than 32 MiB return null.
+  /// Linux supports pixel readback from OpenGL and software video outputs.
+  /// On Android, Linux and Windows, packed readbacks larger than 32 MiB return null.
   /// Call [VideoTextureFrame.release] when done with the frame.
   Future<VideoTextureFrame?> requestVideoTexture({
     required double scale,

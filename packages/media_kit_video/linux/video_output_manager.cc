@@ -73,3 +73,15 @@ void video_output_manager_dispose(VideoOutputManager* self, gint64 handle) {
     g_hash_table_remove(self->video_outputs, GINT_TO_POINTER(handle));
   }
 }
+
+void video_output_manager_read_frame(VideoOutputManager* self, gint64 handle,
+                                    double scale,
+                                    std::function<void(VideoFrame)> complete) {
+  auto* output = static_cast<VideoOutput*>(g_hash_table_lookup(
+      self->video_outputs, GINT_TO_POINTER(handle)));
+  if (output == nullptr) {
+    complete({});
+    return;
+  }
+  video_output_read_frame(output, scale, std::move(complete));
+}

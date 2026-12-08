@@ -51,6 +51,7 @@ struct _TextureGL {
   RenderBuffer buffers[NUM_BUFFERS];
 
   int back_index;                  // GL thread only
+  int last_rendered_index;          // GL thread only, -1 before a frame
   int front_index;                 // Raster thread only
   std::atomic<int> mailbox_state;  // (dirty << 8) | index
 
@@ -125,6 +126,7 @@ static void texture_gl_init(TextureGL* self) {
 
   // back=0, front=1, mailbox=2 (not dirty).
   self->back_index = 0;
+  self->last_rendered_index = -1;
   self->front_index = 1;
   self->mailbox_state.store(2, std::memory_order_relaxed);
 
@@ -293,6 +295,7 @@ void texture_gl_check_and_resize(TextureGL* self, gint64 required_width, gint64 
 
   // Reset mailbox: back=0, front=1, mailbox=2 (not dirty).
   self->back_index = 0;
+  self->last_rendered_index = -1;
   self->front_index = 1;
   self->mailbox_state.store(2, std::memory_order_release);
 
@@ -339,8 +342,10 @@ gboolean texture_gl_render(TextureGL* self) {
       {MPV_RENDER_PARAM_FLIP_Y, &flip_y},
       {MPV_RENDER_PARAM_INVALID, NULL},
   };
-  mpv_render_context_render(render_context, params);
+  const int status = mpv_render_context_render(render_context, params);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (status < 0) return FALSE;
+  self->last_rendered_index = self->back_index;
 
   // Submit commands, then publish a fence the consumer synchronizes against.
   glFlush();
@@ -348,6 +353,87 @@ gboolean texture_gl_render(TextureGL* self) {
   back_buf->render_sync.store(new_sync, std::memory_order_release);
 
   return TRUE;
+}
+
+VideoFrame texture_gl_read_frame(TextureGL* self, double scale) {
+  if (self->last_rendered_index < 0) return {};
+  const int width = self->current_width;
+  const int height = self->current_height;
+  auto frame = video_frame_scaled(width, height, scale);
+  if (!video_frame_fits(frame.width, frame.height)) return {};
+
+  auto* output = self->video_output;
+  if (!eglMakeCurrent(video_output_get_egl_display(output), EGL_NO_SURFACE,
+                      EGL_NO_SURFACE, video_output_get_egl_context(output))) {
+    return {};
+  }
+
+  const GLuint source = self->buffers[self->last_rendered_index].fbo;
+  GLuint framebuffer = 0;
+  GLuint texture = 0;
+  GLuint read_fbo = source;
+  int read_width = width;
+  int read_height = height;
+  const bool gles3 = epoxy_gl_version() >= 30;
+  // mpv renders with flip_y=0 for the top-left Flutter texture origin. GL row
+  // zero therefore already corresponds to the first row of the displayed video.
+  if (gles3 && (frame.width != width || frame.height != height)) {
+    glGetError();  // Ignore any error left by the previous render.
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, frame.width, frame.height, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glGenFramebuffers(1, &framebuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+    glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                           GL_TEXTURE_2D, texture, 0);
+    if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, source);
+      const bool scissor_enabled = glIsEnabled(GL_SCISSOR_TEST);
+      if (scissor_enabled) glDisable(GL_SCISSOR_TEST);
+      glBlitFramebuffer(0, 0, width, height, 0, 0, frame.width, frame.height,
+                        GL_COLOR_BUFFER_BIT, GL_LINEAR);
+      if (scissor_enabled) glEnable(GL_SCISSOR_TEST);
+      if (glGetError() == GL_NO_ERROR) {
+        read_fbo = framebuffer;
+        read_width = frame.width;
+        read_height = frame.height;
+      }
+    }
+  }
+
+  if (video_frame_fits(read_width, read_height)) {
+    glBindFramebuffer(GL_FRAMEBUFFER, read_fbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    if (gles3) {
+      glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+      glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+      glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+      glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
+    }
+    glGetError();
+    std::vector<uint8_t> rgba(static_cast<size_t>(read_width) * read_height * 4);
+    glReadPixels(0, 0, read_width, read_height, GL_RGBA, GL_UNSIGNED_BYTE,
+                 rgba.data());
+    if (glGetError() == GL_NO_ERROR) {
+      if (read_width == frame.width && read_height == frame.height) {
+        for (size_t i = 0; i < rgba.size(); i += 4) {
+          std::swap(rgba[i], rgba[i + 2]);
+          rgba[i + 3] = 0xff;
+        }
+        frame.pixels.swap(rgba);
+      } else {
+        video_frame_copy_bgrx(rgba.data(), read_width, read_height, frame);
+      }
+    }
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  if (framebuffer) glDeleteFramebuffers(1, &framebuffer);
+  if (texture) glDeleteTextures(1, &texture);
+  return frame;
 }
 
 /**

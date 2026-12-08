@@ -13,6 +13,7 @@
 #include <epoxy/egl.h>
 #include <atomic>
 #include <mutex>
+#include <new>
 #include <vector>
 
 #define NUM_BUFFERS 3
@@ -414,19 +415,23 @@ VideoFrame texture_gl_read_frame(TextureGL* self, double scale) {
       glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
     }
     glGetError();
-    std::vector<uint8_t> rgba(static_cast<size_t>(read_width) * read_height * 4);
-    glReadPixels(0, 0, read_width, read_height, GL_RGBA, GL_UNSIGNED_BYTE,
-                 rgba.data());
-    if (glGetError() == GL_NO_ERROR) {
-      if (read_width == frame.width && read_height == frame.height) {
-        for (size_t i = 0; i < rgba.size(); i += 4) {
-          std::swap(rgba[i], rgba[i + 2]);
-          rgba[i + 3] = 0xff;
+    try {
+      std::vector<uint8_t> rgba(static_cast<size_t>(read_width) * read_height * 4);
+      glReadPixels(0, 0, read_width, read_height, GL_RGBA, GL_UNSIGNED_BYTE,
+                   rgba.data());
+      if (glGetError() == GL_NO_ERROR) {
+        if (read_width == frame.width && read_height == frame.height) {
+          for (size_t i = 0; i < rgba.size(); i += 4) {
+            std::swap(rgba[i], rgba[i + 2]);
+            rgba[i + 3] = 0xff;
+          }
+          frame.pixels.swap(rgba);
+        } else {
+          video_frame_copy_bgrx(rgba.data(), read_width, read_height, frame);
         }
-        frame.pixels.swap(rgba);
-      } else {
-        video_frame_copy_bgrx(rgba.data(), read_width, read_height, frame);
       }
+    } catch (const std::bad_alloc&) {
+      // Keep rendering if the optional readback buffer cannot be allocated.
     }
   }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);

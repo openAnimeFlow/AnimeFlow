@@ -1,14 +1,14 @@
 import 'dart:typed_data';
 
-/// A rendered video frame backed by a native texture, packed BGRX pixels, or both.
+/// A rendered video frame backed by a native texture or packed BGRX pixels.
 final class VideoTextureFrame {
   VideoTextureFrame({
     required int this.id,
     required this.width,
     required this.height,
     required Future<void> Function() release,
-    this.bgrxBytes,
-  }) : _releaseNativeFrame = release;
+  }) : bgrxBytes = null,
+       _releaseNativeFrame = release;
 
   VideoTextureFrame.pixels({
     required this.width,

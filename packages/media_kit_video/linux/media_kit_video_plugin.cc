@@ -11,6 +11,10 @@
 
 #include <gtk/gtk.h>
 
+#include <cerrno>
+#include <cmath>
+#include <memory>
+
 #include "include/media_kit_video/utils.h"
 #include "include/media_kit_video/video_output_manager.h"
 
@@ -28,9 +32,63 @@ struct _MediaKitVideoPlugin {
 G_DEFINE_TYPE(MediaKitVideoPlugin, media_kit_video_plugin, g_object_get_type())
 
 struct FrameReply {
-  FlMethodCall* call;
+  std::shared_ptr<FlMethodCall> call;
   VideoFrame frame;
 };
+
+static void media_kit_video_plugin_request_video_texture(
+    MediaKitVideoPlugin* self, FlMethodCall* method_call) {
+  FlValue* arguments = fl_method_call_get_args(method_call);
+  if (!arguments || fl_value_get_type(arguments) != FL_VALUE_TYPE_MAP) {
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  FlValue* handle = fl_value_lookup_string(arguments, "handle");
+  FlValue* scale = fl_value_lookup_string(arguments, "scale");
+  FlValue* read_pixels = fl_value_lookup_string(arguments, "readPixels");
+  if (!handle || fl_value_get_type(handle) != FL_VALUE_TYPE_STRING ||
+      !scale || fl_value_get_type(scale) != FL_VALUE_TYPE_FLOAT ||
+      !read_pixels || fl_value_get_type(read_pixels) != FL_VALUE_TYPE_BOOL ||
+      !fl_value_get_bool(read_pixels)) {
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  const auto* handle_string = fl_value_get_string(handle);
+  gchar* end = nullptr;
+  errno = 0;
+  const gint64 handle_value = g_ascii_strtoll(handle_string, &end, 10);
+  const double scale_value = fl_value_get_float(scale);
+  if (errno == ERANGE || end == handle_string || *end != '\0' ||
+      !std::isfinite(scale_value) || scale_value <= 0 || scale_value > 1) {
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    return;
+  }
+  auto call = std::shared_ptr<FlMethodCall>(FL_METHOD_CALL(g_object_ref(method_call)),
+                                            g_object_unref);
+  video_output_manager_read_frame(
+      self->video_output_manager, handle_value, scale_value,
+      [call = std::move(call)](VideoFrame frame) {
+        // Reply from the platform thread, including for frames read on the GL worker.
+        g_idle_add_full(
+            G_PRIORITY_DEFAULT,
+            [](gpointer data) -> gboolean {
+              auto* reply = static_cast<FrameReply*>(data);
+              g_autoptr(FlValue) result = nullptr;
+              const auto& frame = reply->frame;
+              if (!frame.pixels.empty()) {
+                result = fl_value_new_map();
+                fl_value_set_string_take(result, "width", fl_value_new_int(frame.width));
+                fl_value_set_string_take(result, "height", fl_value_new_int(frame.height));
+                fl_value_set_string_take(result, "pixels", fl_value_new_uint8_list(
+                    frame.pixels.data(), frame.pixels.size()));
+              }
+              fl_method_call_respond_success(reply->call.get(), result, nullptr);
+              return G_SOURCE_REMOVE;
+            },
+            new FrameReply{call, std::move(frame)},
+            [](gpointer data) { delete static_cast<FrameReply*>(data); });
+      });
+}
 
 static void media_kit_video_plugin_handle_method_call(
     MediaKitVideoPlugin* self,
@@ -146,43 +204,8 @@ static void media_kit_video_plugin_handle_method_call(
     FlValue* result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
 
-  } else if (g_strcmp0(method, "VideoOutputManager.ReadVideoFrame") == 0) {
-    FlValue* arguments = fl_method_call_get_args(method_call);
-    FlValue* handle = fl_value_lookup_string(arguments, "handle");
-    FlValue* scale = fl_value_lookup_string(arguments, "scale");
-    if (!handle || fl_value_get_type(handle) != FL_VALUE_TYPE_STRING ||
-        !scale || fl_value_get_type(scale) != FL_VALUE_TYPE_FLOAT) {
-      fl_method_call_respond_success(method_call, nullptr, nullptr);
-      return;
-    }
-    const gint64 handle_value = g_ascii_strtoll(fl_value_get_string(handle), nullptr, 10);
-    auto* reply = new FrameReply{FL_METHOD_CALL(g_object_ref(method_call)), {}};
-    video_output_manager_read_frame(
-        self->video_output_manager, handle_value, fl_value_get_float(scale),
-        [reply](VideoFrame frame) {
-          reply->frame = std::move(frame);
-          g_idle_add_full(
-              G_PRIORITY_DEFAULT,
-              [](gpointer data) -> gboolean {
-                auto* reply = static_cast<FrameReply*>(data);
-                g_autoptr(FlValue) result = nullptr;
-                const auto& frame = reply->frame;
-                if (!frame.pixels.empty()) {
-                  result = fl_value_new_map();
-                  fl_value_set_string_take(result, "width", fl_value_new_int(frame.width));
-                  fl_value_set_string_take(result, "height", fl_value_new_int(frame.height));
-                  fl_value_set_string_take(result, "pixels", fl_value_new_uint8_list(
-                      frame.pixels.data(), frame.pixels.size()));
-                }
-                fl_method_call_respond_success(reply->call, result, nullptr);
-                return G_SOURCE_REMOVE;
-              },
-              reply, [](gpointer data) {
-                auto* reply = static_cast<FrameReply*>(data);
-                g_object_unref(reply->call);
-                delete reply;
-              });
-        });
+  } else if (g_strcmp0(method, "VideoOutputManager.RequestVideoTexture") == 0) {
+    media_kit_video_plugin_request_video_texture(self, method_call);
     return;
   } else if (g_strcmp0(method, "Utils.EnterNativeFullscreen") == 0) {
     utils_enter_native_fullscreen(

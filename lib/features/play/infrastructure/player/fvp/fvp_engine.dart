@@ -20,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 /// This intentionally uses the backend API instead of fvp.registerWith(), so
 /// MediaKit and FVP can coexist as explicitly selected engines.
 class FvpEngine
-    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
+    implements PlayerEngine, PlayerSurfaceSource, PlaybackDiagnosticsReader {
   FvpEngine({this.hardwareDecoder = true});
 
   final bool hardwareDecoder;
@@ -183,7 +183,10 @@ class FvpEngine
   }
 
   @override
-  Widget buildVideoSurface({required BoxFit fit}) {
+  late final PlayerVideoSurface videoSurface =
+      PlayerVideoSurface(_buildVideoSurface);
+
+  Widget _buildVideoSurface({required BoxFit fit}) {
     _ensureReady();
     return ColoredBox(
       color: Colors.black,
@@ -395,9 +398,6 @@ class FvpEngine
       throw UnsupportedError('FVP does not support upscaling');
     }
   }
-
-  @override
-  Future<double?> readCacheSpeed() async => null;
 
   @override
   Future<PlaybackDiagnostics?> readDiagnostics() async {

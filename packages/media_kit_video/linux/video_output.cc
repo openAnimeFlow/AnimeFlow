@@ -16,6 +16,8 @@
 #include <gdk/gdkwayland.h>
 #include <gdk/gdkx.h>
 
+#include <new>
+
 struct _VideoOutput {
   GObject parent_instance;
   TextureGL* texture_gl;
@@ -471,7 +473,11 @@ void video_output_read_frame(VideoOutput* self, double scale,
   if (self->pixel_buffer && width > 0 && height > 0) {
     frame = video_frame_scaled(width, height, scale);
     if (video_frame_fits(frame.width, frame.height)) {
-      video_frame_copy_bgrx(self->pixel_buffer, width, height, frame);
+      try {
+        video_frame_copy_bgrx(self->pixel_buffer, width, height, frame);
+      } catch (const std::bad_alloc&) {
+        // Report an unavailable frame and release the software pixel buffer lock.
+      }
     }
   }
   g_mutex_unlock(&self->mutex);

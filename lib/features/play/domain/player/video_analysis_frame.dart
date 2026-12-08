@@ -1,21 +1,16 @@
 import 'dart:typed_data';
 
-enum VideoAnalysisPixelFormat { bgrx8888, png }
-
 /// An owned frame from the current playback source.
 final class VideoAnalysisFrame {
   const VideoAnalysisFrame({
     required this.bytes,
-    required this.format,
     required this.width,
     required this.height,
     required this.position,
   });
 
+  /// Packed BGRX8888 pixels in top-to-bottom row order.
   final Uint8List bytes;
-
-  /// Raw pixels use tightly packed rows in top-to-bottom order.
-  final VideoAnalysisPixelFormat format;
   final int width;
   final int height;
 

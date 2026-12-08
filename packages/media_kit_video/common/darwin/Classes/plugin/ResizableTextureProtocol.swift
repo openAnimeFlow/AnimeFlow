@@ -12,3 +12,7 @@ public protocol ResizableTextureProtocol: NSObject, FlutterTexture {
   func resize(_ size: CGSize)
   func render(_ size: CGSize)
 }
+
+protocol VideoFrameReader: ResizableTextureProtocol {
+  func readVideoFrame(scale: Double) -> VideoFrame?
+}

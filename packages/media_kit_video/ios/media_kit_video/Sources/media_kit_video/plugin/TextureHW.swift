@@ -5,7 +5,7 @@ import OpenGLES
   import Mpv
 #endif
 
-public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
+public class TextureHW: NSObject, FlutterTexture, VideoFrameReader {
   public typealias UpdateCallback = () -> Void
 
   private let handle: OpaquePointer
@@ -55,6 +55,18 @@ public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
 
   public func dispose() {
     disposeMPV()
+  }
+
+  func readVideoFrame(scale: Double) -> VideoFrame? {
+    guard let current = textureContexts.current, EAGLContext.setCurrent(context) else {
+      return nil
+    }
+    defer { EAGLContext.setCurrent(nil) }
+    return VideoFrame.read(
+      framebuffer: current.frameBuffer,
+      pixelBuffer: current.pixelBuffer,
+      scale: scale
+    )
   }
 
   private func initMPV() {

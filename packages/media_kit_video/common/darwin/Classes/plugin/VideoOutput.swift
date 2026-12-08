@@ -34,10 +34,12 @@ public class VideoOutput: NSObject {
   private let worker: Worker = .init()
   private var width: Int64?
   private var height: Int64?
-  private var texture: ResizableTextureProtocol!
+  private var texture: SafeResizableTexture!
   private var textureId: Int64 = -1
   private var currentSize: CGSize = CGSize.zero
   private var disposed: Bool = false
+  // Accessed only on the platform thread.
+  private var readingVideoFrame = false
 
   init(
     handle: Int64,
@@ -77,6 +79,27 @@ public class VideoOutput: NSObject {
     }
   }
 
+  func readVideoFrame(
+    scale: Double,
+    completion: @escaping (VideoFrame?) -> Void
+  ) {
+    guard !readingVideoFrame else {
+      completion(nil)
+      return
+    }
+
+    readingVideoFrame = true
+    worker.enqueue {
+      let frame = autoreleasepool {
+        self.disposed ? nil : self.texture?.readVideoFrame(scale: scale)
+      }
+      DispatchQueue.main.async {
+        self.readingVideoFrame = false
+        completion(frame)
+      }
+    }
+  }
+
   public func dispose(completion: @escaping () -> Void) {
     // Drain rendering on its worker without blocking the platform thread,
     // which pending render jobs may still need for texture notifications.
@@ -107,7 +130,7 @@ public class VideoOutput: NSObject {
     let update: () -> Void = { [weak self] in
       self?.updateCallback()
     }
-    var hardwareTexture: ResizableTextureProtocol?
+    var hardwareTexture: VideoFrameReader?
     if enableHardwareAcceleration {
       hardwareTexture = TextureHW(
         handle: handle,

@@ -12,7 +12,7 @@ import Foundation
   import FlutterMacOS
 #endif
 
-public class TextureSW: NSObject, FlutterTexture, ResizableTextureProtocol {
+public class TextureSW: NSObject, FlutterTexture, VideoFrameReader {
   public typealias UpdateCallback = () -> Void
 
   private let handle: OpaquePointer
@@ -53,6 +53,11 @@ public class TextureSW: NSObject, FlutterTexture, ResizableTextureProtocol {
     }
 
     return Unmanaged.passRetained(textureContext!.pixelBuffer)
+  }
+
+  func readVideoFrame(scale: Double) -> VideoFrame? {
+    guard let current = textureContexts.current else { return nil }
+    return VideoFrame.read(pixelBuffer: current.pixelBuffer, scale: scale)
   }
 
   private func initMPV() {

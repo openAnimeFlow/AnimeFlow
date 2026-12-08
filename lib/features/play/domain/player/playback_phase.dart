@@ -28,8 +28,6 @@ enum PlaybackNotice {
 }
 
 extension PlaybackPhaseX on PlaybackPhase {
-  bool get isResolving => this == PlaybackPhase.resolving;
-
   bool get keepsStartupIndicator => switch (this) {
         PlaybackPhase.resolving ||
         PlaybackPhase.resolved ||

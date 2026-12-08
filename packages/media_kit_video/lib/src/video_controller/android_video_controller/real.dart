@@ -223,18 +223,17 @@ class AndroidVideoController extends PlatformVideoController {
   }
 
   @override
-  Future<VideoTextureFrame?> requestVideoTexture({
+  Future<VideoTextureFrame?> readVideoFrame({
     required double scale,
     required Duration timeout,
-    bool readPixels = false,
-  }) {
-    if (!readPixels) return Future.value();
-    return player.handle.then<VideoTextureFrame?>((handle) async {
-      if (!identical(_controllers[handle], this)) return null;
-      final frame = await readVideoTexturePixels(_channel, handle, scale);
-      return identical(_controllers[handle], this) ? frame : null;
-    }).timeout(timeout, onTimeout: () => null);
-  }
+  }) =>
+      requestPlatformVideoFrame(
+        channel: _channel,
+        isActive: (handle) => identical(_controllers[handle], this),
+        scale: scale,
+        timeout: timeout,
+        readPixels: true,
+      );
 
   /// Disposes the instance. Releases allocated resources back to the system.
   Future<void> _dispose() async {

@@ -250,11 +250,6 @@ class DanmakuSession {
   bool isPlatformHidden(String platform) =>
       _store.value.hiddenPlatforms.contains(platform);
 
-  void syncPlatformVisibility(Set<String> hiddenPlatforms) {
-    _store.setHiddenPlatforms(hiddenPlatforms);
-    clearCanvas();
-  }
-
   void dispose() {
     _disposed = true;
     _requestId++;

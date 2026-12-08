@@ -19,7 +19,7 @@ import 'package:video_player/video_player.dart';
 import 'video_player_upscale_shaders.dart';
 
 class VideoPlayerEngine
-    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
+    implements PlayerEngine, PlayerSurfaceSource, PlaybackDiagnosticsReader {
   /// Android/iOS 默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
   VideoPlayerEngine()
       : _videoEffects =
@@ -65,57 +65,59 @@ class VideoPlayerEngine
   }
 
   @override
-  Widget buildVideoSurface({required BoxFit fit}) => ColoredBox(
-        color: Colors.black,
-        child: ValueListenableBuilder<VideoPlayerController?>(
-          valueListenable: _controller,
-          builder: (context, controller, _) {
-            if (controller == null) return const SizedBox.expand();
-            return ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: controller,
-              builder: (context, value, _) {
-                if (!value.isInitialized || value.size.isEmpty) {
-                  return const SizedBox.expand();
+  late final PlayerVideoSurface videoSurface = PlayerVideoSurface(
+    ({required BoxFit fit}) => ColoredBox(
+      color: Colors.black,
+      child: ValueListenableBuilder<VideoPlayerController?>(
+        valueListenable: _controller,
+        builder: (context, controller, _) {
+          if (controller == null) return const SizedBox.expand();
+          return ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              if (!value.isInitialized || value.size.isEmpty) {
+                return const SizedBox.expand();
+              }
+              return LayoutBuilder(builder: (context, constraints) {
+                if (_videoEffects != null &&
+                    constraints.hasBoundedWidth &&
+                    constraints.hasBoundedHeight &&
+                    !constraints.biggest.isEmpty) {
+                  final fitted =
+                      applyBoxFit(fit, value.size, constraints.biggest);
+                  final ratio = MediaQuery.devicePixelRatioOf(context);
+                  // Include the full scaled image for cover/fitWidth; clipping happens in Flutter.
+                  final size = Size(
+                    (value.size.width *
+                            fitted.destination.width /
+                            fitted.source.width *
+                            ratio)
+                        .roundToDouble(),
+                    (value.size.height *
+                            fitted.destination.height /
+                            fitted.source.height *
+                            ratio)
+                        .roundToDouble(),
+                  );
+                  _scheduleOutputSize(controller, size);
                 }
-                return LayoutBuilder(builder: (context, constraints) {
-                  if (_videoEffects != null &&
-                      constraints.hasBoundedWidth &&
-                      constraints.hasBoundedHeight &&
-                      !constraints.biggest.isEmpty) {
-                    final fitted =
-                        applyBoxFit(fit, value.size, constraints.biggest);
-                    final ratio = MediaQuery.devicePixelRatioOf(context);
-                    // Include the full scaled image for cover/fitWidth; clipping happens in Flutter.
-                    final size = Size(
-                      (value.size.width *
-                              fitted.destination.width /
-                              fitted.source.width *
-                              ratio)
-                          .roundToDouble(),
-                      (value.size.height *
-                              fitted.destination.height /
-                              fitted.source.height *
-                              ratio)
-                          .roundToDouble(),
-                    );
-                    _scheduleOutputSize(controller, size);
-                  }
-                  return SizedBox.expand(
-                      child: FittedBox(
-                    fit: fit,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: value.size.width,
-                      height: value.size.height,
-                      child: VideoPlayer(controller),
-                    ),
-                  ));
-                });
-              },
-            );
-          },
-        ),
-      );
+                return SizedBox.expand(
+                    child: FittedBox(
+                  fit: fit,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(
+                    width: value.size.width,
+                    height: value.size.height,
+                    child: VideoPlayer(controller),
+                  ),
+                ));
+              });
+            },
+          );
+        },
+      ),
+    ),
+  );
 
   void _scheduleOutputSize(VideoPlayerController controller, Size size) {
     if (size.isEmpty || !size.width.isFinite || !size.height.isFinite) return;
@@ -275,9 +277,6 @@ class VideoPlayerEngine
     _ensureReady();
     _videoEffects = configuration;
   }
-
-  @override
-  Future<double?> readCacheSpeed() async => null;
 
   @override
   Future<PlaybackDiagnostics?> readDiagnostics() async {

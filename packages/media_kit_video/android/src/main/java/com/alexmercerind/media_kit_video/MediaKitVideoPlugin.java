@@ -10,6 +10,7 @@ package com.alexmercerind.media_kit_video;
 import androidx.annotation.NonNull;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.MethodCall;
@@ -71,10 +72,8 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 result.success(null);
                 break;
             }
-            case "VideoOutputManager.ReadVideoFrame": {
-                final long handle = Long.parseLong(call.argument("handle"));
-                final double scale = call.argument("scale");
-                videoOutputManager.readVideoFrame(handle, scale, result);
+            case "VideoOutputManager.RequestVideoTexture": {
+                requestVideoTexture(call, result);
                 break;
             }
             case "Utils.IsEmulator": {
@@ -86,6 +85,37 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 break;
             }
         }
+    }
+
+    private void requestVideoTexture(MethodCall call, Result result) {
+        if (!(call.arguments instanceof Map) || !Boolean.TRUE.equals(call.argument("readPixels"))) {
+            result.success(null);
+            return;
+        }
+        final Object handleArgument = call.argument("handle");
+        final Object scaleArgument = call.argument("scale");
+        if (!(handleArgument instanceof String) || !(scaleArgument instanceof Double)) {
+            result.success(null);
+            return;
+        }
+        final long handle;
+        try {
+            handle = Long.parseLong((String) handleArgument);
+        } catch (NumberFormatException error) {
+            result.success(null);
+            return;
+        }
+        videoOutputManager.readVideoFrame(handle, (Double) scaleArgument, frame -> {
+            if (frame == null) {
+                result.success(null);
+                return;
+            }
+            final Map<String, Object> reply = new HashMap<>();
+            reply.put("width", frame.width);
+            reply.put("height", frame.height);
+            reply.put("pixels", frame.pixels);
+            result.success(reply);
+        });
     }
 
     @Override

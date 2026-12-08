@@ -157,23 +157,38 @@ class VideoController {
     );
   }
 
-  /// Requests a scaled frame from the video render output.
+  /// Requests a scaled native texture from a supported video backend.
   ///
   /// [scale] must be in (0, 1]. Both rendered dimensions use this factor.
   /// For example, 0.5 produces a 960×540 texture from a 1920×1080 render.
   /// Returns null while the output is unavailable or busy, when a backend
   /// does not support this operation, or when no frame arrives by [timeout].
-  /// When [readPixels] is false, the backend must provide a native texture.
-  /// When true, the frame includes packed BGRX pixels and may include a texture.
-  /// Android API 24+ supports pixel readback from the video surface.
-  /// Linux supports pixel readback from OpenGL and software video outputs.
-  /// On Android, Linux and Windows, packed readbacks larger than 32 MiB return null.
   /// Call [VideoTextureFrame.release] when done with the frame.
   Future<VideoTextureFrame?> requestVideoTexture({
     required double scale,
     Duration timeout = const Duration(milliseconds: 500),
-    bool readPixels = false,
   }) {
+    _validateFrameRequest(scale, timeout);
+    return notifier.value?.requestVideoTexture(scale: scale, timeout: timeout) ??
+        Future.value();
+  }
+
+  /// Reads a scaled frame as packed BGRX pixels.
+  ///
+  /// [scale] is in (0, 1]. Returns null for unsupported or busy backends,
+  /// when no frame arrives by [timeout], or for readbacks larger than 32 MiB.
+  /// The returned pixels are Dart-owned and require no release.
+  /// Android surface readback requires API 24 or later.
+  Future<VideoTextureFrame?> readVideoFrame({
+    required double scale,
+    Duration timeout = const Duration(milliseconds: 500),
+  }) {
+    _validateFrameRequest(scale, timeout);
+    return notifier.value?.readVideoFrame(scale: scale, timeout: timeout) ??
+        Future.value();
+  }
+
+  void _validateFrameRequest(double scale, Duration timeout) {
     if (!scale.isFinite || scale <= 0 || scale > 1) {
       throw ArgumentError.value(
         scale,
@@ -184,13 +199,6 @@ class VideoController {
     if (timeout <= Duration.zero) {
       throw ArgumentError.value(timeout, 'timeout', 'must be positive');
     }
-    final controller = notifier.value;
-    return controller?.requestVideoTexture(
-          scale: scale,
-          timeout: timeout,
-          readPixels: readPixels,
-        ) ??
-        Future.value();
   }
 
   /// A [Future] that completes when the first video frame has been rendered.

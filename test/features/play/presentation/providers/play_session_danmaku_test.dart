@@ -329,10 +329,6 @@ class _Store implements DanmakuStore {
   void incrementEpoch() => _state = _state.copyWith(epoch: _state.epoch + 1);
 
   @override
-  void setHiddenPlatforms(Set<String> value) =>
-      _state = _state.copyWith(hiddenPlatforms: value);
-
-  @override
   void toggleEnabled() => _state = _state.copyWith(enabled: !_state.enabled);
 
   @override

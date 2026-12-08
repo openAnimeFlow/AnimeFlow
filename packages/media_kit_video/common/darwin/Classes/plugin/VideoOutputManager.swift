@@ -53,4 +53,16 @@ public class VideoOutputManager: NSObject {
     }
     videoOutput.dispose(completion: completion)
   }
+
+  func readVideoFrame(
+    handle: Int64,
+    scale: Double,
+    completion: @escaping (VideoFrame?) -> Void
+  ) {
+    guard let videoOutput = videoOutputs[handle] else {
+      completion(nil)
+      return
+    }
+    videoOutput.readVideoFrame(scale: scale, completion: completion)
+  }
 }

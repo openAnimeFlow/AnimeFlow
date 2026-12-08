@@ -11,11 +11,6 @@ import android.view.Surface;
 
 import androidx.annotation.RequiresApi;
 
-import java.util.HashMap;
-import java.util.Map;
-
-import io.flutter.plugin.common.MethodChannel.Result;
-
 final class VideoFrameReader {
     private static final String TAG = "VideoFrameReader";
     private static final int MAX_PIXEL_BYTES = 32 * 1024 * 1024;
@@ -31,18 +26,18 @@ final class VideoFrameReader {
         }
     }
 
-    synchronized void read(double scale, Result result) {
+    synchronized void read(double scale, Completion completion) {
         final Source current = source;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || busy || current == null ||
                 current.width <= 1 || current.height <= 1 || !current.surface.isValid() ||
                 !Double.isFinite(scale) || scale <= 0 || scale > 1) {
-            result.success(null);
+            completion.complete(null);
             return;
         }
         final int width = Math.max(1, (int) Math.round(current.width * scale));
         final int height = Math.max(1, (int) Math.round(current.height * scale));
         if ((long) width * height > MAX_PIXEL_BYTES / 4) {
-            result.success(null);
+            completion.complete(null);
             return;
         }
         if (thread == null) {
@@ -51,7 +46,11 @@ final class VideoFrameReader {
         }
         busy = true;
         final Handler worker = new Handler(thread.getLooper());
-        worker.post(() -> copy(current, width, height, worker, result));
+        if (!worker.post(() -> copy(current, width, height, worker, completion))) {
+            busy = false;
+            thread = null;
+            completion.complete(null);
+        }
     }
 
     synchronized void close() {
@@ -61,40 +60,37 @@ final class VideoFrameReader {
     }
 
     @RequiresApi(Build.VERSION_CODES.N)
-    private void copy(Source current, int width, int height, Handler worker, Result result) {
+    private void copy(Source current, int width, int height, Handler worker, Completion completion) {
         Bitmap target = null;
         try {
             target = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             final Bitmap bitmap = target;
             PixelCopy.request(current.surface, bitmap,
-                    status -> onCopyFinished(current, result, bitmap, status), worker);
-        } catch (RuntimeException error) {
+                    status -> onCopyFinished(current, completion, bitmap, status), worker);
+        } catch (RuntimeException | OutOfMemoryError error) {
             // The video surface may disappear between submission and readback.
             if (target != null) target.recycle();
             Log.d(TAG, "Video frame copy unavailable", error);
-            complete(current, result, null);
+            complete(current, completion, null);
         }
     }
 
-    private void onCopyFinished(Source current, Result result, Bitmap bitmap, int status) {
-        Map<String, Object> frame = null;
+    private void onCopyFinished(Source current, Completion completion, Bitmap bitmap, int status) {
+        Frame frame = null;
         try {
             if (status == PixelCopy.SUCCESS) {
-                frame = new HashMap<>();
-                frame.put("width", bitmap.getWidth());
-                frame.put("height", bitmap.getHeight());
-                frame.put("pixels", toBgrx(bitmap));
+                frame = new Frame(bitmap.getWidth(), bitmap.getHeight(), toBgrx(bitmap));
             }
-        } catch (RuntimeException error) {
+        } catch (RuntimeException | OutOfMemoryError error) {
             Log.d(TAG, "Unable to read video frame pixels", error);
             frame = null;
         } finally {
             bitmap.recycle();
-            complete(current, result, frame);
+            complete(current, completion, frame);
         }
     }
 
-    private void complete(Source current, Result result, Map<String, Object> frame) {
+    private void complete(Source current, Completion completion, Frame frame) {
         main.post(() -> {
             final boolean valid;
             synchronized (this) {
@@ -102,7 +98,7 @@ final class VideoFrameReader {
                 valid = source == current;
                 stopIfIdle();
             }
-            result.success(valid ? frame : null);
+            completion.complete(valid ? frame : null);
         });
     }
 
@@ -129,6 +125,22 @@ final class VideoFrameReader {
             }
         }
         return pixels;
+    }
+
+    interface Completion {
+        void complete(Frame frame);
+    }
+
+    static final class Frame {
+        final int width;
+        final int height;
+        final byte[] pixels;
+
+        Frame(int width, int height, byte[] pixels) {
+            this.width = width;
+            this.height = height;
+            this.pixels = pixels;
+        }
     }
 
     private static final class Source {

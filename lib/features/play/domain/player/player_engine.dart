@@ -34,10 +34,19 @@ abstract interface class PlayerEngine {
   /// 所有内核均须接受 off；不支持的启用档位应抛出 UnsupportedError。
   Future<void> setUpscalePreset(UpscalePreset preset);
 
-  /// 当前媒体输入速度（B/s）；内核不支持或数据不可用时返回 null。
-  Future<double?> readCacheSpeed();
-
   Future<void> dispose();
+}
+
+/// Optional capability for reading the current media input speed in bytes/s.
+abstract interface class PlaybackCacheSpeedReader {
+  Future<double?> readCacheSpeed();
+}
+
+/// Opaque rendering capability. The presentation adapter owns its concrete type.
+abstract interface class PlayerSurface {}
+
+abstract interface class PlayerSurfaceSource {
+  PlayerSurface get videoSurface;
 }
 
 /// Injects engine creation without requiring a separate factory class.

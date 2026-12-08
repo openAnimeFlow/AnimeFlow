@@ -17,7 +17,6 @@ import java.util.HashSet;
 import java.util.Locale;
 
 import io.flutter.view.TextureRegistry;
-import io.flutter.plugin.common.MethodChannel.Result;
 
 public class VideoOutput implements TextureRegistry.SurfaceProducer.Callback {
     private static final String TAG = "VideoOutput";
@@ -85,8 +84,8 @@ public class VideoOutput implements TextureRegistry.SurfaceProducer.Callback {
         }
     }
 
-    public void readVideoFrame(double scale, Result result) {
-        frameReader.read(scale, result);
+    void readVideoFrame(double scale, VideoFrameReader.Completion completion) {
+        frameReader.read(scale, completion);
     }
 
     public void setSurfaceSize(int width, int height) {

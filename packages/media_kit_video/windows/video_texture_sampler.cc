@@ -229,7 +229,7 @@ std::optional<std::vector<uint8_t>> VideoTextureSampler::PollPixels(
   if (!sample.staging) return std::nullopt;
   try {
     if (!sample.pixels.valid()) {
-      // Keep the resource alive even if Dart releases the lease while queued.
+      // Keep the staging texture alive if the request ends while queued.
       sample.pixels = worker.Post([staging = sample.staging, size = *size] {
         return ReadBgrx(staging.Get(), size.width, size.height);
       });

@@ -8,7 +8,6 @@ import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_litert/flutter_litert.dart';
-import 'package:image/image.dart' as image;
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
 final class LiteRtDanmakuFaceDetector implements DanmakuFaceDetector {
@@ -64,7 +63,6 @@ final class LiteRtDanmakuFaceDetector implements DanmakuFaceDetector {
     if (_pending != null) throw StateError('Face detector is busy');
     _requests.send((
       TransferableTypedData.fromList([frame.bytes]),
-      frame.format,
       frame.width,
       frame.height
     ));
@@ -124,14 +122,13 @@ Future<void> _worker((SendPort, TransferableTypedData, String) startup) async {
     await for (final message in mailbox) {
       if (message == null) break;
       try {
-        final (data, format, width, height) = message as (
+        final (data, width, height) = message as (
           TransferableTypedData,
-          VideoAnalysisPixelFormat,
           int,
           int
         );
         final bytes = data.materialize().asUint8List();
-        _writeRgbInput(input, bytes, format, width, height);
+        _writeRgbInput(input, bytes, width, height);
 
         Float32List output;
         try {
@@ -164,15 +161,7 @@ Float32List _runModel(CompiledModel model, Float32List input) {
   return outputs.single;
 }
 
-void _writeRgbInput(Float32List input, Uint8List bytes,
-    VideoAnalysisPixelFormat format, int width, int height) {
-  if (format == VideoAnalysisPixelFormat.png) {
-    final decoded = image.decodePng(bytes);
-    if (decoded == null || decoded.width != width || decoded.height != height) {
-      throw const FormatException('Invalid analysis PNG');
-    }
-    bytes = decoded.getBytes(order: image.ChannelOrder.bgra);
-  }
+void _writeRgbInput(Float32List input, Uint8List bytes, int width, int height) {
   if (width <= 0 || height <= 0 || bytes.length != width * height * 4) {
     throw const FormatException('Invalid analysis pixel layout');
   }

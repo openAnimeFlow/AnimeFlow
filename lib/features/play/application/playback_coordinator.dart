@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
@@ -43,14 +42,16 @@ class PlaybackCoordinator {
   Future<void>? _disposal;
   Future<void>? _initialization;
 
-  PlayerEngine get engine =>
+  PlayerEngine get _activeEngine =>
       _engine ?? (throw StateError('PlaybackCoordinator has no active engine'));
 
-  PlayerKernel get kernel => engine.kernel;
+  PlayerKernel get kernel => _activeEngine.kernel;
+  PlayerSurface get videoSurface =>
+      (_activeEngine as PlayerSurfaceSource).videoSurface;
   Stream<PlayerEvent> get events => _events.stream;
   PlaybackDiagnosticsMedia get diagnosticsMedia => _diagnosticsMedia;
   Stream<PlaybackDiagnosticsMedia> get diagnosticsChanges => _diagnosticsChanges.stream;
-  PlayerCapabilities get capabilities => engine.capabilities;
+  PlayerCapabilities get capabilities => _activeEngine.capabilities;
 
   Future<void> initialize({PlayerKernel kernel = PlayerKernel.mediaKit}) {
     if (_disposal != null) {
@@ -68,21 +69,21 @@ class PlaybackCoordinator {
 
   Future<void> createPlayer(PlaybackSource source) => _run(() {
         _setDiagnosticsMediaOpen(false);
-        return engine.createPlayer(source);
+        return _activeEngine.createPlayer(source);
       });
 
   Future<void> open({Duration? startPosition, bool autoPlay = false}) =>
       _run(() async {
         _setDiagnosticsMediaOpen(false);
-        await engine.open(startPosition: startPosition, autoPlay: autoPlay);
+        await _activeEngine.open(startPosition: startPosition, autoPlay: autoPlay);
         if (_disposal == null) _setDiagnosticsMediaOpen(true);
       });
 
-  Future<void> play() => _run(() => engine.play());
-  Future<void> pause() => _run(() => engine.pause());
+  Future<void> play() => _run(() => _activeEngine.play());
+  Future<void> pause() => _run(() => _activeEngine.pause());
   Future<void> stop() => _run(() {
         _setDiagnosticsMediaOpen(false);
-        return engine.stop();
+        return _activeEngine.stop();
       });
   Future<void> seek(Duration position) async {
     if (_disposal != null) return;
@@ -92,7 +93,7 @@ class PlaybackCoordinator {
     );
     _analysisSampling = seeking;
     try {
-      await _run(() => engine.seek(position));
+      await _run(() => _activeEngine.seek(position));
     } finally {
       // The queue is FIFO. Only the newest seek can reopen sampling.
       if (_analysisSampling == seeking) {
@@ -102,10 +103,10 @@ class PlaybackCoordinator {
     }
   }
 
-  Future<void> setVolume(double volume) => _run(() => engine.setVolume(volume));
-  Future<void> setRate(double rate) => _run(() => engine.setRate(rate));
+  Future<void> setVolume(double volume) => _run(() => _activeEngine.setVolume(volume));
+  Future<void> setRate(double rate) => _run(() => _activeEngine.setRate(rate));
   Future<Uint8List?> screenshot() =>
-      _run<Uint8List?>(() => engine.screenshot());
+      _run<Uint8List?>(() => _activeEngine.screenshot());
 
   /// Samples independently of playback commands and discards stale snapshots.
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
@@ -134,35 +135,6 @@ class PlaybackCoordinator {
     }
   }
 
-  /// Requests a texture from the active engine and releases stale results.
-  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
-    required double scale,
-    bool readPixels = false,
-  }) async {
-    final current = _engine;
-    final media = _diagnosticsMedia;
-    final sampling = _analysisSampling;
-    if (_disposal != null ||
-        !media.isReady ||
-        sampling.isSeeking ||
-        current == null ||
-        current is! VideoAnalysisTextureReader) {
-      return null;
-    }
-
-    try {
-      final texture = await (current as VideoAnalysisTextureReader)
-          .requestGpuAnalysisTexture(scale: scale, readPixels: readPixels);
-      if (_isCurrentAnalysisSource(current, media, sampling)) return texture;
-      await texture?.release();
-    } catch (error, stackTrace) {
-      if (_isCurrentAnalysisSource(current, media, sampling)) {
-        reportError?.call('读取 GPU 视频分析纹理失败', error, stackTrace);
-      }
-    }
-    return null;
-  }
-
   bool _isCurrentAnalysisSource(
     PlayerEngine engine,
     PlaybackDiagnosticsMedia media,
@@ -177,14 +149,16 @@ class PlaybackCoordinator {
         if (!capabilities.supportsUpscalePreset(preset)) {
           throw UnsupportedError('当前播放器内核不支持此超分档位');
         }
-        return engine.setUpscalePreset(preset);
+        return _activeEngine.setUpscalePreset(preset);
       });
 
   /// 只在 UI 需要时读取，不向播放操作队列添加周期性任务。
   Future<double?> readCacheSpeed() async {
     final engine = _engine;
-    if (_disposal != null || engine == null) return null;
-    final speed = await engine.readCacheSpeed();
+    if (_disposal != null || engine == null || engine is! PlaybackCacheSpeedReader) {
+      return null;
+    }
+    final speed = await (engine as PlaybackCacheSpeedReader).readCacheSpeed();
     return _disposal == null && identical(engine, _engine) ? speed : null;
   }
 
@@ -232,7 +206,7 @@ class PlaybackCoordinator {
           UpscalePreset upscalePreset = UpscalePreset.off,
           bool? hardwareDecoder}) async =>
       await _run(() async {
-        final current = engine;
+        final current = _activeEngine;
         if (!force && target == current.kernel) return true;
 
         final source = snapshot.source;
@@ -281,7 +255,7 @@ class PlaybackCoordinator {
         }
         if (_disposal == null && source != null && snapshot.wasPlaying) {
           try {
-            await engine.play();
+            await _activeEngine.play();
           } catch (error, stackTrace) {
             if (_disposal == null) _events.add(PlayerError(error, stackTrace));
           }

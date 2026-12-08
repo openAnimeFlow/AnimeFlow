@@ -10,10 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 const _face = DanmakuFaceBox(0.2, 0.2, 0.4, 0.4, 0.8);
 
 VideoAnalysisFrame _frame(Duration position) => VideoAnalysisFrame(
-      bytes: Uint8List(0),
-      format: VideoAnalysisPixelFormat.png,
-      width: 1920,
-      height: 1080,
+      bytes: Uint8List(4),
+      width: 1,
+      height: 1,
       position: position,
     );
 
@@ -105,7 +104,6 @@ void main() {
         createDetector: () async => detector,
         readFrame: () async => VideoAnalysisFrame(
           bytes: Uint8List.fromList([pixel, pixel, pixel, 0]),
-          format: VideoAnalysisPixelFormat.bgrx8888,
           width: 1,
           height: 1,
           position: position,

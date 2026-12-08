@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
@@ -23,10 +22,10 @@ import 'media_kit_video_validation.dart';
 class MediaKitEngine
     implements
         PlayerEngine,
-        PlayerVideoSurface,
+        PlayerSurfaceSource,
+        PlaybackCacheSpeedReader,
         PlaybackDiagnosticsReader,
-        VideoAnalysisFrameReader,
-        VideoAnalysisTextureReader {
+        VideoAnalysisFrameReader {
   static const _analysisTextureMaxDimension = 640;
 
   final bool adBlocker;
@@ -115,7 +114,10 @@ class MediaKitEngine
   }
 
   @override
-  Widget buildVideoSurface({required BoxFit fit}) {
+  late final PlayerVideoSurface videoSurface =
+      PlayerVideoSurface(_buildVideoSurface);
+
+  Widget _buildVideoSurface({required BoxFit fit}) {
     return ValueListenableBuilder<VideoController?>(
       valueListenable: _videoController,
       builder: (context, controller, child) => controller == null
@@ -226,35 +228,6 @@ class MediaKitEngine
       _operations.run(() async => _player?.screenshot());
 
   @override
-  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
-    required double scale,
-    bool readPixels = false,
-  }) async {
-    final controller = _videoController.value;
-    if (_disposed || controller == null) return null;
-    final texture = await controller.requestVideoTexture(
-      scale: scale,
-      readPixels: readPixels,
-    );
-    if (texture == null) return null;
-    final id = texture.id;
-    if (id == null ||
-        _disposed ||
-        !identical(controller, _videoController.value)) {
-      await texture.release();
-      return null;
-    }
-    return VideoAnalysisTexture(
-      kernel: kernel,
-      id: id,
-      width: texture.width,
-      height: texture.height,
-      release: texture.release,
-      bgrxBytes: texture.bgrxBytes,
-    );
-  }
-
-  @override
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final player = _player;
     final controller = _videoController.value;
@@ -273,34 +246,28 @@ class MediaKitEngine
     _readingAnalysisFrame = true;
     final before = player.state.position;
     try {
-      final frame = await controller.requestVideoTexture(
+      final frame = await controller.readVideoFrame(
         scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
-        readPixels: true,
       );
-      if (frame == null) return null;
-      try {
-        final pixels = frame.bgrxBytes;
-        final after = player.state.position;
-        if (pixels == null ||
-            _disposed ||
-            !identical(player, _player) ||
-            !identical(controller, _videoController.value) ||
-            after < before ||
-            player.state.buffering ||
-            after - before > const Duration(milliseconds: 300)) {
-          return null;
-        }
-
-        return VideoAnalysisFrame(
-          bytes: pixels,
-          format: VideoAnalysisPixelFormat.bgrx8888,
-          width: frame.width,
-          height: frame.height,
-          position: before + (after - before) ~/ 2,
-        );
-      } finally {
-        await frame.release();
+      final pixels = frame?.bgrxBytes;
+      final after = player.state.position;
+      if (frame == null ||
+          pixels == null ||
+          _disposed ||
+          !identical(player, _player) ||
+          !identical(controller, _videoController.value) ||
+          after < before ||
+          player.state.buffering ||
+          after - before > const Duration(milliseconds: 300)) {
+        return null;
       }
+
+      return VideoAnalysisFrame(
+        bytes: pixels,
+        width: frame.width,
+        height: frame.height,
+        position: before + (after - before) ~/ 2,
+      );
     } finally {
       _readingAnalysisFrame = false;
     }

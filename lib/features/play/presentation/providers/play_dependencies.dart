@@ -14,7 +14,7 @@ import 'package:anime_flow/features/play/application/play_history_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 
-typedef PlayerSurfaceBuilder = Widget Function(PlayerEngine engine, BoxFit fit);
+typedef PlayerSurfaceBuilder = Widget Function(PlayerSurface surface, BoxFit fit);
 
 Provider<T> _dependency<T>(String name) =>
     Provider<T>((ref) => throw StateError(

@@ -116,7 +116,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               child: KeyedSubtree(
                 key: ValueKey((kernel, switching)),
                 child: ref.watch(playerSurfaceProvider)(
-                    playController.playbackCoordinator.engine, videoFit.boxFit),
+                  playController.playbackCoordinator.videoSurface,
+                  videoFit.boxFit,
+                ),
               ),
             );
           },

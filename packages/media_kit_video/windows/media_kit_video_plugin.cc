@@ -10,6 +10,7 @@
 
 #include <Windows.h>
 
+#include <charconv>
 #include <cmath>
 #include <new>
 
@@ -66,6 +67,9 @@ MediaKitVideoPlugin::MediaKitVideoPlugin(
 }
 
 MediaKitVideoPlugin::~MediaKitVideoPlugin() {
+  if (!pending_video_frames_.empty()) {
+    ::KillTimer(flutter_window_, reinterpret_cast<UINT_PTR>(this));
+  }
   if (flutter_window_ && original_window_proc_) {
     ::SetWindowLongPtr(flutter_window_, GWLP_WNDPROC,
                        reinterpret_cast<LONG_PTR>(original_window_proc_));
@@ -97,6 +101,12 @@ LRESULT CALLBACK MediaKitVideoPlugin::WindowProcDelegate(HWND hwnd,
     return 0;
   }
 
+  if (message == WM_TIMER && instance_ && hwnd == instance_->flutter_window_ &&
+      wParam == reinterpret_cast<UINT_PTR>(instance_)) {
+    instance_->ProcessVideoFrameRequests();
+    return 0;
+  }
+
   if (instance_ && instance_->original_window_proc_) {
     return ::CallWindowProc(instance_->original_window_proc_, hwnd, message,
                             wParam, lParam);
@@ -122,6 +132,115 @@ void MediaKitVideoPlugin::ProcessMainThreadTasks() {
     } catch (...) {
     }
   }
+}
+
+void MediaKitVideoPlugin::ProcessVideoFrameRequests() {
+  for (auto it = pending_video_frames_.begin();
+       it != pending_video_frames_.end();) {
+    const auto id = it->first;
+    auto& request = it->second;
+    const auto size = std::chrono::steady_clock::now() < request.deadline
+                          ? video_texture_sampler_.Poll(id)
+                          : std::nullopt;
+    if (size && size->width == 0) {
+      ++it;
+      continue;
+    }
+    std::optional<std::vector<uint8_t>> pixels;
+    if (size && request.read_pixels) {
+      pixels = video_texture_sampler_.PollPixels(
+          id, video_output_manager_->render_worker());
+      if (pixels && pixels->empty()) {
+        ++it;
+        continue;
+      }
+    }
+    const bool read_pixels = request.read_pixels;
+    auto result = std::move(request.result);
+    it = pending_video_frames_.erase(it);
+
+    if (read_pixels || !size) {
+      video_texture_sampler_.Release(id);
+    }
+    if (size && (!read_pixels || pixels)) {
+      try {
+        flutter::EncodableMap frame{
+            {flutter::EncodableValue("width"),
+             flutter::EncodableValue(size->width)},
+            {flutter::EncodableValue("height"),
+             flutter::EncodableValue(size->height)},
+        };
+        if (read_pixels) {
+          frame.emplace(flutter::EncodableValue("pixels"),
+                        flutter::EncodableValue(std::move(*pixels)));
+        } else {
+          frame.emplace(flutter::EncodableValue("id"),
+                        flutter::EncodableValue(id));
+        }
+        result->Success(flutter::EncodableValue(std::move(frame)));
+        continue;
+      } catch (const std::bad_alloc&) {
+        // Encoding the pixel reply can require an additional buffer.
+        video_texture_sampler_.Release(id);
+      }
+    }
+    result->Success();
+  }
+  if (pending_video_frames_.empty()) {
+    ::KillTimer(flutter_window_, reinterpret_cast<UINT_PTR>(this));
+  }
+}
+
+void MediaKitVideoPlugin::HandleRequestVideoTexture(
+    const flutter::EncodableValue* arguments,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  const auto* request = std::get_if<flutter::EncodableMap>(arguments);
+  if (!request || !flutter_window_) {
+    result->Success();
+    return;
+  }
+  const auto lookup = [&](const char* key) -> const flutter::EncodableValue* {
+    const auto it = request->find(flutter::EncodableValue(key));
+    return it != request->end() ? &it->second : nullptr;
+  };
+  const auto* handle = std::get_if<std::string>(lookup("handle"));
+  const auto* scale = std::get_if<double>(lookup("scale"));
+  const auto* read_pixels = std::get_if<bool>(lookup("readPixels"));
+  const auto* timeout_ms = std::get_if<int32_t>(lookup("timeoutMs"));
+  if (!handle || !scale || !std::isfinite(*scale) || *scale <= 0 || *scale > 1 ||
+      !read_pixels || !timeout_ms || *timeout_ms <= 0) {
+    result->Success();
+    return;
+  }
+  int64_t player = 0;
+  const auto end = handle->data() + handle->size();
+  const auto parsed = std::from_chars(handle->data(), end, player);
+  if (parsed.ec != std::errc{} || parsed.ptr != end) {
+    result->Success();
+    return;
+  }
+
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(*timeout_ms);
+  std::optional<int64_t> id;
+  try {
+    id = video_texture_sampler_.Request(player, *scale, *read_pixels,
+                                        *video_output_manager_);
+    if (id) {
+      auto& pending = pending_video_frames_.try_emplace(*id).first->second;
+      if (pending_video_frames_.size() > 1 ||
+          ::SetTimer(flutter_window_, reinterpret_cast<UINT_PTR>(this),
+                     USER_TIMER_MINIMUM, nullptr)) {
+        pending = {std::move(result), deadline, *read_pixels};
+        return;
+      }
+      pending_video_frames_.erase(*id);
+    }
+  } catch (const std::bad_alloc&) {
+    // The sample may already be queued when allocating its reply fails.
+  }
+  if (id) video_texture_sampler_.Release(*id);
+  result->Success();
 }
 
 void MediaKitVideoPlugin::HandleMethodCall(
@@ -236,64 +355,16 @@ void MediaKitVideoPlugin::HandleMethodCall(
     }
     video_output_manager_->SetSize(handle_value, width_value, height_value);
     result->Success(flutter::EncodableValue(std::monostate{}));
-  } else if (method_call.method_name() == "VideoOutputManager.RequestVideoTexture") {
-    const auto& arguments =
-        std::get<flutter::EncodableMap>(*method_call.arguments());
-    const auto player = std::stoll(
-        std::get<std::string>(arguments.at(flutter::EncodableValue("handle"))));
-    const auto scale =
-        std::get<double>(arguments.at(flutter::EncodableValue("scale")));
-    const auto read = arguments.find(flutter::EncodableValue("readPixels"));
-    const bool read_pixels =
-        read != arguments.end() && std::get<bool>(read->second);
-    if (!std::isfinite(scale) || scale <= 0 || scale > 1) {
-      result->Error("invalid_scale", "Scale must be in (0, 1].");
-      return;
+  } else if (method_call.method_name().compare(
+                 "VideoOutputManager.RequestVideoTexture") == 0) {
+    HandleRequestVideoTexture(method_call.arguments(), std::move(result));
+  } else if (method_call.method_name().compare(
+                 "VideoOutputManager.ReleaseVideoTexture") == 0) {
+    const auto* id = method_call.arguments();
+    if (id && (std::holds_alternative<int32_t>(*id) ||
+               std::holds_alternative<int64_t>(*id))) {
+      video_texture_sampler_.Release(id->LongValue());
     }
-    std::optional<int64_t> id;
-    try {
-      id = video_texture_sampler_.Request(player, scale, read_pixels,
-                                          *video_output_manager_);
-    } catch (const std::bad_alloc&) {
-      result->Success();
-      return;
-    }
-    if (id) {
-      result->Success(flutter::EncodableValue(*id));
-    } else {
-      result->Success();
-    }
-  } else if (method_call.method_name() == "VideoOutputManager.PollVideoTexture") {
-    const auto id = method_call.arguments()->LongValue();
-    const auto size = video_texture_sampler_.Poll(id);
-    if (!size) {
-      result->Success();
-      return;
-    }
-    flutter::EncodableMap frame;
-    if (size->width != 0) {
-      frame.emplace(flutter::EncodableValue("width"),
-                    flutter::EncodableValue(size->width));
-      frame.emplace(flutter::EncodableValue("height"),
-                    flutter::EncodableValue(size->height));
-    }
-    result->Success(flutter::EncodableValue(std::move(frame)));
-  } else if (method_call.method_name() ==
-             "VideoOutputManager.PollVideoTexturePixels") {
-    auto pixels = video_texture_sampler_.PollPixels(
-        method_call.arguments()->LongValue(),
-        video_output_manager_->render_worker());
-    if (pixels) {
-      try {
-        result->Success(flutter::EncodableValue(std::move(*pixels)));
-        return;
-      } catch (const std::bad_alloc&) {
-        // The method codec needs a separate buffer for the pixel reply.
-      }
-    }
-    result->Success();
-  } else if (method_call.method_name() == "VideoOutputManager.ReleaseVideoTexture") {
-    video_texture_sampler_.Release(method_call.arguments()->LongValue());
     result->Success();
   } else if (method_call.method_name().compare("Utils.EnterNativeFullscreen") ==
              0) {

@@ -4,7 +4,6 @@ import 'package:anime_flow/features/play/domain/player/video_fit.dart';
 import 'dart:async';
 
 import 'package:anime_flow/features/play/application/playback_coordinator.dart';
-import 'package:anime_flow/features/play/domain/player/video_analysis_texture.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
@@ -16,14 +15,16 @@ import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('pending analysis does not block seek and its old frame is discarded',
+  test('pending analysis does not block seeks and resumes after the latest one',
       () async {
     final capture = Completer<VideoAnalysisFrame>();
     final seekStarted = Completer<void>();
     final finishSeek = Completer<void>();
+    final latestSeekStarted = Completer<void>();
+    final finishLatestSeek = Completer<void>();
+    var seekCount = 0;
     final frame = VideoAnalysisFrame(
-      bytes: Uint8List(0),
-      format: VideoAnalysisPixelFormat.png,
+      bytes: Uint8List(4),
       width: 1,
       height: 1,
       position: Duration.zero,
@@ -31,9 +32,13 @@ void main() {
     final factory = _FakeEngineFactory(configure: (engine) {
       engine.analysisFrame = () => capture.future;
       engine.beforeOperation = (operation) async {
-        if (operation == 'seek') {
+        if (operation != 'seek') return;
+        if (++seekCount == 1) {
           seekStarted.complete();
           await finishSeek.future;
+        } else {
+          latestSeekStarted.complete();
+          await finishLatestSeek.future;
         }
       };
     });
@@ -50,92 +55,23 @@ void main() {
     final oldRead = coordinator.readAnalysisFrame();
 
     final seeking = coordinator.seek(const Duration(seconds: 10));
+    final latestSeek = coordinator.seek(const Duration(seconds: 20));
     try {
       await seekStarted.future.timeout(const Duration(seconds: 2));
       capture.complete(frame);
       expect(await oldRead, isNull);
       expect(await coordinator.readAnalysisFrame(), isNull);
+      finishSeek.complete();
+      await latestSeekStarted.future.timeout(const Duration(seconds: 2));
+      expect(await coordinator.readAnalysisFrame(), isNull);
     } finally {
       if (!capture.isCompleted) capture.complete(frame);
-      finishSeek.complete();
-      await seeking;
-    }
-    expect(await coordinator.readAnalysisFrame(), same(frame));
-  });
-
-  test('releases stale GPU textures and waits for the newest queued seek',
-      () async {
-    final engine = _FakeGpuTextureEngine();
-    final finishLatestSeek = Completer<void>();
-    var seekCount = 0;
-    engine.beforeOperation = (operation) async {
-      if (operation == 'seek' && ++seekCount == 2) {
-        await finishLatestSeek.future;
-      }
-    };
-    final coordinator = PlaybackCoordinator(
-      engineFactory: (_, {required adBlocker, required hardwareDecoder}) =>
-          engine,
-      adBlocker: false,
-      hardwareDecoder: true,
-    );
-    addTearDown(coordinator.dispose);
-    await coordinator.initialize(kernel: PlayerKernel.fvp);
-    expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
-    expect(engine.requestedScale, isNull);
-    await coordinator.createPlayer(_snapshot().source!);
-    await coordinator.open();
-
-    var releases = 0;
-    VideoAnalysisTexture buildTexture(int id) => VideoAnalysisTexture(
-          kernel: PlayerKernel.fvp,
-          id: id,
-          width: 480,
-          height: 270,
-          release: () async {
-            releases++;
-          },
-        );
-
-    final stale = coordinator.requestGpuAnalysisTexture(scale: 0.25);
-    expect(engine.requestedScale, 0.25);
-    final firstSeek = coordinator.seek(const Duration(seconds: 10));
-    final latestSeek = coordinator.seek(const Duration(seconds: 20));
-    try {
-      await firstSeek.timeout(const Duration(seconds: 2));
-      engine.capture.complete(buildTexture(1));
-      expect(await stale, isNull);
-      expect(releases, 1);
-      expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
-      expect(engine.requestedScale, 0.25);
-    } finally {
+      if (!finishSeek.isCompleted) finishSeek.complete();
       finishLatestSeek.complete();
-      if (!engine.capture.isCompleted) engine.capture.complete(buildTexture(1));
+      await seeking;
       await latestSeek;
     }
-
-    final freshTexture = buildTexture(2);
-    engine.capture = Completer<VideoAnalysisTexture>()
-      ..complete(freshTexture);
-    final fresh = await coordinator.requestGpuAnalysisTexture(scale: 0.5);
-    expect(engine.requestedScale, 0.5);
-    expect(fresh, same(freshTexture));
-    expect(releases, 1);
-    await fresh!.release();
-    expect(releases, 2);
-  });
-
-  test('GPU texture sampling is optional for an open engine', () async {
-    final coordinator = PlaybackCoordinator(
-      engineFactory: _FakeEngineFactory().create,
-      adBlocker: false,
-      hardwareDecoder: true,
-    );
-    addTearDown(coordinator.dispose);
-    await coordinator.initialize();
-    await coordinator.createPlayer(_snapshot().source!);
-    await coordinator.open();
-    expect(await coordinator.requestGpuAnalysisTexture(scale: 0.5), isNull);
+    expect(await coordinator.readAnalysisFrame(), same(frame));
   });
 
   test('discards diagnostics from replaced media on the same engine', () async {
@@ -181,6 +117,26 @@ void main() {
     await coordinator.stop();
     expect(coordinator.diagnosticsMedia.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
+  });
+
+  test('reads cache speed only from the active engine that supports it', () async {
+    final speed = Completer<double>();
+    final engine = _CacheSpeedEngine(speed.future);
+    final coordinator = PlaybackCoordinator(
+      engineFactory: (kernel, {required adBlocker, required hardwareDecoder}) =>
+          kernel == PlayerKernel.mediaKit
+              ? engine
+              : _FakePlayerEngine(kernel, shouldFail: false),
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    final previous = coordinator.readCacheSpeed();
+    expect(await coordinator.switchKernel(PlayerKernel.fvp, _snapshot()), isTrue);
+    speed.complete(1024);
+    expect(await previous, isNull);
+    expect(await coordinator.readCacheSpeed(), isNull);
   });
 
   test('opening media does not create another player', () async {
@@ -258,7 +214,7 @@ void main() {
         await coordinator.switchKernel(PlayerKernel.fvp, _snapshot(),
             upscalePreset: UpscalePreset.quality),
         isFalse);
-    expect(coordinator.engine, same(factory.created.first));
+    expect(coordinator.videoSurface, same(factory.created.first.videoSurface));
     expect(factory.created.first.upscalePreset, UpscalePreset.quality);
     expect(factory.created.first.disposeCount, 0);
     expect(factory.created.first.playCount, 1);
@@ -756,12 +712,16 @@ class _FakePlayerEngine
     implements
         PlayerEngine,
         PlaybackDiagnosticsReader,
-        VideoAnalysisFrameReader {
+        VideoAnalysisFrameReader,
+        PlayerSurfaceSource {
   _FakePlayerEngine(this.kernel, {required this.shouldFail});
 
   @override
   final PlayerKernel kernel;
   final bool shouldFail;
+
+  @override
+  final PlayerSurface videoSurface = _FakeSurface();
   final _events = StreamController<PlayerEvent>.broadcast();
   int pauseCount = 0;
   int playCount = 0;
@@ -852,9 +812,6 @@ class _FakePlayerEngine
   }
 
   @override
-  Future<double?> readCacheSpeed() async => null;
-
-  @override
   Future<void> dispose() async {
     disposeCount++;
     try {
@@ -867,19 +824,15 @@ class _FakePlayerEngine
   void emit(PlayerEvent event) => _events.add(event);
 }
 
-class _FakeGpuTextureEngine extends _FakePlayerEngine
-    implements VideoAnalysisTextureReader {
-  _FakeGpuTextureEngine() : super(PlayerKernel.fvp, shouldFail: false);
+class _FakeSurface implements PlayerSurface {}
 
-  var capture = Completer<VideoAnalysisTexture>();
-  double? requestedScale;
+class _CacheSpeedEngine extends _FakePlayerEngine
+    implements PlaybackCacheSpeedReader {
+  _CacheSpeedEngine(this.speed)
+      : super(PlayerKernel.mediaKit, shouldFail: false);
+
+  final Future<double> speed;
 
   @override
-  Future<VideoAnalysisTexture?> requestGpuAnalysisTexture({
-    required double scale,
-    bool readPixels = false,
-  }) {
-    requestedScale = scale;
-    return capture.future;
-  }
+  Future<double?> readCacheSpeed() => speed;
 }

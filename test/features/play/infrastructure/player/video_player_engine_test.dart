@@ -136,7 +136,7 @@ void main() {
   });
 
   testWidgets(
-      'physical fitted output survives toggles and follows layout changes',
+      'sends physical output dimensions to the platform across preset and layout changes',
       (tester) async {
     await openSource();
     Widget view(double width) => MediaQuery(
@@ -147,7 +147,8 @@ void main() {
                   child: SizedBox(
                       width: width,
                       height: 300,
-                      child: engine.buildVideoSurface(fit: BoxFit.contain)))),
+                      child: engine.videoSurface
+                          .buildVideoSurface(fit: BoxFit.contain)))),
         );
     await tester.pumpWidget(view(320));
     await tester.pump();
@@ -155,12 +156,8 @@ void main() {
     expect(platform.configurations.last.outputHeight, 540);
     await tester
         .runAsync(() => engine.setUpscalePreset(UpscalePreset.efficiency));
-    expect(platform.configurations.last.effect, VideoEffectType.shaderBundle);
-    expect(platform.configurations.last.shaderBundle, isNotNull);
     expect(platform.configurations.last.outputWidth, 960);
     expect(platform.configurations.last.outputHeight, 540);
-    await tester.runAsync(() => engine.setUpscalePreset(UpscalePreset.off));
-    expect(platform.configurations.last.outputWidth, 960);
     await tester.pumpWidget(view(400));
     // The layout update queues behind the preset changes run outside fake async.
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));

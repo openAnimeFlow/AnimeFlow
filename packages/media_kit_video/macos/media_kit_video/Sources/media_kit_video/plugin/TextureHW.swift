@@ -6,7 +6,7 @@ import OpenGL.GL3
   import Mpv
 #endif
 
-public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
+public class TextureHW: NSObject, FlutterTexture, VideoFrameReader {
   public typealias UpdateCallback = () -> Void
 
   private let handle: OpaquePointer
@@ -69,6 +69,18 @@ public class TextureHW: NSObject, FlutterTexture, ResizableTextureProtocol {
 
   public func dispose() {
     disposeMPV()
+  }
+
+  func readVideoFrame(scale: Double) -> VideoFrame? {
+    guard let current = textureContexts.current, CGLSetCurrentContext(context) == kCGLNoError else {
+      return nil
+    }
+    defer { CGLSetCurrentContext(nil) }
+    return VideoFrame.read(
+      framebuffer: current.frameBuffer,
+      pixelBuffer: current.pixelBuffer,
+      scale: scale
+    )
   }
 
   private func initMPV() {

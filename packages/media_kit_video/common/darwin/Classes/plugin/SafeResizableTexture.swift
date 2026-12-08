@@ -12,12 +12,12 @@ import Foundation
 public class SafeResizableTexture:
   NSObject,
   FlutterTexture,
-  ResizableTextureProtocol
+  VideoFrameReader
 {
   private let lock = NSRecursiveLock()
-  private let child: ResizableTextureProtocol
+  private let child: VideoFrameReader
 
-  init(_ child: ResizableTextureProtocol) {
+  init(_ child: VideoFrameReader) {
     self.child = child
   }
 
@@ -41,6 +41,12 @@ public class SafeResizableTexture:
 
   public func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
     return child.copyPixelBuffer()
+  }
+
+  func readVideoFrame(scale: Double) -> VideoFrame? {
+    return locked {
+      child.readVideoFrame(scale: scale)
+    }
   }
 
   private func locked<T>(do block: () -> T) -> T {

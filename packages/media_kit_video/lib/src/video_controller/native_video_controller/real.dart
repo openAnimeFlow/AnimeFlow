@@ -6,7 +6,6 @@
 import 'dart:io';
 import 'dart:async';
 import 'dart:collection';
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
@@ -243,84 +242,27 @@ class NativeVideoController extends PlatformVideoController {
   Future<VideoTextureFrame?> requestVideoTexture({
     required double scale,
     required Duration timeout,
-    bool readPixels = false,
-  }) {
-    if (Platform.isLinux && !readPixels) return Future.value();
-    final timer = Stopwatch()..start();
-    return _requestVideoTexture(
-      scale: scale,
-      readPixels: readPixels,
-      remaining: () => timeout - timer.elapsed,
-    ).timeout(timeout, onTimeout: () => null);
-  }
-
-  Future<VideoTextureFrame?> _requestVideoTexture({
-    required double scale,
-    required bool readPixels,
-    required Duration Function() remaining,
-  }) async {
-    final handle = await player.handle;
-    bool canContinue() =>
-        remaining() > Duration.zero && identical(_controllers[handle], this);
-    if (!canContinue()) return null;
-    if (Platform.isLinux) {
-      final frame = await readVideoTexturePixels(_channel, handle, scale);
-      return canContinue() ? frame : null;
-    }
-    const methods = 'VideoOutputManager';
-    final int? id;
-    try {
-      id = await _channel.invokeMethod<int>(
-        '$methods.RequestVideoTexture',
-        {'handle': handle.toString(), 'scale': scale, 'readPixels': readPixels},
+  }) =>
+      requestPlatformVideoFrame(
+        channel: _channel,
+        isActive: (handle) => identical(_controllers[handle], this),
+        scale: scale,
+        timeout: timeout,
+        readPixels: false,
       );
-    } on MissingPluginException {
-      return null;
-    }
-    if (id == null) return null;
-    Future<void> release() =>
-        _channel.invokeMethod<void>('$methods.ReleaseVideoTexture', id);
-    var transferred = false;
-    try {
-      while (canContinue()) {
-        final frame = await _channel
-            .invokeMapMethod<String, int>('$methods.PollVideoTexture', id)
-            .timeout(remaining(), onTimeout: () => null);
-        if (!canContinue() || frame == null) return null;
-        final width = frame['width'];
-        final height = frame['height'];
-        if (width != null && height != null) {
-          final pixels = readPixels
-              ? await _channel
-                  .invokeMethod<Uint8List>('$methods.PollVideoTexturePixels', id)
-                  .timeout(remaining(), onTimeout: () => null)
-              : null;
-          if (!canContinue()) return null;
-          if (readPixels) {
-            if (pixels == null) return null;
-            if (pixels.isEmpty) {
-              await Future<void>.delayed(const Duration(milliseconds: 16));
-              continue;
-            }
-          }
-          transferred = true;
-          return VideoTextureFrame(
-            id: id,
-            width: width,
-            height: height,
-            release: release,
-            bgrxBytes: pixels,
-          );
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 16));
-      }
-      return null;
-    } finally {
-      if (!transferred) {
-        await release();
-      }
-    }
-  }
+
+  @override
+  Future<VideoTextureFrame?> readVideoFrame({
+    required double scale,
+    required Duration timeout,
+  }) =>
+      requestPlatformVideoFrame(
+        channel: _channel,
+        isActive: (handle) => identical(_controllers[handle], this),
+        scale: scale,
+        timeout: timeout,
+        readPixels: true,
+      );
 
   /// Disposes the instance. Releases allocated resources back to the system.
   Future<void> _dispose() async {

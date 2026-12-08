@@ -148,8 +148,7 @@ final class DanmakuFaceAnalysis {
 // Compare a sparse, normalized grid so a sampled cut can clear the old boxes
 // before inference finishes, even when both scenes contain the same faces.
 Uint8List? _sampleFrameColors(VideoAnalysisFrame frame) {
-  if (frame.format != VideoAnalysisPixelFormat.bgrx8888 ||
-      frame.width <= 0 ||
+  if (frame.width <= 0 ||
       frame.height <= 0 ||
       frame.bytes.length != frame.width * frame.height * 4) {
     return null;

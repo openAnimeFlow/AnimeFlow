@@ -54,11 +54,6 @@ class DanmakuStateNotifier extends _$DanmakuStateNotifier
   }
 
   @override
-  void setHiddenPlatforms(Set<String> value) {
-    state = state.copyWith(hiddenPlatforms: value);
-  }
-
-  @override
   void toggleHiddenPlatform(String platform) {
     final next = {...state.hiddenPlatforms};
     if (!next.remove(platform)) next.add(platform);

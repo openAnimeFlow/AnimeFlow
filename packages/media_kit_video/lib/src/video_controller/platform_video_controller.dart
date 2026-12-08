@@ -56,41 +56,79 @@ abstract class PlatformVideoController {
   Future<VideoTextureFrame?> requestVideoTexture({
     required double scale,
     required Duration timeout,
-    bool readPixels = false,
+  }) async => null;
+
+  Future<VideoTextureFrame?> readVideoFrame({
+    required double scale,
+    required Duration timeout,
   }) async => null;
 
   @protected
-  Future<VideoTextureFrame?> readVideoTexturePixels(
-    MethodChannel channel,
-    int handle,
-    double scale,
-  ) async {
-    final Map<String, Object?>? frame;
-    try {
-      frame = await channel.invokeMapMethod<String, Object?>(
-        'VideoOutputManager.ReadVideoFrame',
-        {'handle': handle.toString(), 'scale': scale},
+  Future<VideoTextureFrame?> requestPlatformVideoFrame({
+    required MethodChannel channel,
+    required bool Function(int) isActive,
+    required double scale,
+    required Duration timeout,
+    required bool readPixels,
+  }) {
+    final elapsed = Stopwatch()..start();
+    return player.handle.then<VideoTextureFrame?>((handle) async {
+      final remaining = timeout - elapsed.elapsed;
+      if (remaining <= Duration.zero || !isActive(handle)) return null;
+
+      final Map<String, Object?>? frame;
+      try {
+        frame = await channel.invokeMapMethod<String, Object?>(
+          'VideoOutputManager.RequestVideoTexture',
+          {
+            'handle': handle.toString(),
+            'scale': scale,
+            'readPixels': readPixels,
+            'timeoutMs': (remaining.inMilliseconds + 1).clamp(1, 0x7fffffff),
+          },
+        );
+      } on MissingPluginException {
+        return null;
+      }
+      if (frame == null) return null;
+
+      final id = frame['id'];
+      final width = frame['width'];
+      final height = frame['height'];
+      final pixels = frame['pixels'];
+      Future<void> release() => channel.invokeMethod<void>(
+        'VideoOutputManager.ReleaseVideoTexture',
+        id,
       );
-    } on MissingPluginException {
-      return null;
-    }
-    if (frame == null) return null;
-    final width = frame['width'];
-    final height = frame['height'];
-    final pixels = frame['pixels'];
-    if (width is! int ||
-        height is! int ||
-        pixels is! Uint8List ||
-        width <= 0 ||
-        height <= 0 ||
-        pixels.length != width * height * 4) {
-      return null;
-    }
-    return VideoTextureFrame.pixels(
-      width: width,
-      height: height,
-      bgrxBytes: pixels,
-    );
+      if (width is! int ||
+          height is! int ||
+          width <= 0 ||
+          height <= 0 ||
+          elapsed.elapsed >= timeout ||
+          !isActive(handle)) {
+        // The Dart timeout does not cancel the native reply. Release late leases.
+        if (id is int) await release();
+        return null;
+      }
+      if (readPixels) {
+        if (id is int) await release();
+        if (pixels is! Uint8List || pixels.length != width * height * 4) {
+          return null;
+        }
+        return VideoTextureFrame.pixels(
+          width: width,
+          height: height,
+          bgrxBytes: pixels,
+        );
+      }
+      if (id is! int) return null;
+      return VideoTextureFrame(
+        id: id,
+        width: width,
+        height: height,
+        release: release,
+      );
+    }).timeout(timeout, onTimeout: () => null);
   }
 
   /// A [Future] that completes when the first video frame has been rendered.

@@ -39,6 +39,6 @@ final playFeatureOverrides = [
     return converter;
   }),
   markWatchedProvider.overrideWith((ref) => FlowPlayQueries.markEpisodeWatched),
-  playerSurfaceProvider.overrideWith((ref) => (engine, fit) =>
-      (engine as PlayerVideoSurface).buildVideoSurface(fit: fit)),
+  playerSurfaceProvider.overrideWith((ref) => (surface, fit) =>
+      (surface as PlayerVideoSurface).buildVideoSurface(fit: fit)),
 ];

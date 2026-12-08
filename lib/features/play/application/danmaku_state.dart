@@ -40,6 +40,5 @@ abstract interface class DanmakuStore {
   void incrementEpoch();
   void clearDanmakus();
   void toggleEnabled();
-  void setHiddenPlatforms(Set<String> value);
   void toggleHiddenPlatform(String platform);
 }

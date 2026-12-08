@@ -58,6 +58,8 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       handleCreateMethodCall(call.arguments, result)
     case "VideoOutputManager.SetSize":
       handleSetSizeMethodCall(call.arguments, result)
+    case "VideoOutputManager.RequestVideoTexture":
+      handleRequestVideoTextureMethodCall(call.arguments, result)
     case "VideoOutputManager.Dispose":
       handleDisposeMethodCall(call.arguments, result)
     case "Utils.EnterNativeFullscreen":
@@ -132,6 +134,37 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
     )
 
     result(nil)
+  }
+
+  private func handleRequestVideoTextureMethodCall(
+    _ arguments: Any?,
+    _ result: @escaping FlutterResult
+  ) {
+    let args = arguments as? [String: Any]
+    guard args?["readPixels"] as? Bool == true,
+      let handleStr = args?["handle"] as? String,
+      let handle = Int64(handleStr),
+      let scale = args?["scale"] as? Double,
+      scale.isFinite, scale > 0, scale <= 1
+    else {
+      result(nil)
+      return
+    }
+
+    videoOutputManager.readVideoFrame(
+      handle: handle,
+      scale: scale
+    ) { frame in
+      guard let frame = frame else {
+        result(nil)
+        return
+      }
+      result([
+        "width": frame.width,
+        "height": frame.height,
+        "pixels": FlutterStandardTypedData(bytes: frame.pixels),
+      ] as [String: Any])
+    }
   }
 
   private func handleDisposeMethodCall(

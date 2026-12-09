@@ -7,6 +7,47 @@
 #import "./include/video_player_avfoundation_objc/FVPMetalVideoEffect.h"
 #import "./include/video_player_avfoundation_objc/FVPShaderBundle.h"
 
+#import <Accelerate/Accelerate.h>
+#import <math.h>
+#import <os/lock.h>
+
+static FVPNativeVideoFrame *FVPReadVideoFrame(CVPixelBufferRef buffer, CMTime time, double scale) {
+  if (CVPixelBufferGetPixelFormatType(buffer) != kCVPixelFormatType_32BGRA) {
+    return nil;
+  }
+  size_t sourceWidth = CVPixelBufferGetWidth(buffer);
+  size_t sourceHeight = CVPixelBufferGetHeight(buffer);
+  size_t width = MAX(1, (size_t)llround(sourceWidth * scale));
+  size_t height = MAX(1, (size_t)llround(sourceHeight * scale));
+  const size_t maxPixels = 8 * 1024 * 1024;
+  if (sourceWidth == 0 || sourceHeight == 0 || width > maxPixels / height ||
+      CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
+    return nil;
+  }
+
+  void *baseAddress = CVPixelBufferGetBaseAddress(buffer);
+  if (!baseAddress) {
+    CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+    return nil;
+  }
+  NSMutableData *pixels = [NSMutableData dataWithLength:width * height * 4];
+  vImage_Buffer source = {baseAddress, sourceHeight, sourceWidth,
+                          CVPixelBufferGetBytesPerRow(buffer)};
+  vImage_Buffer destination = {pixels.mutableBytes, height, width, width * 4};
+  // vImage scales each channel independently, preserving the B, G, R byte order.
+  vImage_Error status = vImageScale_ARGB8888(&source, &destination, NULL, kvImageNoFlags);
+  CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+  if (status != kvImageNoError) {
+    return nil;
+  }
+
+  int64_t positionMs = CMTimeConvertScale(time, 1000, kCMTimeRoundingMethod_RoundTowardZero).value;
+  return [FVPNativeVideoFrame makeWithWidth:width
+                                    height:height
+                                 bgrxBytes:[FlutterStandardTypedData typedDataWithBytes:pixels]
+                                positionMs:MAX(0, positionMs)];
+}
+
 @interface FVPTextureBasedVideoPlayer ()
 @property(nonatomic, strong) FVPMetalVideoEffect *videoEffect;
 // The updater that drives callbacks to the engine to indicate that a new frame is ready.
@@ -36,7 +77,13 @@
 - (void)expectFrame;
 @end
 
-@implementation FVPTextureBasedVideoPlayer
+@implementation FVPTextureBasedVideoPlayer {
+  // Protects the buffer/time pair shared between the raster and platform threads.
+  os_unfair_lock _frameLock;
+  CMTime _latestFrameTime;
+  NSUInteger _frameRevision;
+  BOOL _readingVideoFrame;
+}
 
 - (instancetype)initWithPlayerItem:(NSObject<FVPAVPlayerItem> *)item
                       frameUpdater:(FVPFrameUpdater *)frameUpdater
@@ -46,6 +93,7 @@
   self = [super initWithPlayerItem:item avFactory:avFactory viewProvider:viewProvider];
 
   if (self) {
+    _frameLock = OS_UNFAIR_LOCK_INIT;
     _frameUpdater = frameUpdater;
     _displayLink = displayLink;
     _frameUpdater.displayLink = _displayLink;
@@ -129,6 +177,11 @@
   [super seekTo:position
       completion:^(FlutterError *error) {
         if (CMTimeCompare(self.player.currentTime, previousCMTime) != 0) {
+          os_unfair_lock_lock(&self->_frameLock);
+          self->_frameRevision++;
+          self->_latestFrameTime = kCMTimeInvalid;
+          os_unfair_lock_unlock(&self->_frameLock);
+
           // Ensure that a frame is drawn once available, even if currently paused. In theory a
           // race is possible here where the new frame has already drawn by the time this code
           // runs, and the display link stays on indefinitely, but that should be relatively
@@ -142,6 +195,37 @@
           completion(error);
         }
       }];
+}
+
+- (void)readVideoFrameWithScale:(double)scale
+                    completion:(void (^)(FVPNativeVideoFrame *_Nullable,
+                                         FlutterError *_Nullable))completion {
+  if (self.disposed || _readingVideoFrame || !isfinite(scale) || scale <= 0 || scale > 1) {
+    completion(nil, nil);
+    return;
+  }
+
+  os_unfair_lock_lock(&_frameLock);
+  CMTime time = _latestFrameTime;
+  NSUInteger revision = _frameRevision;
+  CVPixelBufferRef buffer =
+      _latestPixelBuffer && CMTIME_IS_NUMERIC(time) ? CVBufferRetain(_latestPixelBuffer) : NULL;
+  os_unfair_lock_unlock(&_frameLock);
+  if (!buffer) {
+    completion(nil, nil);
+    return;
+  }
+
+  _readingVideoFrame = YES;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    FVPNativeVideoFrame *frame = FVPReadVideoFrame(buffer, time, scale);
+    CVBufferRelease(buffer);
+    dispatch_async(dispatch_get_main_queue(), ^{
+      self->_readingVideoFrame = NO;
+      // Seeks update the revision on the platform thread, where replies are delivered.
+      completion(!self.disposed && revision == self->_frameRevision ? frame : nil, nil);
+    });
+  });
 }
 
 - (void)disposeWithError:(FlutterError *_Nullable *_Nonnull)error {
@@ -176,14 +260,25 @@
   self.targetTime += duration;
 
   CVPixelBufferRef buffer = NULL;
+  os_unfair_lock_lock(&_frameLock);
+  NSUInteger revision = _frameRevision;
+  os_unfair_lock_unlock(&_frameLock);
   CMTime outputItemTime = [self.pixelBufferSource itemTimeForHostTime:self.targetTime];
   if ([self.pixelBufferSource hasNewPixelBufferForItemTime:outputItemTime]) {
+    CMTime displayTime = kCMTimeInvalid;
     buffer = [self.pixelBufferSource copyPixelBufferForItemTime:outputItemTime
-                                             itemTimeForDisplay:NULL];
+                                             itemTimeForDisplay:&displayTime];
     if (buffer) {
-      // Balance the owned reference from copyPixelBufferForItemTime.
-      CVBufferRelease(self.latestPixelBuffer);
-      self.latestPixelBuffer = buffer;
+      if (!CMTIME_IS_NUMERIC(displayTime)) {
+        displayTime = outputItemTime;
+      }
+      os_unfair_lock_lock(&_frameLock);
+      CVPixelBufferRef previous = _latestPixelBuffer;
+      _latestPixelBuffer = buffer;
+      _latestFrameTime = revision == _frameRevision ? displayTime : kCMTimeInvalid;
+      os_unfair_lock_unlock(&_frameLock);
+      // The cached buffer takes ownership of the reference returned by AVFoundation.
+      CVBufferRelease(previous);
     }
   }
 

@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class FVPMediaSelectionVideoTrackData;
 @class FVPAssetVideoTrackData;
 @class FVPNativeVideoTrackData;
+@class FVPNativeVideoFrame;
 
 /// Raw audio track data from AVMediaSelectionOption (for HLS streams).
 @interface FVPMediaSelectionAudioTrackData : NSObject
@@ -88,10 +89,27 @@ NS_ASSUME_NONNULL_BEGIN
     NSArray<FVPMediaSelectionVideoTrackData *> *mediaSelectionTracks;
 @end
 
+@interface FVPNativeVideoFrame : NSObject
+/// `init` unavailable to enforce nonnull fields, see the `make` class method.
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)makeWithWidth:(NSInteger)width
+                       height:(NSInteger)height
+                    bgrxBytes:(FlutterStandardTypedData *)bgrxBytes
+                   positionMs:(NSInteger)positionMs;
+@property(nonatomic, assign) NSInteger width;
+@property(nonatomic, assign) NSInteger height;
+@property(nonatomic, strong) FlutterStandardTypedData *bgrxBytes;
+@property(nonatomic, assign) NSInteger positionMs;
+@end
+
 /// The codec used by all APIs.
 NSObject<FlutterMessageCodec> *FVPGetVideoPlayerInstanceMessagesCodec(void);
 
 @protocol FVPVideoPlayerInstanceApi
+/// Reads the latest texture frame at a fraction of its original size.
+- (void)readVideoFrameWithScale:(double)scale
+                     completion:(void (^)(FVPNativeVideoFrame *_Nullable,
+                                          FlutterError *_Nullable))completion;
 - (void)setLooping:(BOOL)looping error:(FlutterError *_Nullable *_Nonnull)error;
 - (void)setVolume:(double)volume error:(FlutterError *_Nullable *_Nonnull)error;
 - (void)setPlaybackSpeed:(double)speed error:(FlutterError *_Nullable *_Nonnull)error;

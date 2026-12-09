@@ -60,7 +60,7 @@ class VideoPlayerEngine
   PlayerKernel get kernel => PlayerKernel.videoPlayer;
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
-        supportsVideoFrameReadback: Platform.isAndroid,
+        supportsVideoFrameReadback: true,
         supportedUpscalePresets:
             _supportsVideoEffects ? const {UpscalePreset.efficiency} : const {},
       );
@@ -262,15 +262,15 @@ class VideoPlayerEngine
   @override
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final controller = _controller.value;
-    if (!Platform.isAndroid ||
-        _disposed ||
+    if (_disposed ||
         controller == null ||
         !controller.value.isInitialized ||
         controller.value.isBuffering ||
         controller.value.size.isEmpty) {
       return null;
     }
-    final effects = _videoEffects;
+    // Android samples the effect output; AVFoundation samples the source buffer.
+    final effects = Platform.isAndroid ? _videoEffects : null;
     final width =
         effects?.outputWidth?.toDouble() ?? controller.value.size.width;
     final height =

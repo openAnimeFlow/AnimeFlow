@@ -25,6 +25,9 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import io.flutter.view.TextureRegistry.SurfaceProducer;
 import java.util.ArrayList;
 import java.util.List;
+import kotlin.Result;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 /**
  * A class responsible for managing video playback using {@link ExoPlayer}.
@@ -107,6 +110,12 @@ public abstract class VideoPlayer implements VideoPlayerInstanceApi {
 
   public void setDisposeHandler(@Nullable DisposeHandler handler) {
     disposeHandler = handler;
+  }
+
+  @Override
+  public void readVideoFrame(
+      double scale, @NonNull Function1<? super Result<NativeVideoFrame>, Unit> callback) {
+    VideoFrameReply.complete(callback, null);
   }
 
   @NonNull

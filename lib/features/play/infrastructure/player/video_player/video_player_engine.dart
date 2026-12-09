@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
@@ -10,6 +11,7 @@ import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -19,7 +21,13 @@ import 'package:video_player/video_player.dart';
 import 'video_player_upscale_shaders.dart';
 
 class VideoPlayerEngine
-    implements PlayerEngine, PlayerSurfaceSource, PlaybackDiagnosticsReader {
+    implements
+        PlayerEngine,
+        PlayerSurfaceSource,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader {
+  static const _analysisFrameMaxDimension = 640;
+
   /// Android/iOS 默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
   VideoPlayerEngine()
       : _videoEffects =
@@ -52,6 +60,7 @@ class VideoPlayerEngine
   PlayerKernel get kernel => PlayerKernel.videoPlayer;
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
+        supportsVideoFrameReadback: Platform.isAndroid,
         supportedUpscalePresets:
             _supportsVideoEffects ? const {UpscalePreset.efficiency} : const {},
       );
@@ -249,6 +258,41 @@ class VideoPlayerEngine
       });
   @override
   Future<Uint8List?> screenshot() async => null;
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async {
+    final controller = _controller.value;
+    if (!Platform.isAndroid ||
+        _disposed ||
+        controller == null ||
+        !controller.value.isInitialized ||
+        controller.value.isBuffering ||
+        controller.value.size.isEmpty) {
+      return null;
+    }
+    final effects = _videoEffects;
+    final width =
+        effects?.outputWidth?.toDouble() ?? controller.value.size.width;
+    final height =
+        effects?.outputHeight?.toDouble() ?? controller.value.size.height;
+    final elapsed = Stopwatch()..start();
+    final frame = await controller.readVideoFrame(
+      scale: math.min(1.0, _analysisFrameMaxDimension / math.max(width, height)),
+    );
+    if (frame == null ||
+        _disposed ||
+        !identical(controller, _controller.value) ||
+        controller.value.isBuffering ||
+        elapsed.elapsed > const Duration(milliseconds: 300)) {
+      return null;
+    }
+    return VideoAnalysisFrame(
+      bytes: frame.bgrxBytes,
+      width: frame.width,
+      height: frame.height,
+      position: frame.position,
+    );
+  }
 
   @override
   Future<void> setUpscalePreset(UpscalePreset preset) =>

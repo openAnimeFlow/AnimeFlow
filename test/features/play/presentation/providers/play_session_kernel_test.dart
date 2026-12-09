@@ -871,6 +871,7 @@ class _Engine implements PlayerEngine, VideoAnalysisFrameReader {
   bool failUpscale = false;
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
+        supportsVideoFrameReadback: factory.readAnalysisFrame != null,
         supportedUpscalePresets: kernel == PlayerKernel.mediaKit
             ? const {UpscalePreset.efficiency, UpscalePreset.quality}
             : const {},

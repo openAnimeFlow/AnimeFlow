@@ -972,6 +972,55 @@ data class NativeVideoTrackData (
     return "NativeVideoTrackData(exoPlayerTracks=$exoPlayerTracks)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class NativeVideoFrame (
+  val width: Long,
+  val height: Long,
+  val bgrxBytes: ByteArray,
+  val positionMs: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): NativeVideoFrame {
+      val width = pigeonVar_list[0] as Long
+      val height = pigeonVar_list[1] as Long
+      val bgrxBytes = pigeonVar_list[2] as ByteArray
+      val positionMs = pigeonVar_list[3] as Long
+      return NativeVideoFrame(width, height, bgrxBytes, positionMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      width,
+      height,
+      bgrxBytes,
+      positionMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as NativeVideoFrame
+    return MessagesPigeonUtils.deepEquals(this.width, other.width) && MessagesPigeonUtils.deepEquals(this.height, other.height) && MessagesPigeonUtils.deepEquals(this.bgrxBytes, other.bgrxBytes) && MessagesPigeonUtils.deepEquals(this.positionMs, other.positionMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.width)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.height)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.bgrxBytes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.positionMs)
+    return result
+  }
+  override fun toString(): String {
+    return "NativeVideoFrame(width=$width, height=$height, bgrxBytes=${bgrxBytes.contentToString()}, positionMs=$positionMs)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1060,6 +1109,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           NativeVideoTrackData.fromList(it)
         }
       }
+      146.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          NativeVideoFrame.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1131,6 +1185,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is NativeVideoTrackData -> {
         stream.write(145)
+        writeValue(stream, value.toList())
+      }
+      is NativeVideoFrame -> {
+        stream.write(146)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1267,6 +1325,8 @@ interface AndroidVideoPlayerApi {
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface VideoPlayerInstanceApi {
+  /** Reads the latest displayed frame at a fraction of its original size. */
+  fun readVideoFrame(scale: Double, callback: (Result<NativeVideoFrame?>) -> Unit)
   /** Updates a pipeline opted in at creation time. */
   fun setVideoEffect(effect: PlatformVideoEffect, outputWidth: Long?, outputHeight: Long?, shaderBundle: String?)
   /** Sets whether to automatically loop playback of the video. */
@@ -1308,6 +1368,26 @@ interface VideoPlayerInstanceApi {
     @JvmOverloads
     fun setUp(binaryMessenger: BinaryMessenger, api: VideoPlayerInstanceApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_player_android.VideoPlayerInstanceApi.readVideoFrame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val scaleArg = args[0] as Double
+            api.readVideoFrame(scaleArg) { result: Result<NativeVideoFrame?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_player_android.VideoPlayerInstanceApi.setVideoEffect$separatedMessageChannelSuffix", codec)
         if (api != null) {

@@ -57,6 +57,7 @@ class MediaKitEngine
   @override
   PlayerCapabilities get capabilities => const PlayerCapabilities(
         supportsScreenshot: true,
+        supportsVideoFrameReadback: true,
         supportedUpscalePresets: {
           UpscalePreset.efficiency,
           UpscalePreset.quality,

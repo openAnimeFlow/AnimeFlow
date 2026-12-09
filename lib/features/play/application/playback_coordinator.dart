@@ -51,7 +51,8 @@ class PlaybackCoordinator {
   Stream<PlayerEvent> get events => _events.stream;
   PlaybackDiagnosticsMedia get diagnosticsMedia => _diagnosticsMedia;
   Stream<PlaybackDiagnosticsMedia> get diagnosticsChanges => _diagnosticsChanges.stream;
-  PlayerCapabilities get capabilities => _activeEngine.capabilities;
+  PlayerCapabilities get capabilities =>
+      _engine?.capabilities ?? const PlayerCapabilities();
 
   Future<void> initialize({PlayerKernel kernel = PlayerKernel.mediaKit}) {
     if (_disposal != null) {

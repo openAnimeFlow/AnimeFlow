@@ -7,7 +7,6 @@ import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
-import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
@@ -174,10 +173,11 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
     final hideTop = danmakuController.option.hideTop;
     final hideBottom = danmakuController.option.hideBottom;
     final danmakuChineseMode = ref.watch(danmakuChineseModeProvider);
-    final (kernel, switchingKernel) = ref.watch(playStateProvider
-        .select((state) => (state.kernel, state.switchingKernel)));
-    final faceAnalysisAvailable =
-        playController.faceAnalysis != null && kernel == PlayerKernel.mediaKit;
+    final switchingKernel = ref.watch(
+      playStateProvider.select((state) => state.switchingKernel),
+    );
+    final faceAnalysisAvailable = playController.faceAnalysis != null &&
+        playController.playbackCoordinator.capabilities.supportsVideoFrameReadback;
     final preferences = ref.read(playPreferencesProvider);
     final speed = preferences.danmakuSpeed;
     final fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];

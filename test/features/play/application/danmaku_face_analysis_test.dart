@@ -9,8 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _face = DanmakuFaceBox(0.2, 0.2, 0.4, 0.4, 0.8);
 
-VideoAnalysisFrame _frame(Duration position) => VideoAnalysisFrame(
-      bytes: Uint8List(4),
+VideoAnalysisFrame _frame(Duration position, {int pixel = 0}) =>
+    VideoAnalysisFrame(
+      bytes: Uint8List.fromList([pixel, pixel, pixel, 0]),
       width: 1,
       height: 1,
       position: position,
@@ -93,6 +94,85 @@ void main() {
         const Duration(milliseconds: 800),
       ]);
       unawaited(analysis.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('slows on stable frames, holds the mask at 4x, and speeds up on a cut',
+      () {
+    fakeAsync((async) {
+      final detector = _Detector();
+      var pixel = 0;
+      final results = <DanmakuFaceAnalysisResult?>[];
+      final analysis = DanmakuFaceAnalysis(
+        createDetector: () async => detector,
+        readFrame: () async => _frame(async.elapsed * 4, pixel: pixel),
+        reportError: (error, _) => fail('$error'),
+        clock: async.getClock(DateTime(2026)).stopwatch(),
+      );
+      analysis.changes.listen(results.add);
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+      for (var count = 1; count <= 4; count++) {
+        expect(detector.requests, hasLength(count));
+        detector.requests.last.complete([_face]);
+        async.flushMicrotasks();
+        if (count < 4) async.elapse(const Duration(milliseconds: 200));
+      }
+
+      async.elapse(const Duration(milliseconds: 332));
+      expect(detector.requests, hasLength(4));
+      async.elapse(const Duration(milliseconds: 1));
+      expect(detector.requests, hasLength(5));
+      async.elapse(const Duration(milliseconds: 150));
+      expect(analysis.latest?.position, const Duration(milliseconds: 2400));
+      detector.requests.last.complete([_face]);
+      async.flushMicrotasks();
+      expect(results, hasLength(5));
+      expect(results, everyElement(isNotNull));
+
+      pixel = 255;
+      async.elapse(const Duration(milliseconds: 183));
+      expect(detector.requests, hasLength(6));
+      expect(analysis.latest, isNull);
+      detector.requests.last.complete([_face]);
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 200));
+      expect(detector.requests, hasLength(7));
+      unawaited(analysis.dispose());
+      detector.requests.last.complete([_face]);
+      async.flushMicrotasks();
+    });
+  });
+
+  test('restores fast sampling when faces move on a stable background', () {
+    fakeAsync((async) {
+      final detector = _Detector();
+      final analysis = DanmakuFaceAnalysis(
+        createDetector: () async => detector,
+        readFrame: () async => _frame(async.elapsed),
+        reportError: (error, _) => fail('$error'),
+        clock: async.getClock(DateTime(2026)).stopwatch(),
+      );
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+      for (var count = 1; count <= 4; count++) {
+        detector.requests.last.complete([_face]);
+        async.flushMicrotasks();
+        if (count < 4) async.elapse(const Duration(milliseconds: 200));
+      }
+
+      async.elapse(const Duration(milliseconds: 333));
+      expect(detector.requests, hasLength(5));
+      detector.requests.last.complete(
+        const [DanmakuFaceBox(0.25, 0.2, 0.45, 0.4, 0.8)],
+      );
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 200));
+      expect(detector.requests, hasLength(6));
+      expect(analysis.latest, isNotNull);
+      unawaited(analysis.dispose());
+      detector.requests.last.complete([_face]);
       async.flushMicrotasks();
     });
   });

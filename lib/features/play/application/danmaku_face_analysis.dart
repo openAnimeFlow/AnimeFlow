@@ -28,9 +28,14 @@ final class DanmakuFaceAnalysis {
     Stopwatch? clock,
   }) : _clock = (clock ?? Stopwatch())..start();
 
-  static const _sampleInterval = Duration(milliseconds: 200);
+  static const _activeInterval = Duration(milliseconds: 200);
+  static const _stableInterval = Duration(milliseconds: 333);
+  static const _stableSamplesRequired = 3;
+  static const _stableColorDifference = 8;
+  static const _sceneCutColorDifference = 40;
   static const _sampleDeadline = Duration(milliseconds: 400);
-  static const _overlayLifetime = Duration(milliseconds: 400);
+  // Allow the next capture and inference to finish at either cadence.
+  static const _overlayGrace = Duration(milliseconds: 200);
   final DanmakuFaceDetectorFactory createDetector;
   final Future<VideoAnalysisFrame?> Function() readFrame;
   final void Function(Object, StackTrace) reportError;
@@ -44,12 +49,17 @@ final class DanmakuFaceAnalysis {
   Future<void>? _inFlight;
   Future<void>? _disposal;
   int _generation = 0;
+  int _stableSamples = 0;
   bool _active = false;
   bool _failed = false;
   bool _disposed = false;
 
   Stream<DanmakuFaceAnalysisResult?> get changes => _changes.stream;
   DanmakuFaceAnalysisResult? get latest => _latest;
+
+  Duration get _sampleInterval => _stableSamples == _stableSamplesRequired
+      ? _stableInterval
+      : _activeInterval;
 
   void updatePlayback({required bool active}) {
     if (_disposed || _failed) return;
@@ -66,6 +76,7 @@ final class DanmakuFaceAnalysis {
     _active = false;
     _generation++;
     _previousColors = null;
+    _stableSamples = 0;
     _cooldown?.cancel();
     _cooldown = null;
     _publish(null);
@@ -73,13 +84,22 @@ final class DanmakuFaceAnalysis {
 
   void _trySample() {
     if (!_active || _inFlight != null || _cooldown != null) return;
-    _cooldown = Timer(_sampleInterval, () {
-      _cooldown = null;
-      _trySample();
-    });
-    _inFlight = _sample(_generation).whenComplete(() {
+    final generation = _generation;
+    final started = _clock.elapsed;
+    _inFlight = _sample(generation).whenComplete(() {
       _inFlight = null;
-      _trySample();
+      if (!_active) return;
+      final delay = generation == _generation
+          ? _sampleInterval - (_clock.elapsed - started)
+          : Duration.zero;
+      if (delay <= Duration.zero) {
+        _trySample();
+        return;
+      }
+      _cooldown = Timer(delay, () {
+        _cooldown = null;
+        _trySample();
+      });
     });
   }
 
@@ -90,31 +110,47 @@ final class DanmakuFaceAnalysis {
       if (!acceptsResult()) return;
       final sampleStarted = _clock.elapsed;
       final frame = await readFrame();
-      if (!acceptsResult() || frame == null || _sampleExpired(sampleStarted)) {
+      if (!acceptsResult()) return;
+      if (frame == null || _sampleExpired(sampleStarted)) {
+        _stableSamples = 0;
         return;
       }
       final previousColors = _previousColors;
       final colors = _sampleFrameColors(frame);
       _previousColors = colors;
-      if (previousColors != null &&
-          colors != null &&
-          _sceneChanged(previousColors, colors)) {
+      final colorDifference = previousColors != null && colors != null
+          ? _meanColorDifference(previousColors, colors)
+          : null;
+      if (colorDifference != null &&
+          colorDifference >= _sceneCutColorDifference) {
+        _stableSamples = 0;
         _publish(null);
       }
       final faces = await detector.detect(frame);
-      if (!acceptsResult() || _sampleExpired(sampleStarted)) return;
+      if (!acceptsResult()) return;
+      if (_sampleExpired(sampleStarted)) {
+        _stableSamples = 0;
+        return;
+      }
       final previous = _latest;
       final canSmooth = previous != null &&
           previous.width == frame.width &&
           previous.height == frame.height;
+      final (smoothedFaces, facesStable) =
+          _smooth(faces, canSmooth ? previous.faces : const []);
+      final isStable = colorDifference != null &&
+          colorDifference <= _stableColorDifference &&
+          (previous == null || canSmooth) &&
+          facesStable;
+      _stableSamples =
+          isStable ? math.min(_stableSamples + 1, _stableSamplesRequired) : 0;
       _publish(faces.isEmpty
           ? null
           : DanmakuFaceAnalysisResult(
               width: frame.width,
               height: frame.height,
               position: frame.position,
-              faces: List.unmodifiable(
-                  canSmooth ? _smooth(faces, previous.faces) : faces),
+              faces: List.unmodifiable(smoothedFaces),
             ));
     } catch (error, stackTrace) {
       if (_disposed) return;
@@ -134,7 +170,10 @@ final class DanmakuFaceAnalysis {
     _overlayExpiry?.cancel();
     _overlayExpiry = value == null
         ? null
-        : Timer(_overlayLifetime, () => _publish(null));
+        : Timer(_sampleInterval + _overlayGrace, () {
+            _stableSamples = 0;
+            _publish(null);
+          });
     _latest = value;
     _changes.add(value);
   }
@@ -175,25 +214,34 @@ Uint8List? _sampleFrameColors(VideoAnalysisFrame frame) {
   return colors;
 }
 
-bool _sceneChanged(Uint8List previous, Uint8List current) {
-  const meanColorDifference = 40;
+double _meanColorDifference(Uint8List previous, Uint8List current) {
   var difference = 0;
   for (var i = 0; i < current.length; i++) {
     difference += (current[i] - previous[i]).abs();
   }
-  return difference >= meanColorDifference * current.length;
+  return difference / current.length;
 }
 
-List<DanmakuFaceBox> _smooth(
-    List<DanmakuFaceBox> current, List<DanmakuFaceBox> previous) {
+(List<DanmakuFaceBox>, bool) _smooth(
+  List<DanmakuFaceBox> current,
+  List<DanmakuFaceBox> previous,
+) {
+  const stableFaceOverlap = 0.8;
   final unmatched = previous.toList();
-  return [
-    for (final face in current) _matchAndSmooth(face, unmatched),
-  ];
+  final smoothed = <DanmakuFaceBox>[];
+  var stable = current.length == previous.length;
+  for (final face in current) {
+    final (box, overlap) = _matchAndSmooth(face, unmatched);
+    smoothed.add(box);
+    stable = stable && overlap >= stableFaceOverlap;
+  }
+  return (smoothed, stable);
 }
 
-DanmakuFaceBox _matchAndSmooth(
-    DanmakuFaceBox face, List<DanmakuFaceBox> unmatched) {
+(DanmakuFaceBox, double) _matchAndSmooth(
+  DanmakuFaceBox face,
+  List<DanmakuFaceBox> unmatched,
+) {
   DanmakuFaceBox? best;
   var bestOverlap = 0.5;
   for (final candidate in unmatched) {
@@ -203,15 +251,18 @@ DanmakuFaceBox _matchAndSmooth(
       bestOverlap = overlap;
     }
   }
-  if (best == null) return face;
+  if (best == null) return (face, 0);
   unmatched.remove(best);
   double blend(double previous, double next) => previous * 0.2 + next * 0.8;
-  return DanmakuFaceBox(
-      blend(best.left, face.left),
-      blend(best.top, face.top),
-      blend(best.right, face.right),
-      blend(best.bottom, face.bottom),
-      face.score);
+  return (
+    DanmakuFaceBox(
+        blend(best.left, face.left),
+        blend(best.top, face.top),
+        blend(best.right, face.right),
+        blend(best.bottom, face.bottom),
+        face.score),
+    bestOverlap
+  );
 }
 
 double _intersectionOverUnion(DanmakuFaceBox a, DanmakuFaceBox b) {

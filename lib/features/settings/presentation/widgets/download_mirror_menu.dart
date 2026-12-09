@@ -9,12 +9,14 @@ class DownloadMirrorMenu extends StatelessWidget {
     required this.tooltip,
     required this.onSelected,
     this.enabled = true,
+    this.mirrors = RulesMirror.values,
   });
 
   final RulesMirror selectedMirror;
   final String tooltip;
   final ValueChanged<RulesMirror> onSelected;
   final bool enabled;
+  final List<RulesMirror> mirrors;
 
   static String _label(RulesMirror mirror) => switch (mirror) {
         RulesMirror.ghProxy => 'gh-proxy.org',
@@ -58,7 +60,7 @@ class DownloadMirrorMenu extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final mirror in RulesMirror.values)
+              for (final mirror in mirrors)
                 MenuItemButton(
                   trailingIcon: mirror == selectedMirror
                       ? Icon(Icons.check, size: 18, color: colors.primary)

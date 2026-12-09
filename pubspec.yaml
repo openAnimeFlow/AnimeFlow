@@ -228,8 +228,6 @@ flutter:
     - assets/animation/
     - assets/image/
     - assets/network/ligg-candidates.txt
-    - assets/models/deepghs-face-detect-v1.4-n_float32.tflite
-    - assets/models/deepghs-face-detect-v1.4-n.LICENSE.txt
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

@@ -47,6 +47,7 @@ final class DanmakuFaceAnalysis {
   Timer? _cooldown;
   Timer? _overlayExpiry;
   Future<void>? _inFlight;
+  Future<void>? _detectorRelease;
   Future<void>? _disposal;
   int _generation = 0;
   int _stableSamples = 0;
@@ -83,7 +84,12 @@ final class DanmakuFaceAnalysis {
   }
 
   void _trySample() {
-    if (!_active || _inFlight != null || _cooldown != null) return;
+    if (!_active ||
+        _inFlight != null ||
+        _cooldown != null ||
+        _detectorRelease != null) {
+      return;
+    }
     final generation = _generation;
     final started = _clock.elapsed;
     _inFlight = _sample(generation).whenComplete(() {
@@ -180,12 +186,30 @@ final class DanmakuFaceAnalysis {
 
   Future<void> dispose() => _disposal ??= _dispose();
 
+  Future<void> releaseDetector() {
+    suspend();
+    return _detectorRelease ??= _releaseDetector().whenComplete(() {
+      _detectorRelease = null;
+      _trySample();
+    });
+  }
+
+  Future<void> _releaseDetector() async {
+    await _inFlight;
+    final detector = _detector;
+    _detector = null;
+    try {
+      await detector?.dispose();
+    } finally {
+      _failed = false;
+    }
+  }
+
   Future<void> _dispose() async {
     _disposed = true;
-    suspend();
+    final release = releaseDetector();
     unawaited(_changes.close());
-    await _inFlight;
-    await _detector?.dispose();
+    await release;
   }
 }
 

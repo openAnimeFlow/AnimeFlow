@@ -102,5 +102,6 @@ class SettingKey {
       downloadedFonts = 'downloaded_fonts',
       downloadedFontsMeta = 'downloaded_fonts_meta',
       fontRepoUseCdn = 'font_repo_use_cdn',
-      fontRepoMirror = 'font_repo_mirror';
+      fontRepoMirror = 'font_repo_mirror',
+      danmakuFaceModelMirror = 'danmaku_face_model_mirror';
 }

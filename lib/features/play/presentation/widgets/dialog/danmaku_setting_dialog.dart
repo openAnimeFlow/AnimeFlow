@@ -5,11 +5,14 @@ import 'package:anime_flow/features/play/presentation/widgets/player_settings_sh
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
+import 'package:anime_flow/features/play/presentation/providers/danmaku_face_model_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
+import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
+import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,8 +153,19 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
   }
 
   Future<void> _setFaceAnalysis(bool enabled) async {
+    if (_savingFaceAnalysis) return;
     setState(() => _savingFaceAnalysis = true);
     try {
+      if (enabled &&
+          ref.read(danmakuFaceModelProvider).value?.isReady != true) {
+        await appNavigatorOf(context).openSettings<void>(
+          destination: SettingsDestination.danmaku,
+        );
+        if (!mounted ||
+            ref.read(danmakuFaceModelProvider).value?.isReady != true) {
+          return;
+        }
+      }
       await playController.setFaceAnalysisEnabled(enabled);
     } catch (_) {
       if (mounted) {
@@ -177,7 +191,8 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
       playStateProvider.select((state) => state.switchingKernel),
     );
     final faceAnalysisAvailable = playController.faceAnalysis != null &&
-        playController.playbackCoordinator.capabilities.supportsVideoFrameReadback;
+        playController
+            .playbackCoordinator.capabilities.supportsVideoFrameReadback;
     final preferences = ref.read(playPreferencesProvider);
     final speed = preferences.danmakuSpeed;
     final fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];
@@ -222,17 +237,37 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.danmakuFaceAnalysis),
-                    value: faceAnalysisAvailable &&
-                        playController.faceAnalysisEnabled,
-                    onChanged: faceAnalysisAvailable &&
-                            !switchingKernel &&
-                            !_savingFaceAnalysis
-                        ? _setFaceAnalysis
-                        : null,
-                  ),
+                  Consumer(builder: (context, ref, _) {
+                    final model = ref.watch(danmakuFaceModelProvider);
+                    final installed =
+                        !model.isLoading && model.value?.isReady == true;
+                    if (faceAnalysisAvailable && !installed) {
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.danmakuFaceAnalysis),
+                        subtitle: model.value?.download != null
+                            ? Text(l10n.downloading)
+                            : null,
+                        trailing: const Icon(Icons.download_outlined),
+                        onTap: switchingKernel || _savingFaceAnalysis
+                            ? null
+                            : () => _setFaceAnalysis(true),
+                      );
+                    }
+                    return SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.danmakuFaceAnalysis),
+                      value: installed &&
+                          faceAnalysisAvailable &&
+                          playController.faceAnalysisEnabled,
+                      onChanged: installed &&
+                              faceAnalysisAvailable &&
+                              !switchingKernel &&
+                              !_savingFaceAnalysis
+                          ? _setFaceAnalysis
+                          : null,
+                    );
+                  }),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

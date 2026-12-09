@@ -260,6 +260,49 @@ void main() {
     });
   });
 
+  test(
+      'model release drains inference and a later install creates a new detector',
+      () {
+    fakeAsync((async) {
+      final first = _Detector();
+      final replacement = _Detector();
+      var loads = 0;
+      final analysis = DanmakuFaceAnalysis(
+        createDetector: () async => loads++ == 0 ? first : replacement,
+        readFrame: () async => _frame(Duration.zero),
+        reportError: (error, _) => fail('$error'),
+      );
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+      first.requests.single.complete([_face]);
+      async.flushMicrotasks();
+      expect(analysis.latest?.faces, [_face]);
+      async.elapse(const Duration(milliseconds: 200));
+      expect(first.requests, hasLength(2));
+
+      var released = false;
+      unawaited(analysis.releaseDetector().then((_) => released = true));
+      async.flushMicrotasks();
+      expect(analysis.latest, isNull);
+      expect(released, isFalse);
+      first.requests.last.complete([_face]);
+      async.flushMicrotasks();
+      expect(released, isTrue);
+      expect(first.disposals, 1);
+      expect(analysis.latest, isNull);
+
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+      expect(loads, 2);
+      replacement.requests.single.complete([_face]);
+      async.flushMicrotasks();
+      expect(analysis.latest?.faces, [_face]);
+      unawaited(analysis.dispose());
+      async.flushMicrotasks();
+      expect(replacement.disposals, 1);
+    });
+  });
+
   test('reports detector initialization failure once without retrying', () {
     fakeAsync((async) {
       final errors = <Object>[];

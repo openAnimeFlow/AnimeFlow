@@ -57,7 +57,7 @@ void main() {
     expect(preferences.danmakuFaceAnalysis, isFalse);
   });
 
-  test('toggling danmaku suspends and resumes face sampling', () {
+  test('face sampling waits for the model and follows danmaku visibility', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     fakeAsync((async) {
@@ -66,6 +66,7 @@ void main() {
       final state = _State();
       var modelLoads = 0;
       var frameReads = 0;
+      var modelReady = false;
       final factory = _Factory()
         ..readAnalysisFrame = () async {
           frameReads++;
@@ -81,6 +82,7 @@ void main() {
       final session = _Session(
         factory,
         state: state,
+        isFaceModelReady: () => modelReady,
         createFaceDetector: () async {
           modelLoads++;
           return detector;
@@ -100,6 +102,12 @@ void main() {
       expect(frameReads, 0);
 
       session.toggleDanmaku();
+      async.elapse(const Duration(milliseconds: 500));
+      expect(modelLoads, 0);
+      expect(frameReads, 0);
+
+      modelReady = true;
+      session.refreshFaceAnalysis();
       async.flushMicrotasks();
       expect(session.faceAnalysis?.latest?.faces, [face]);
       expect(frameReads, 1);
@@ -115,6 +123,23 @@ void main() {
       expect(frameReads, 2);
       expect(modelLoads, 1);
       expect(session.faceAnalysis?.latest?.faces, [face]);
+      unawaited(session.setFaceAnalysisEnabled(false));
+      async.flushMicrotasks();
+      expect(StoredPlayPreferences().danmakuFaceAnalysis, isFalse);
+      expect(session.faceAnalysis?.latest, isNull);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(frameReads, 2);
+
+      unawaited(session.setFaceAnalysisEnabled(true));
+      async.flushMicrotasks();
+      expect(StoredPlayPreferences().danmakuFaceAnalysis, isTrue);
+      expect(frameReads, 3);
+      expect(session.faceAnalysis?.latest?.faces, [face]);
+      modelReady = false;
+      session.refreshFaceAnalysis();
+      expect(session.faceAnalysis?.latest, isNull);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(frameReads, 3);
       session.dispose();
       async.flushMicrotasks();
     });
@@ -752,7 +777,9 @@ class _Session extends PlaySession {
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
     DanmakuFaceDetectorFactory? createFaceDetector,
-  }) : this._(factory, state ?? _State(), history, progress, createFaceDetector);
+    bool Function()? isFaceModelReady,
+  }) : this._(factory, state ?? _State(), history, progress, createFaceDetector,
+            isFaceModelReady);
 
   _Session._(
     _Factory factory,
@@ -760,6 +787,7 @@ class _Session extends PlaySession {
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
     DanmakuFaceDetectorFactory? createFaceDetector,
+    bool Function()? isFaceModelReady,
   ) : super(
           preferences: StoredPlayPreferences(),
           platform: NativePlaybackPlatform(),
@@ -784,6 +812,7 @@ class _Session extends PlaySession {
           ),
           engineFactory: factory.create,
           createFaceDetector: createFaceDetector,
+          isFaceModelReady: isFaceModelReady,
           setEpisodeWatched: (
               {required subjectId, required episodeId, required watched}) {},
         ) {

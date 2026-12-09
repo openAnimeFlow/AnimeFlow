@@ -1297,7 +1297,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuChineseConversion => '简繁转换';
 
   @override
-  String get danmakuFaceAnalysis => '人物脸部避让';
+  String get danmakuFaceAnalysis => '弹幕避让';
+
+  @override
+  String get danmakuFaceModelDownload => '下载模型';
+
+  @override
+  String get danmakuFaceModelActive => '使用中';
+
+  @override
+  String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
 
   @override
   String get danmakuChineseNone => '关闭';
@@ -4052,7 +4064,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get danmakuChineseConversion => '简繁转换';
 
   @override
-  String get danmakuFaceAnalysis => '人物脸部避让';
+  String get danmakuFaceAnalysis => '弹幕避让';
+
+  @override
+  String get danmakuFaceModelDownload => '下载模型';
+
+  @override
+  String get danmakuFaceModelActive => '使用中';
+
+  @override
+  String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
 
   @override
   String get danmakuChineseNone => '关闭';
@@ -6806,7 +6830,19 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get danmakuChineseConversion => '簡繁轉換';
 
   @override
-  String get danmakuFaceAnalysis => '人物臉部避讓';
+  String get danmakuFaceAnalysis => '彈幕避讓';
+
+  @override
+  String get danmakuFaceModelDownload => '下載模型';
+
+  @override
+  String get danmakuFaceModelActive => '使用中';
+
+  @override
+  String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';
 
   @override
   String get danmakuChineseNone => '關閉';
@@ -9561,7 +9597,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get danmakuChineseConversion => '簡繁轉換';
 
   @override
-  String get danmakuFaceAnalysis => '人物臉部避讓';
+  String get danmakuFaceAnalysis => '彈幕避讓';
+
+  @override
+  String get danmakuFaceModelDownload => '下載模型';
+
+  @override
+  String get danmakuFaceModelActive => '使用中';
+
+  @override
+  String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';
 
   @override
   String get danmakuChineseNone => '關閉';

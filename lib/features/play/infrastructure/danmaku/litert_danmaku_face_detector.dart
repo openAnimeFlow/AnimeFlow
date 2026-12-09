@@ -5,8 +5,6 @@ import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
-import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_litert/flutter_litert.dart';
 
 /// Runs the pinned DeepGHS detector on one background isolate per session.
@@ -21,28 +19,15 @@ final class LiteRtDanmakuFaceDetector implements DanmakuFaceDetector {
   Future<List<DanmakuFaceBox>>? _pending;
   Future<void>? _disposal;
 
-  static Future<LiteRtDanmakuFaceDetector> openBundled() async {
-    final data = await rootBundle.load(_modelAsset);
-    return open(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-  }
-
-  /// Opens a model compatible with this detector's input and output.
-  static Future<LiteRtDanmakuFaceDetector> open(
-    Uint8List model, {
-    String expectedSha256 = _modelSha256,
-  }) async {
+  /// Opens the installed model file directly in the inference isolate.
+  static Future<LiteRtDanmakuFaceDetector> open(String modelPath) async {
     final port = ReceivePort();
     final replies = StreamIterator<Object?>(port);
     Isolate? worker;
     try {
       worker = await Isolate.spawn(
         _worker,
-        (
-          port.sendPort,
-          TransferableTypedData.fromList([model]),
-          expectedSha256
-        ),
+        (port.sendPort, modelPath),
         onExit: port.sendPort,
         onError: port.sendPort,
         debugName: 'Anime face detection',
@@ -100,21 +85,14 @@ final class LiteRtDanmakuFaceDetector implements DanmakuFaceDetector {
   }
 }
 
-const _modelAsset = 'assets/models/deepghs-face-detect-v1.4-n_float32.tflite';
-const _modelSha256 = 'a18a6de3db567e7bc9878cdff8807974ee04c39916f262740a337460cf4a9ab2';
 const _inputSize = 640;
 const _candidates = 8400;
 const _confidence = 0.25;
 const _nmsIou = 0.7;
 
-Future<void> _worker((SendPort, TransferableTypedData, String) startup) async {
-  final (reply, data, expectedSha256) = startup;
-  final modelBytes = data.materialize().asUint8List();
-  if (sha256.convert(modelBytes).toString() != expectedSha256) {
-    throw StateError('Unexpected SHA-256 for the anime face model');
-  }
-
-  var model = CompiledModel.fromBufferWithConfig(modelBytes);
+Future<void> _worker((SendPort, String) startup) async {
+  final (reply, modelPath) = startup;
+  var model = CompiledModel.fromFileWithConfig(modelPath);
   final mailbox = ReceivePort();
   try {
     final input = Float32List(_inputSize * _inputSize * 3);
@@ -136,8 +114,8 @@ Future<void> _worker((SendPort, TransferableTypedData, String) startup) async {
         } on StateError {
           if (!model.accelerators.contains(Accelerator.gpu)) rethrow;
           model.close();
-          model = CompiledModel.fromBufferWithConfig(
-            modelBytes,
+          model = CompiledModel.fromFileWithConfig(
+            modelPath,
             config: const CompiledModelConfig.cpu(),
           );
           output = _runModel(model, input);

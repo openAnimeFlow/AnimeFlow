@@ -55,6 +55,7 @@ void main() {
     final oldRead = coordinator.readAnalysisFrame();
 
     final seeking = coordinator.seek(const Duration(seconds: 10));
+    expect(coordinator.isSeeking, isTrue);
     final latestSeek = coordinator.seek(const Duration(seconds: 20));
     try {
       await seekStarted.future.timeout(const Duration(seconds: 2));
@@ -63,6 +64,7 @@ void main() {
       expect(await coordinator.readAnalysisFrame(), isNull);
       finishSeek.complete();
       await latestSeekStarted.future.timeout(const Duration(seconds: 2));
+      expect(coordinator.isSeeking, isTrue);
       expect(await coordinator.readAnalysisFrame(), isNull);
     } finally {
       if (!capture.isCompleted) capture.complete(frame);
@@ -71,6 +73,7 @@ void main() {
       await seeking;
       await latestSeek;
     }
+    expect(coordinator.isSeeking, isFalse);
     expect(await coordinator.readAnalysisFrame(), same(frame));
   });
 

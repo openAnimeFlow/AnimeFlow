@@ -46,6 +46,7 @@ class PlaybackCoordinator {
       _engine ?? (throw StateError('PlaybackCoordinator has no active engine'));
 
   PlayerKernel get kernel => _activeEngine.kernel;
+  bool get isSeeking => _analysisSampling.isSeeking;
   PlayerSurface get videoSurface =>
       (_activeEngine as PlayerSurfaceSource).videoSurface;
   Stream<PlayerEvent> get events => _events.stream;

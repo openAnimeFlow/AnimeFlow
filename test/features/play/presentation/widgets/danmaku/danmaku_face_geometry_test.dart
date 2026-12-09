@@ -83,7 +83,7 @@ void main() {
     expect(_alpha(result, 20, 50), 255);
   });
 
-  test('feathers inward from the existing ellipse boundary', () async {
+  test('fades at the same rate across the original ellipse boundary', () async {
     final result = await _paintMaskedDanmaku(
       _frame(const [DanmakuFaceBox(0.3, 0.3, 0.7, 0.7, 1)]),
       BoxFit.fill,
@@ -91,7 +91,12 @@ void main() {
     expect(_alpha(result, 136, 100), 0);
     expect(_alpha(result, 140, 100), inExclusiveRange(0, 255));
     expect(_alpha(result, 145, 100), greaterThan(_alpha(result, 140, 100)));
-    expect(_alpha(result, 149, 100), 255);
+    expect(
+      _alpha(result, 149, 100),
+      closeTo((_alpha(result, 145, 100) + _alpha(result, 153, 100)) / 2, 3),
+    );
+    expect(_alpha(result, 154, 100), inExclusiveRange(128, 255));
+    expect(_alpha(result, 159, 100), 255);
   });
 
   test('keeps a large mask aligned when the texture is downscaled', () async {
@@ -103,7 +108,8 @@ void main() {
     );
     expect(_alpha(result, 780, 200, width: 1000), 0);
     expect(_alpha(result, 825, 200, width: 1000), inExclusiveRange(0, 255));
-    expect(_alpha(result, 865, 200, width: 1000), 255);
+    expect(_alpha(result, 865, 200, width: 1000), inExclusiveRange(128, 160));
+    expect(_alpha(result, 940, 200, width: 1000), 255);
   });
 
   test('keeps black bars visible and restores opacity after clearing',

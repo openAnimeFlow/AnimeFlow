@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 
 import 'video_face_projection.dart';
 
+/// 在视频显示区域绘制人脸检测结果的调试矩形框。
+///
+/// 弹幕避让的椭圆遮罩由 `DanmakuFaceClip` 绘制。
 class FaceAnalysisOverlay extends StatelessWidget {
   const FaceAnalysisOverlay(
       {super.key, required this.analysis, required this.fit});

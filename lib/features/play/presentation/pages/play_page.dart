@@ -444,7 +444,7 @@ class _ContentViewState extends ConsumerState<_ContentView>
                                   }
                                 },
                                 onSend: onSendDanmaku,
-                                onClose: playSession.danmaku.toggleEnabled,
+                                onClose: playSession.toggleDanmaku,
                               ),
                             );
                           },

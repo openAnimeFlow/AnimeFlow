@@ -117,6 +117,7 @@ class _RenderDanmakuFaceClip extends RenderProxyBox {
 
   const ellipseScale = 1.2;
   const featherStart = 0.8;
+  const featherEnd = 1.2;
   final videoRect = projection.videoRect.intersect(Offset.zero & size);
   final ovals = <Rect>[];
   Rect? maskBounds;
@@ -124,8 +125,8 @@ class _RenderDanmakuFaceClip extends RenderProxyBox {
     if (!face.isFinite || face.isEmpty) continue;
     final oval = Rect.fromCenter(
       center: face.center,
-      width: face.width * ellipseScale,
-      height: face.height * ellipseScale,
+      width: face.width * ellipseScale * featherEnd,
+      height: face.height * ellipseScale * featherEnd,
     );
     if (!oval.overlaps(videoRect)) continue;
     ovals.add(oval);
@@ -150,7 +151,7 @@ class _RenderDanmakuFaceClip extends RenderProxyBox {
     Offset.zero,
     1,
     const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
-    const [0, featherStart, 1],
+    const [0, featherStart / featherEnd, 1],
   );
   final paint = Paint()..shader = gradient;
   for (final oval in ovals) {

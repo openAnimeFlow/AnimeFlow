@@ -62,6 +62,8 @@ class DanmakuSession {
     onDanmaku: _dispatch,
   );
 
+  bool get enabled => _store.value.enabled;
+
   DanmakuCanvas? get canvas => _canvas;
   set canvas(DanmakuCanvas? value) {
     if (identical(_canvas, value)) return;
@@ -238,8 +240,8 @@ class DanmakuSession {
 
   void toggleEnabled() {
     _store.toggleEnabled();
-    saveEnabled(_store.value.enabled);
-    if (!_store.value.enabled) clearCanvas();
+    saveEnabled(enabled);
+    if (!enabled) clearCanvas();
   }
 
   void togglePlatformVisibility(String platform) {

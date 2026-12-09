@@ -230,7 +230,7 @@ class _BottomControlsContent extends ConsumerWidget {
               IconButton(
                 tooltip: danmakuOn ? l10n.turnOffDanmaku : l10n.turnOnDanmaku,
                 onPressed: () {
-                  playController.danmaku.toggleEnabled();
+                  playController.toggleDanmaku();
                   videoUiStateController.restartControlsAutoHideTimer();
                 },
                 icon: Icon(

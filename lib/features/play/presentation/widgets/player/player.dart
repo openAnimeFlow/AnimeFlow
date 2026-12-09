@@ -130,6 +130,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         const Positioned.fill(
           child: DanmakuView(),
         ),
+        // 在视频显示区域绘制人脸检测结果的调试矩形框 (尽在debug模式启用)
         if (overlayAnalysis case final analysis?)
           Positioned.fill(
             child: Consumer(builder: (context, ref, child) {

@@ -466,6 +466,12 @@ class PlaySession {
     }
   }
 
+  void toggleDanmaku() {
+    if (_isDisposed) return;
+    danmaku.toggleEnabled();
+    _syncFaceAnalysis(_readPlayState());
+  }
+
   void setFaceAnalysisForeground(bool foreground) {
     final analysis = _faceAnalysis;
     if (analysis == null || _isDisposed) return;
@@ -503,6 +509,7 @@ class PlaySession {
   void _syncFaceAnalysis(PlayState state) {
     _faceAnalysis?.updatePlayback(
       active: _faceAnalysisEnabled &&
+          danmaku.enabled &&
           _faceAnalysisForeground &&
           _faceAnalysisSourceReady &&
           state.kernel == PlayerKernel.mediaKit &&

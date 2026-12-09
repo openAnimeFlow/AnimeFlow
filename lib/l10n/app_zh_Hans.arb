@@ -443,7 +443,7 @@
   "longPressFastForwardSpeed": "长按快进速度",
   "danmakuDisplayType": "弹幕显示类型",
   "danmakuChineseConversion": "简繁转换",
-  "danmakuFaceAnalysis": "人脸检测（调试）",
+  "danmakuFaceAnalysis": "人物脸部避让",
   "danmakuChineseNone": "关闭",
   "danmakuChineseToTraditional": "简体转繁体",
   "danmakuChineseToSimplified": "繁体转简体",

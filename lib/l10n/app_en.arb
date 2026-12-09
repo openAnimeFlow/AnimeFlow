@@ -441,7 +441,7 @@
   "longPressFastForwardSpeed": "Long-press fast-forward speed",
   "danmakuDisplayType": "Danmaku display type",
   "danmakuChineseConversion": "Chinese conversion",
-  "danmakuFaceAnalysis": "Face detection (debug)",
+  "danmakuFaceAnalysis": "Avoid covering faces",
   "danmakuChineseNone": "Off",
   "danmakuChineseToTraditional": "Simplified to traditional",
   "danmakuChineseToSimplified": "Traditional to simplified",

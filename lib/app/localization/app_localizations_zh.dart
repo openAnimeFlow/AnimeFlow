@@ -1297,7 +1297,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuChineseConversion => '简繁转换';
 
   @override
-  String get danmakuFaceAnalysis => '人脸检测（调试）';
+  String get danmakuFaceAnalysis => '人物脸部避让';
 
   @override
   String get danmakuChineseNone => '关闭';
@@ -4052,7 +4052,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get danmakuChineseConversion => '简繁转换';
 
   @override
-  String get danmakuFaceAnalysis => '人脸检测（调试）';
+  String get danmakuFaceAnalysis => '人物脸部避让';
 
   @override
   String get danmakuChineseNone => '关闭';
@@ -6806,7 +6806,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get danmakuChineseConversion => '簡繁轉換';
 
   @override
-  String get danmakuFaceAnalysis => '人臉偵測（偵錯）';
+  String get danmakuFaceAnalysis => '人物臉部避讓';
 
   @override
   String get danmakuChineseNone => '關閉';
@@ -9561,7 +9561,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get danmakuChineseConversion => '簡繁轉換';
 
   @override
-  String get danmakuFaceAnalysis => '人臉偵測（偵錯）';
+  String get danmakuFaceAnalysis => '人物臉部避讓';
 
   @override
   String get danmakuChineseNone => '關閉';

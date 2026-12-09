@@ -1327,7 +1327,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuChineseConversion => 'Chinese conversion';
 
   @override
-  String get danmakuFaceAnalysis => 'Face detection (debug)';
+  String get danmakuFaceAnalysis => 'Avoid covering faces';
 
   @override
   String get danmakuChineseNone => 'Off';

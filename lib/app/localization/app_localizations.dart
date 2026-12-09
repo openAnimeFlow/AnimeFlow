@@ -2531,7 +2531,7 @@ abstract class AppLocalizations {
   /// No description provided for @danmakuFaceAnalysis.
   ///
   /// In zh_Hans, this message translates to:
-  /// **'人脸检测（调试）'**
+  /// **'人物脸部避让'**
   String get danmakuFaceAnalysis;
 
   /// No description provided for @danmakuChineseNone.

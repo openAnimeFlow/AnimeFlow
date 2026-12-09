@@ -441,7 +441,7 @@
   "longPressFastForwardSpeed": "長按快進速度",
   "danmakuDisplayType": "彈幕顯示類型",
   "danmakuChineseConversion": "簡繁轉換",
-  "danmakuFaceAnalysis": "人臉偵測（偵錯）",
+  "danmakuFaceAnalysis": "人物臉部避讓",
   "danmakuChineseNone": "關閉",
   "danmakuChineseToTraditional": "簡體轉繁體",
   "danmakuChineseToSimplified": "繁體轉簡體",

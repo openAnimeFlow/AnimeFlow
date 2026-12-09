@@ -513,7 +513,6 @@ class PlaySession {
           _pendingSeekPosition == null &&
           _resumeAfterManualSeek == null &&
           _faceAnalysisPendingSeeks == 0,
-      position: state.position,
     );
   }
 

@@ -33,17 +33,17 @@ void main() {
       );
       analysis.changes.listen(results.add);
 
-      analysis.updatePlayback(active: false, position: position);
+      analysis.updatePlayback(active: false);
       async.flushMicrotasks();
       expect(creations, 0);
-      analysis.updatePlayback(active: true, position: position);
+      analysis.updatePlayback(active: true);
       async.flushMicrotasks();
       async.elapse(const Duration(milliseconds: 600));
       expect(detector.requests, hasLength(1));
 
       analysis.suspend();
       position = const Duration(seconds: 5);
-      analysis.updatePlayback(active: true, position: position);
+      analysis.updatePlayback(active: true);
       expect(detector.requests, hasLength(1));
       detector.requests[0].complete([_face]);
       async.flushMicrotasks();
@@ -55,7 +55,7 @@ void main() {
       async.flushMicrotasks();
       expect(analysis.latest?.position, position);
       expect(analysis.latest?.faces, [_face]);
-      analysis.updatePlayback(active: false, position: position);
+      analysis.updatePlayback(active: false);
       async.elapse(const Duration(seconds: 1));
       expect(results.last, isNull);
       expect(detector.requests, hasLength(2));
@@ -65,7 +65,39 @@ void main() {
     });
   });
 
-  test('clears an expired overlay and rejects an already outdated result', () {
+  test('holds face boxes between samples at 4x playback', () {
+    fakeAsync((async) {
+      final detector = _Detector();
+      final results = <DanmakuFaceAnalysisResult?>[];
+      final analysis = DanmakuFaceAnalysis(
+        createDetector: () async => detector,
+        readFrame: () async => _frame(async.elapsed * 4),
+        reportError: (error, _) => fail('$error'),
+        clock: async.getClock(DateTime(2026)).stopwatch(),
+      );
+      analysis.changes.listen(results.add);
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 120));
+      detector.requests.single.complete([_face]);
+      async.flushMicrotasks();
+
+      async.elapse(const Duration(milliseconds: 200));
+      expect(detector.requests, hasLength(2));
+      expect(analysis.latest?.position, Duration.zero);
+      detector.requests.last.complete([_face]);
+      async.flushMicrotasks();
+
+      expect(results.map((result) => result?.position), [
+        Duration.zero,
+        const Duration(milliseconds: 800),
+      ]);
+      unawaited(analysis.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('clears an expired overlay and rejects a late inference', () {
     fakeAsync((async) {
       final detector = _Detector();
       var position = Duration.zero;
@@ -73,19 +105,18 @@ void main() {
         createDetector: () async => detector,
         readFrame: () async => _frame(position),
         reportError: (error, _) => fail('$error'),
+        clock: async.getClock(DateTime(2026)).stopwatch(),
       );
-      analysis.updatePlayback(active: true, position: position);
+      analysis.updatePlayback(active: true);
       async.flushMicrotasks();
       detector.requests.single.complete([_face]);
       async.flushMicrotasks();
       expect(analysis.latest?.faces, [_face]);
 
       position = const Duration(milliseconds: 200);
-      analysis.updatePlayback(active: true, position: position);
       async.elapse(const Duration(milliseconds: 200));
       expect(detector.requests, hasLength(2));
-      position = const Duration(milliseconds: 601);
-      analysis.updatePlayback(active: true, position: position);
+      async.elapse(const Duration(milliseconds: 401));
       expect(analysis.latest, isNull);
       detector.requests.last.complete([_face]);
       async.flushMicrotasks();
@@ -110,7 +141,7 @@ void main() {
         ),
         reportError: (error, _) => fail('$error'),
       );
-      analysis.updatePlayback(active: true, position: position);
+      analysis.updatePlayback(active: true);
       async.flushMicrotasks();
       detector.requests.single.complete([_face]);
       async.flushMicrotasks();
@@ -118,7 +149,6 @@ void main() {
 
       pixel = 255;
       position = const Duration(milliseconds: 200);
-      analysis.updatePlayback(active: true, position: position);
       async.elapse(const Duration(milliseconds: 200));
       expect(detector.requests, hasLength(2));
       expect(analysis.latest, isNull);
@@ -141,7 +171,7 @@ void main() {
         readFrame: () async => _frame(Duration.zero),
         reportError: (error, _) => fail('$error'),
       );
-      analysis.updatePlayback(active: true, position: Duration.zero);
+      analysis.updatePlayback(active: true);
       unawaited(analysis.dispose());
       loading.complete(detector);
       async.flushMicrotasks();
@@ -158,9 +188,9 @@ void main() {
         readFrame: () async => _frame(Duration.zero),
         reportError: (error, _) => errors.add(error),
       );
-      analysis.updatePlayback(active: true, position: Duration.zero);
+      analysis.updatePlayback(active: true);
       async.elapse(const Duration(seconds: 1));
-      analysis.updatePlayback(active: true, position: Duration.zero);
+      analysis.updatePlayback(active: true);
       async.elapse(const Duration(seconds: 1));
       expect(errors, hasLength(1));
       expect(analysis.latest, isNull);

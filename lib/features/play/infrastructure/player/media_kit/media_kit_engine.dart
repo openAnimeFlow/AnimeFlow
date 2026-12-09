@@ -245,6 +245,7 @@ class MediaKitEngine
 
     _readingAnalysisFrame = true;
     final before = player.state.position;
+    final capture = Stopwatch()..start();
     try {
       final frame = await controller.readVideoFrame(
         scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
@@ -258,7 +259,7 @@ class MediaKitEngine
           !identical(controller, _videoController.value) ||
           after < before ||
           player.state.buffering ||
-          after - before > const Duration(milliseconds: 300)) {
+          capture.elapsed > const Duration(milliseconds: 300)) {
         return null;
       }
 

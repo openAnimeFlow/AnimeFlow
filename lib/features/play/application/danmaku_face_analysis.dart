@@ -25,21 +25,24 @@ final class DanmakuFaceAnalysis {
     required this.createDetector,
     required this.readFrame,
     required this.reportError,
-  });
+    Stopwatch? clock,
+  }) : _clock = (clock ?? Stopwatch())..start();
 
   static const _sampleInterval = Duration(milliseconds: 200);
-  static const _maxMediaAge = Duration(milliseconds: 400);
+  static const _sampleDeadline = Duration(milliseconds: 400);
+  static const _overlayLifetime = Duration(milliseconds: 400);
   final DanmakuFaceDetectorFactory createDetector;
   final Future<VideoAnalysisFrame?> Function() readFrame;
   final void Function(Object, StackTrace) reportError;
+  final Stopwatch _clock;
   final _changes = StreamController<DanmakuFaceAnalysisResult?>.broadcast();
   DanmakuFaceAnalysisResult? _latest;
   Uint8List? _previousColors;
   DanmakuFaceDetector? _detector;
   Timer? _cooldown;
+  Timer? _overlayExpiry;
   Future<void>? _inFlight;
   Future<void>? _disposal;
-  Duration _position = Duration.zero;
   int _generation = 0;
   bool _active = false;
   bool _failed = false;
@@ -48,15 +51,12 @@ final class DanmakuFaceAnalysis {
   Stream<DanmakuFaceAnalysisResult?> get changes => _changes.stream;
   DanmakuFaceAnalysisResult? get latest => _latest;
 
-  void updatePlayback({required bool active, required Duration position}) {
+  void updatePlayback({required bool active}) {
     if (_disposed || _failed) return;
-    _position = position;
     if (!active) {
       if (_active) suspend();
       return;
     }
-    final result = _latest;
-    if (result != null && !_isCurrent(result.position)) _publish(null);
     if (_active) return;
     _active = true;
     _trySample();
@@ -88,8 +88,9 @@ final class DanmakuFaceAnalysis {
     try {
       final detector = _detector ??= await createDetector();
       if (!acceptsResult()) return;
+      final sampleStarted = _clock.elapsed;
       final frame = await readFrame();
-      if (!acceptsResult() || frame == null || !_isCurrent(frame.position)) {
+      if (!acceptsResult() || frame == null || _sampleExpired(sampleStarted)) {
         return;
       }
       final previousColors = _previousColors;
@@ -101,7 +102,7 @@ final class DanmakuFaceAnalysis {
         _publish(null);
       }
       final faces = await detector.detect(frame);
-      if (!acceptsResult() || !_isCurrent(frame.position)) return;
+      if (!acceptsResult() || _sampleExpired(sampleStarted)) return;
       final previous = _latest;
       final canSmooth = previous != null &&
           previous.width == frame.width &&
@@ -125,11 +126,15 @@ final class DanmakuFaceAnalysis {
     }
   }
 
-  bool _isCurrent(Duration position) =>
-      (_position - position).abs() <= _maxMediaAge;
+  bool _sampleExpired(Duration started) =>
+      _clock.elapsed - started > _sampleDeadline;
 
   void _publish(DanmakuFaceAnalysisResult? value) {
     if (identical(_latest, value) || _changes.isClosed) return;
+    _overlayExpiry?.cancel();
+    _overlayExpiry = value == null
+        ? null
+        : Timer(_overlayLifetime, () => _publish(null));
     _latest = value;
     _changes.add(value);
   }

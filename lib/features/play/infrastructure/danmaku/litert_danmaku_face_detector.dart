@@ -165,6 +165,10 @@ void _writeRgbInput(Float32List input, Uint8List bytes, int width, int height) {
   if (width <= 0 || height <= 0 || bytes.length != width * height * 4) {
     throw const FormatException('Invalid analysis pixel layout');
   }
+  if (width == _inputSize) {
+    _writeRgbInputAtNativeWidth(input, bytes, height);
+    return;
+  }
   final column = List.generate(_inputSize, (x) => _sourceSample(x, width));
   for (var y = 0; y < _inputSize; y++) {
     final (firstRow, nextRow, wy) = _sourceSample(y, height);
@@ -185,6 +189,30 @@ void _writeRgbInput(Float32List input, Uint8List bytes, int width, int height) {
         input[(y * _inputSize + x) * 3 + channel] =
             (top + (bottom - top) * wy) / 255.0;
       }
+    }
+  }
+}
+
+void _writeRgbInputAtNativeWidth(
+  Float32List input,
+  Uint8List bytes,
+  int height,
+) {
+  const rowStride = _inputSize * 4;
+  var output = 0;
+  for (var y = 0; y < _inputSize; y++) {
+    final (firstRow, nextRow, weight) = _sourceSample(y, height);
+    var topPixel = firstRow * rowStride;
+    var bottomPixel = nextRow * rowStride;
+    final rowEnd = topPixel + rowStride;
+    while (topPixel < rowEnd) {
+      for (var channel = 2; channel >= 0; channel--) {
+        final top = bytes[topPixel + channel];
+        final bottom = bytes[bottomPixel + channel];
+        input[output++] = (top + (bottom - top) * weight) / 255.0;
+      }
+      topPixel += 4;
+      bottomPixel += 4;
     }
   }
 }

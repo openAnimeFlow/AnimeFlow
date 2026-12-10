@@ -1339,6 +1339,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuFaceModelSelect => 'Use this model';
 
   @override
+  String get danmakuModelApiUnknown =>
+      'The model API version could not be verified';
+
+  @override
+  String get danmakuModelApiUnsupported =>
+      'This model version requires a newer app';
+
+  @override
   String get danmakuFaceModelDeleteConfirmation =>
       'Delete this downloaded model?';
 

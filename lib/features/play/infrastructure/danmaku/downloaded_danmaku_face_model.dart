@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anime_flow/core/network/core/dio_factory.dart';
+import 'package:anime_flow/core/network/api/github_api.dart';
+import 'package:anime_flow/core/network/core/network_exception.dart';
+import 'package:anime_flow/core/settings/rules_mirror.dart';
 import 'package:anime_flow/features/play/domain/danmaku_face_model_store.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/litert_danmaku_face_detector.dart';
 import 'package:anime_flow/shared/models/download_info.dart';
@@ -12,16 +15,19 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   const DownloadedDanmakuFaceModel({
     required this.supportDirectory,
     required this.downloadFile,
-    this.fetchReleaseJson = _fetchReleaseJson,
   });
 
   static const _releaseApi = 'https://api.github.com/repos/openAnimeFlow'
       '/animeFlow-assets/releases/tags/models';
+  static const _catalogUrl = 'https://raw.githubusercontent.com/openAnimeFlow'
+      '/animeFlow-assets/main/models/catalog.json';
+  static const _legacyApiVersion = 1;
   static final _sha256Pattern = RegExp(r'^sha256:[a-f0-9]{64}$');
-  static final _filePattern = RegExp(r'^[^<>:"/\\|?*\x00-\x1f]+\.tflite$', caseSensitive: false);
-  static final _reservedFile = RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\.', caseSensitive: false);
+  static final _filePattern =
+      RegExp(r'^[^<>:"/\\|?*\x00-\x1f]+\.tflite$', caseSensitive: false);
+  static final _reservedFile =
+      RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\.', caseSensitive: false);
 
-  final Future<Map<String, dynamic>?> Function() fetchReleaseJson;
   final Future<Directory> Function() supportDirectory;
   final Future<void> Function(
     String url,
@@ -45,9 +51,51 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     return File(p.join((await _modelsDirectory()).path, name));
   }
 
-  static Future<Map<String, dynamic>?> _fetchReleaseJson() async =>
-      (await DioFactory.appUpdateDio.get<Map<String, dynamic>>(_releaseApi))
-          .data;
+  Future<Map<String, DanmakuFaceModelDetails>> _readCatalog(
+    RulesMirror mirror,
+  ) async {
+    Object? catalog;
+    try {
+      catalog = await GithubApi.fetchFile<Map<String, dynamic>>(
+        _catalogUrl,
+        mirror: mirror,
+      ).timeout(const Duration(seconds: 8));
+    } on NetworkException {
+      return const {};
+    } on FormatException {
+      return const {};
+    } on TimeoutException {
+      return const {};
+    }
+    if (catalog
+        case {'schemaVersion': 1, 'models': final List<Object?> models}) {
+      return {
+        for (final entry in models)
+          if (entry
+              case final Map<Object?, Object?> fields &&
+                  {'assetName': final String name} when _isModelName(name))
+            name: (
+              apiVersion: _parseApiVersion(fields['apiVersion']),
+              displayName: _localizedStrings(fields['displayName']),
+            ),
+      };
+    }
+    return const {};
+  }
+
+  static int? _parseApiVersion(Object? value) =>
+      value is int && value > 0 ? value : null;
+
+  static Map<String, String> _localizedStrings(Object? value) {
+    if (value is! Map) return const {};
+    return Map.unmodifiable({
+      for (final entry in value.entries)
+        if (entry
+            case MapEntry(key: final String locale, value: final String text)
+            when locale.isNotEmpty && text.trim().isNotEmpty)
+          locale: text.trim(),
+    });
+  }
 
   Future<bool> _isValid(File file, int size, String digest) async {
     if (!await file.exists() || await file.length() != size) {
@@ -61,19 +109,35 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     final metadata = File('${model.path}.json');
     final actualSize = await model.exists() ? await model.length() : 0;
     String? verifiedDigest;
+    int? apiVersion;
     try {
       final data = await metadata.exists()
           ? jsonDecode(await metadata.readAsString())
           : null;
-      if (data case {'size': final int size, 'digest': final String digest}
+      if (data
+          case final Map<Object?, Object?> fields &&
+              {'size': final int size, 'digest': final String digest}
           when size > 0 && _sha256Pattern.hasMatch(digest)) {
-        if (await _isValid(model, size, digest)) verifiedDigest = digest;
+        if (await _isValid(model, size, digest)) {
+          verifiedDigest = digest;
+          apiVersion = fields.containsKey('apiVersion')
+              ? _parseApiVersion(fields['apiVersion'])
+              : _legacyApiVersion;
+        }
       }
     } on FormatException {
       // Keep the local entry visible so a damaged model can be deleted.
     }
-    return (name: name, size: actualSize, digest: verifiedDigest);
+    return (
+      name: name,
+      size: actualSize,
+      digest: verifiedDigest,
+      apiVersion: apiVersion,
+    );
   }
+
+  static bool _canUse(DanmakuFaceModelInstallation model) =>
+      model.digest != null && supportsDanmakuModelApi(model.apiVersion);
 
   @override
   Future<DanmakuFaceModels> readInstallations() async {
@@ -96,10 +160,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     final selection = File(p.join(directory.path, 'selected'));
     final selected =
         await selection.exists() ? await selection.readAsString() : null;
-    final verified = installed.where((model) => model.digest != null);
+    final compatible = installed.where(_canUse);
     final active = selected == null
-        ? verified.firstOrNull
-        : verified.where((model) => model.name == selected).firstOrNull;
+        ? compatible.firstOrNull
+        : compatible.where((model) => model.name == selected).firstOrNull;
     return (installed: installed, activeName: active?.name);
   }
 
@@ -118,8 +182,8 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   @override
   Future<void> select(String name) async {
     final model = await _modelFile(name);
-    if ((await _readInstallation(model)).digest == null) {
-      throw StateError('Model is not verified');
+    if (!_canUse(await _readInstallation(model))) {
+      throw StateError('Model is not verified or uses an unsupported API');
     }
     await _saveSelection(model);
   }
@@ -131,10 +195,22 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   }
 
   @override
-  Future<List<DanmakuFaceModelRelease>> fetchRelease() async {
+  Future<List<DanmakuFaceModelRelease>> fetchRelease({
+    required DanmakuFaceModelRoute route,
+  }) async {
+    final mirror = switch (route) {
+      DanmakuFaceModelRoute.github => RulesMirror.direct,
+      DanmakuFaceModelRoute.ghProxy => RulesMirror.ghProxy,
+    };
+    final catalog = _readCatalog(mirror);
     final models = <DanmakuFaceModelRelease>[];
     final names = <String>{};
-    if (await fetchReleaseJson() case {'assets': final List<dynamic> assets}) {
+    final release = await GithubApi.fetchFile<Map<String, dynamic>>(
+      _releaseApi,
+      mirror: mirror,
+    );
+    if (release case {'assets': final List<dynamic> assets}) {
+      final details = await catalog;
       for (final asset in assets) {
         if (asset
             case {
@@ -158,8 +234,13 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
               !names.add(name.toLowerCase())) {
             continue;
           }
-          models.add(
-              (name: name, size: size, sha256Digest: digest, downloadUrl: url));
+          models.add((
+            name: name,
+            size: size,
+            sha256Digest: digest,
+            downloadUrl: url,
+            details: details[name],
+          ));
         }
       }
       return models;
@@ -173,6 +254,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     required DanmakuFaceModelRoute route,
     required void Function(double progress) onProgress,
   }) async {
+    final apiVersion = release.details?.apiVersion;
+    if (!supportsDanmakuModelApi(apiVersion)) {
+      throw StateError('Unsupported model API version: $apiVersion');
+    }
     final model = await _modelFile(release.name);
     final transportRoute = switch (route) {
       DanmakuFaceModelRoute.ghProxy => UpdateDownloadRoute.ghProxy,
@@ -207,6 +292,7 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
           jsonEncode({
             'size': release.size,
             'digest': release.sha256Digest,
+            'apiVersion': apiVersion,
           }),
           flush: true);
       if (!alreadyPresent) await partial.rename(model.path);
@@ -224,6 +310,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
         ? await selection.readAsString()
         : (await readInstallations()).activeName;
     if (name == null) throw StateError('No face model selected');
-    return LiteRtDanmakuFaceDetector.open((await _modelFile(name)).path);
+    final model = await _modelFile(name);
+    if (!_canUse(await _readInstallation(model))) {
+      throw StateError('Model is not verified or uses an unsupported API');
+    }
+    return LiteRtDanmakuFaceDetector.open(model.path);
   }
 }

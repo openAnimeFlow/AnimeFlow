@@ -445,6 +445,8 @@
   "danmakuFaceModelDownload": "下载模型",
   "danmakuFaceModelActive": "使用中",
   "danmakuFaceModelSelect": "使用此模型",
+  "danmakuModelApiUnknown": "暂无法确认模型的 API 版本",
+  "danmakuModelApiUnsupported": "此模型版本需要更新应用",
   "danmakuFaceModelDeleteConfirmation": "删除这个已下载的模型？",
   "danmakuChineseNone": "关闭",
   "danmakuChineseToTraditional": "简体转繁体",

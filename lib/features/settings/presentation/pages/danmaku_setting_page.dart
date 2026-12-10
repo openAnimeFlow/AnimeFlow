@@ -37,6 +37,10 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
   late RulesMirror _modelMirror = AppSettings.danmakuFaceModelMirror;
   bool _savingModelMirror = false;
 
+  DanmakuFaceModelRoute get _modelRoute => _modelMirror == RulesMirror.direct
+      ? DanmakuFaceModelRoute.github
+      : DanmakuFaceModelRoute.ghProxy;
+
   @override
   void initState() {
     super.initState();
@@ -407,7 +411,8 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
 
   Widget _buildFaceModelControls(AppLocalizations l10n) {
     final local = ref.watch(danmakuFaceModelProvider);
-    final remote = ref.watch(danmakuFaceModelReleaseProvider);
+    final releaseProvider = danmakuFaceModelReleaseProvider(_modelRoute);
+    final remote = ref.watch(releaseProvider);
     final models = local.value?.models;
     final download = local.value?.download;
     final busy = local.isLoading || local.value?.isUpdating == true;
@@ -420,6 +425,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
       if (download != null) download.release.name: download.release,
     };
     final names = {...releases.keys, ...installed.keys};
+    final locale = Localizations.localeOf(context);
     return _buildSection(l10n.danmakuFaceAnalysis, [
       ListTile(
         contentPadding: EdgeInsets.zero,
@@ -439,7 +445,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.loadFailed),
           trailing: TextButton(
-            onPressed: () => ref.invalidate(danmakuFaceModelReleaseProvider),
+            onPressed: () => ref.invalidate(releaseProvider),
             child: Text(l10n.retry),
           ),
         ),
@@ -454,18 +460,40 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
         ),
       if (names.isEmpty && remote.hasValue && !busy && !local.hasError)
         ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.noData)),
-      for (final name in names)
-        ListTile(
+      ...names.map((name) {
+        final release = releases[name];
+        final installation = installed[name];
+        final isActive = name == models?.activeName;
+        final details = release?.details;
+        final displayName = _modelText(details?.displayName, locale) ?? name;
+        final needsDownload =
+            release != null && release.sha256Digest != installation?.digest;
+        final canUseInstallation = installation?.digest != null &&
+            supportsDanmakuModelApi(installation?.apiVersion);
+        final apiVersion =
+            needsDownload ? details?.apiVersion : installation?.apiVersion;
+        final versionNotice = (needsDownload || installation?.digest != null) &&
+                !supportsDanmakuModelApi(apiVersion)
+            ? apiVersion == null
+                ? l10n.danmakuModelApiUnknown
+                : l10n.danmakuModelApiUnsupported
+            : null;
+        return ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(name),
+          title: Text(displayName),
+          isThreeLine: displayName != name || versionNotice != null,
           subtitle: Text([
-            Utils.formatBytes(
-                releases[name]?.size ?? installed[name]?.size ?? 0),
-            if (name == models?.activeName)
-              l10n.danmakuFaceModelActive
-            else if (installed[name]?.digest != null)
-              l10n.downloaded,
-          ].join(' · ')),
+            if (displayName != name) name,
+            [
+              Utils.formatBytes(release?.size ?? installation?.size ?? 0),
+              if (apiVersion != null) 'API $apiVersion',
+              if (isActive)
+                l10n.danmakuFaceModelActive
+              else if (installation?.digest != null)
+                l10n.downloaded,
+            ].join(' · '),
+            if (versionNotice != null) versionNotice,
+          ].join('\n')),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -480,21 +508,22 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                     ),
                   ),
                 )
-              else if (releases[name] case final release?
-                  when release.sha256Digest != installed[name]?.digest)
+              else if (needsDownload)
                 IconButton(
                   tooltip: l10n.danmakuFaceModelDownload,
-                  onPressed: busy || _savingModelMirror
+                  onPressed: busy ||
+                          _savingModelMirror ||
+                          !supportsDanmakuModelApi(details?.apiVersion)
                       ? null
                       : () => _downloadFaceModel(release, l10n),
                   icon: const Icon(Icons.download_outlined),
                 ),
-              if (installed[name]?.digest != null && name != models?.activeName)
+              if (canUseInstallation && !isActive)
                 TextButton(
                   onPressed: busy ? null : () => _selectFaceModel(name, l10n),
                   child: Text(l10n.danmakuFaceModelSelect),
                 ),
-              if (installed.containsKey(name))
+              if (installation != null)
                 IconButton(
                   tooltip: l10n.delete,
                   onPressed: busy ? null : () => _deleteFaceModel(name, l10n),
@@ -502,8 +531,21 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                 ),
             ],
           ),
-        ),
+        );
+      }),
     ]);
+  }
+
+  String? _modelText(Map<String, String>? translations, Locale locale) {
+    if (translations == null) return null;
+    final script = locale.scriptCode;
+    return translations[locale.toLanguageTag()] ??
+        (script == null
+            ? null
+            : translations['${locale.languageCode}-$script']) ??
+        translations[locale.languageCode] ??
+        translations['en'] ??
+        translations.values.firstOrNull;
   }
 
   Future<void> _downloadFaceModel(
@@ -513,9 +555,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
     try {
       await ref.read(danmakuFaceModelProvider.notifier).download(
             release: release,
-            route: _modelMirror == RulesMirror.direct
-                ? DanmakuFaceModelRoute.github
-                : DanmakuFaceModelRoute.ghProxy,
+            route: _modelRoute,
           );
     } catch (_) {
       if (mounted) NotificationToast.show(l10n.downloadFailed);

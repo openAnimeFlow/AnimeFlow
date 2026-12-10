@@ -13,8 +13,10 @@ final danmakuFaceModelProvider =
   retry: (_, __) => null,
 );
 
-final danmakuFaceModelReleaseProvider = FutureProvider.autoDispose(
-  (ref) => ref.watch(danmakuFaceModelStoreProvider).fetchRelease(),
+final danmakuFaceModelReleaseProvider = FutureProvider.autoDispose
+    .family<List<DanmakuFaceModelRelease>, DanmakuFaceModelRoute>(
+  (ref, route) =>
+      ref.watch(danmakuFaceModelStoreProvider).fetchRelease(route: route),
   retry: (_, __) => null,
 );
 

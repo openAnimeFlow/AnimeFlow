@@ -1309,6 +1309,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuFaceModelSelect => '使用此模型';
 
   @override
+  String get danmakuModelApiUnknown => '暂无法确认模型的 API 版本';
+
+  @override
+  String get danmakuModelApiUnsupported => '此模型版本需要更新应用';
+
+  @override
   String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
 
   @override
@@ -4074,6 +4080,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuModelApiUnknown => '暂无法确认模型的 API 版本';
+
+  @override
+  String get danmakuModelApiUnsupported => '此模型版本需要更新应用';
 
   @override
   String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
@@ -6842,6 +6854,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get danmakuFaceModelSelect => '使用此模型';
 
   @override
+  String get danmakuModelApiUnknown => '暫時無法確認模型的 API 版本';
+
+  @override
+  String get danmakuModelApiUnsupported => '此模型版本需要更新應用程式';
+
+  @override
   String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';
 
   @override
@@ -9607,6 +9625,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get danmakuFaceModelSelect => '使用此模型';
+
+  @override
+  String get danmakuModelApiUnknown => '暫時無法確認模型的 API 版本';
+
+  @override
+  String get danmakuModelApiUnsupported => '此模型版本需要更新應用程式';
 
   @override
   String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';

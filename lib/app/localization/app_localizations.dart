@@ -2552,6 +2552,18 @@ abstract class AppLocalizations {
   /// **'使用此模型'**
   String get danmakuFaceModelSelect;
 
+  /// No description provided for @danmakuModelApiUnknown.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'暂无法确认模型的 API 版本'**
+  String get danmakuModelApiUnknown;
+
+  /// No description provided for @danmakuModelApiUnsupported.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'此模型版本需要更新应用'**
+  String get danmakuModelApiUnsupported;
+
   /// No description provided for @danmakuFaceModelDeleteConfirmation.
   ///
   /// In zh_Hans, this message translates to:

@@ -1,16 +1,29 @@
 enum DanmakuFaceModelRoute { ghProxy, github }
 
+/// Highest model input/output contract supported by the current detector.
+const danmakuModelApiVersion = 1;
+
+bool supportsDanmakuModelApi(int? version) =>
+    version != null && version > 0 && version <= danmakuModelApiVersion;
+
 typedef DanmakuFaceModelRelease = ({
   String name,
   int size,
   String sha256Digest,
   String downloadUrl,
+  DanmakuFaceModelDetails? details,
+});
+
+typedef DanmakuFaceModelDetails = ({
+  int? apiVersion,
+  Map<String, String> displayName,
 });
 
 typedef DanmakuFaceModelInstallation = ({
   String name,
   int size,
   String? digest,
+  int? apiVersion,
 });
 
 typedef DanmakuFaceModels = ({
@@ -21,7 +34,9 @@ typedef DanmakuFaceModels = ({
 abstract interface class DanmakuFaceModelStore {
   Future<DanmakuFaceModels> readInstallations();
 
-  Future<List<DanmakuFaceModelRelease>> fetchRelease();
+  Future<List<DanmakuFaceModelRelease>> fetchRelease({
+    required DanmakuFaceModelRoute route,
+  });
 
   Future<void> delete(String name);
 

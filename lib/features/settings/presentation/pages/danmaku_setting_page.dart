@@ -1,13 +1,18 @@
 import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
 import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
+import 'package:anime_flow/core/settings/rules_mirror.dart';
+import 'package:anime_flow/core/utils/utils.dart';
+import 'package:anime_flow/features/play/play_api.dart';
 import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/settings/presentation/providers/setting_provider.dart';
 import 'package:anime_flow/features/settings/presentation/providers/font_provider.dart';
+import 'package:anime_flow/features/settings/presentation/widgets/download_mirror_menu.dart';
 import 'package:anime_flow/shared/models/font_item.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
+import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
@@ -29,6 +34,12 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
   late bool _platformBilibili;
   late bool _platformGamer;
   late bool _platformDanDanPlay;
+  late RulesMirror _modelMirror = AppSettings.danmakuFaceModelMirror;
+  bool _savingModelMirror = false;
+
+  DanmakuFaceModelRoute get _modelRoute => _modelMirror == RulesMirror.direct
+      ? DanmakuFaceModelRoute.github
+      : DanmakuFaceModelRoute.ghProxy;
 
   @override
   void initState() {
@@ -84,6 +95,9 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildFaceModelControls(l10n),
+                          const SizedBox(height: 16),
+
                           // 弹幕显示类型
                           _buildSection(
                             l10n.danmakuDisplayType,
@@ -351,6 +365,209 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
     );
   }
 
+  Future<void> _selectModelMirror(RulesMirror mirror) async {
+    if (_savingModelMirror || mirror == _modelMirror) return;
+    setState(() => _savingModelMirror = true);
+    try {
+      await AppSettings.setDanmakuFaceModelMirror(mirror);
+      if (mounted) setState(() => _modelMirror = mirror);
+    } catch (_) {
+      if (mounted) {
+        NotificationToast.show(AppLocalizations.of(context).saveFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _savingModelMirror = false);
+    }
+  }
+
+  Future<void> _deleteFaceModel(String name, AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(name),
+        content: Text(l10n.danmakuFaceModelDeleteConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      await ref.read(danmakuFaceModelProvider.notifier).delete(name);
+    } catch (_) {
+      if (mounted) NotificationToast.show(l10n.deleteFailed);
+    }
+  }
+
+  Widget _buildFaceModelControls(AppLocalizations l10n) {
+    final local = ref.watch(danmakuFaceModelProvider);
+    final releaseProvider = danmakuFaceModelReleaseProvider(_modelRoute);
+    final remote = ref.watch(releaseProvider);
+    final models = local.value?.models;
+    final download = local.value?.download;
+    final busy = local.isLoading || local.value?.isUpdating == true;
+    final entries = listDanmakuFaceModels(models, [
+      for (final model in remote.value ?? <DanmakuFaceModelRelease>[])
+        if (model.name != download?.release.name) model,
+      if (download != null) download.release,
+    ]);
+    final locale = Localizations.localeOf(context);
+    return _buildSection(l10n.danmakuFaceAnalysis, [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.updateDownloadRoute),
+        trailing: DownloadMirrorMenu(
+          selectedMirror: _modelMirror,
+          tooltip: l10n.updateDownloadRoute,
+          onSelected: _selectModelMirror,
+          enabled: !_savingModelMirror && !busy,
+          mirrors: const [RulesMirror.ghProxy, RulesMirror.direct],
+        ),
+      ),
+      if (entries.isEmpty && (busy || remote.isLoading))
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.loading)),
+      if (remote.hasError)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.loadFailed),
+          trailing: TextButton(
+            onPressed: () => ref.invalidate(releaseProvider),
+            child: Text(l10n.retry),
+          ),
+        ),
+      if (local.hasError)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.loadFailed),
+          trailing: TextButton(
+            onPressed: () => ref.invalidate(danmakuFaceModelProvider),
+            child: Text(l10n.retry),
+          ),
+        ),
+      if (entries.isEmpty && remote.hasValue && !busy && !local.hasError)
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.noData)),
+      ...entries.map((entry) {
+        final name = entry.name;
+        final release = entry.availableDownload;
+        final installation = entry.installation;
+        final displayName = _modelText(entry.displayName, locale) ?? name;
+        final releaseApiVersion = release?.details?.apiVersion;
+        final details = [
+          if (displayName != name) name,
+          if (installation != null)
+            [
+              Utils.formatBytes(installation.size),
+              if (installation.apiVersion case final version?) 'API $version',
+              if (entry.isActive)
+                l10n.danmakuFaceModelActive
+              else if (installation.digest != null)
+                l10n.downloaded,
+              if (installation.digest != null && !entry.canUseInstallation)
+                _modelVersionNotice(installation.apiVersion, l10n),
+            ].join(' · '),
+          if (release != null)
+            [
+              if (installation != null) l10n.danmakuFaceModelDownload,
+              Utils.formatBytes(release.size),
+              if (releaseApiVersion != null) 'API $releaseApiVersion',
+              if (!entry.canDownload)
+                _modelVersionNotice(releaseApiVersion, l10n),
+            ].join(' · '),
+        ];
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(displayName),
+          isThreeLine: details.length > 1,
+          subtitle: Text(details.join('\n')),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (download != null && name == download.release.name)
+                Tooltip(
+                  message: l10n.downloading,
+                  child: SizedBox(
+                    width: kMinInteractiveDimension,
+                    child: Text(
+                      '${(download.progress * 100).toInt()}%',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              else if (release != null)
+                IconButton(
+                  tooltip: l10n.danmakuFaceModelDownload,
+                  onPressed: busy || _savingModelMirror || !entry.canDownload
+                      ? null
+                      : () => _downloadFaceModel(release, l10n),
+                  icon: const Icon(Icons.download_outlined),
+                ),
+              if (entry.canUseInstallation && !entry.isActive)
+                TextButton(
+                  onPressed: busy ? null : () => _selectFaceModel(name, l10n),
+                  child: Text(l10n.danmakuFaceModelSelect),
+                ),
+              if (installation != null)
+                IconButton(
+                  tooltip: l10n.delete,
+                  onPressed: busy ? null : () => _deleteFaceModel(name, l10n),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+            ],
+          ),
+        );
+      }),
+    ]);
+  }
+
+  String _modelVersionNotice(int? version, AppLocalizations l10n) =>
+      version == null
+          ? l10n.danmakuModelApiUnknown
+          : l10n.danmakuModelApiUnsupported;
+
+  String? _modelText(Map<String, String>? translations, Locale locale) {
+    if (translations == null) return null;
+    final script = locale.scriptCode;
+    return translations[locale.toLanguageTag()] ??
+        (script == null
+            ? null
+            : translations['${locale.languageCode}-$script']) ??
+        translations[locale.languageCode] ??
+        translations['en'] ??
+        translations.values.firstOrNull;
+  }
+
+  Future<void> _downloadFaceModel(
+    DanmakuFaceModelRelease release,
+    AppLocalizations l10n,
+  ) async {
+    try {
+      await ref.read(danmakuFaceModelProvider.notifier).download(
+            release: release,
+            route: _modelRoute,
+          );
+    } catch (_) {
+      if (mounted) NotificationToast.show(l10n.downloadFailed);
+    }
+  }
+
+  Future<void> _selectFaceModel(String name, AppLocalizations l10n) async {
+    try {
+      await ref.read(danmakuFaceModelProvider.notifier).select(name);
+    } catch (_) {
+      if (mounted) NotificationToast.show(l10n.saveFailed);
+    }
+  }
+
   Widget _buildFontControls(AppLocalizations l10n) {
     return Consumer(
       builder: (context, ref, _) {
@@ -506,21 +723,32 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
   }
 
   Widget _buildSection(String title, List<Widget> children) {
+    const cardMargin = 4.0;
+    const contentInset = 16.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).textTheme.titleMedium?.color,
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: cardMargin + contentInset,
+          ),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).textTheme.titleMedium?.color,
+            ),
           ),
         ),
         Card(
           elevation: 0,
+          margin: const EdgeInsets.all(cardMargin),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: contentInset,
+              vertical: 8,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: children,

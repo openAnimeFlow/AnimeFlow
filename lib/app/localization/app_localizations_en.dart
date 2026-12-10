@@ -1327,6 +1327,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuChineseConversion => 'Chinese conversion';
 
   @override
+  String get danmakuFaceAnalysis => 'Danmaku avoidance';
+
+  @override
+  String get danmakuFaceModelDownload => 'Download model';
+
+  @override
+  String get danmakuFaceModelActive => 'In use';
+
+  @override
+  String get danmakuFaceModelSelect => 'Use this model';
+
+  @override
+  String get danmakuModelApiUnknown =>
+      'The model API version could not be verified';
+
+  @override
+  String get danmakuModelApiUnsupported =>
+      'This model version requires a newer app';
+
+  @override
+  String get danmakuFaceModelDeleteConfirmation =>
+      'Delete this downloaded model?';
+
+  @override
   String get danmakuChineseNone => 'Off';
 
   @override

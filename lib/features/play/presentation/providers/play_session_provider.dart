@@ -1,4 +1,5 @@
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
+import 'package:anime_flow/features/play/presentation/providers/danmaku_face_model_provider.dart';
 import 'dart:async';
 
 import 'package:anime_flow/features/play/application/play_session.dart';
@@ -12,6 +13,7 @@ import 'package:anime_flow/features/play/presentation/providers/danmaku_state_pr
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
 import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'play_session_provider.g.dart';
@@ -51,6 +53,9 @@ PlaySession playSession(Ref ref) {
   );
   // 保留路由内的 UI 状态，控件暂时隐藏时仍能响应播放状态变化。
   ref.watch(videoUiProvider.notifier);
+  final faceModelReady = danmakuFaceModelProvider.select(
+    (model) => !model.isLoading && model.value?.isReady == true,
+  );
   final controller = PlaySession(
     preferences: preferences,
     platform: ref.watch(playbackPlatformProvider),
@@ -60,6 +65,8 @@ PlaySession playSession(Ref ref) {
     readPlayState: () => ref.read(playStateProvider),
     episodesActions: ref.watch(episodesProvider.notifier),
     danmaku: danmaku,
+    createFaceDetector: ref.read(danmakuFaceDetectorFactoryProvider),
+    isFaceModelReady: () => ref.mounted && ref.read(faceModelReady),
     engineFactory: ref.read(playerEngineFactoryProvider),
     setEpisodeWatched: ({
       required subjectId,
@@ -73,6 +80,24 @@ PlaySession playSession(Ref ref) {
           );
     },
   )..init();
+
+  final analysis = controller.faceAnalysis;
+  if (analysis != null) {
+    final unregister = ref
+        .read(danmakuFaceModelManagerProvider)
+        .registerDetector(analysis.releaseDetector);
+    ref.onDispose(() {
+      unawaited(analysis.dispose().then(
+            (_) => unregister(),
+            onError: (Object _) => unregister(),
+          ));
+    });
+    ref.listen(
+      faceModelReady,
+      (_, __) => controller.refreshFaceAnalysis(),
+      fireImmediately: true,
+    );
+  }
 
   ref.listen<DanmakuChineseMode>(
     danmakuChineseModeProvider,

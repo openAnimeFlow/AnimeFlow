@@ -8,6 +8,30 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+/// A scaled frame read from the current video output.
+@immutable
+final class VideoPlayerFrame {
+  /// Creates a frame with owned, tightly packed pixels.
+  const VideoPlayerFrame({
+    required this.width,
+    required this.height,
+    required this.bgrxBytes,
+    required this.position,
+  });
+
+  /// Pixel width.
+  final int width;
+
+  /// Pixel height.
+  final int height;
+
+  /// Packed BGRX8888 pixels, in top-to-bottom row order.
+  final Uint8List bgrxBytes;
+
+  /// Estimated playback position when the frame was sampled.
+  final Duration position;
+}
+
 /// The interface that implementations of video_player must implement.
 ///
 /// Platform implementations should extend this class rather than implement it as `video_player`
@@ -107,6 +131,14 @@ abstract class VideoPlayerPlatform extends PlatformInterface {
   ) async {
     throw UnsupportedError('Video effects are unavailable on this platform');
   }
+
+  /// Reads the latest video frame, scaled by a factor in (0, 1].
+  ///
+  /// Returns null when frame readback is unavailable or already in progress.
+  Future<VideoPlayerFrame?> readVideoFrame(
+    int playerId, {
+    required double scale,
+  }) async => null;
 
   /// Gets the video position as [Duration] from the start.
   Future<Duration> getPosition(int playerId) {

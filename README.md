@@ -29,7 +29,7 @@ AnimeFlow 是一款跨平台的看番软件、追番软件与动漫播放器。�
 | 跨平台播放 | Android、iOS、Windows、macOS、Linux |
 | 番剧管理 | 连接 Bangumi，管理收藏、追番列表与观看信息 |
 | 视频播放 | 多数据源、自定义数据源与线路切换 |
-| 弹幕 | Bilibili、Gamer、弹弹Play 等弹幕源 |
+| 弹幕 | Bilibili、Gamer、弹弹Play 等弹幕源，支持人物避让 |
 | 实时超分辨率 | 基于 Anime4K，提供效率档与质量档 |
 | 番剧识别 | 使用 trace.moe 通过截图识别番剧 |
 
@@ -53,6 +53,16 @@ AnimeFlow 是一款跨平台的看番软件、追番软件与动漫播放器。�
     - 显示区域控制
     - 弹幕类型筛选（滚动/顶部/底部）
     - 样式设置（边框、颜色、密集模式）
+
+### 👤 弹幕人物避让
+
+播放时在设备上实时识别动漫人物，经过人物区域的弹幕会柔和淡出，密集弹幕下也能看清角色表情和动作。可按需下载面部或全身识别模型。
+
+首次使用时，在 **设置 → 弹幕设置** 下载并选用模型，再到播放器的 **弹幕设置** 开启 **弹幕避让**。
+
+<div align="left">
+  <img src="assets/features/danmaku_face_avoidance.jpg" width="800" style="max-width: 100%; height: auto; border-radius: 10px;" alt="弹幕人物避让效果截图">
+</div>
 
 ### 🎬 超分辨率功能
 

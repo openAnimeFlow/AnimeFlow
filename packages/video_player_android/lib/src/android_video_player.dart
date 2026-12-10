@@ -214,6 +214,25 @@ class AndroidVideoPlayer extends VideoPlayerPlatform {
     );
   }
 
+  @override
+  Future<VideoPlayerFrame?> readVideoFrame(
+    int playerId, {
+    required double scale,
+  }) async {
+    final _PlayerInstance? player = _players[playerId];
+    if (player == null || player.viewState is! VideoPlayerTextureViewState) {
+      return null;
+    }
+    final NativeVideoFrame? frame = await player._api.readVideoFrame(scale);
+    if (frame == null || !identical(_players[playerId], player)) return null;
+    return VideoPlayerFrame(
+      width: frame.width,
+      height: frame.height,
+      bgrxBytes: frame.bgrxBytes,
+      position: Duration(milliseconds: frame.positionMs),
+    );
+  }
+
   PlatformVideoEffect _platformVideoEffect(
     VideoEffectConfiguration configuration,
   ) {

@@ -39,6 +39,7 @@ let package = Package(
         .headerSearchPath("include/video_player_avfoundation")
       ],
       linkerSettings: [
+        .linkedFramework("Accelerate"),
         .linkedFramework("Metal"),
         .linkedFramework("CoreVideo"),
       ]

@@ -23,6 +23,8 @@ export 'package:video_player_platform_interface/video_player_platform_interface.
         VideoEffectType,
         VideoShaderBundle,
         VideoEffectConfiguration,
+
+        VideoPlayerFrame,
         VideoPlayerOptions,
         VideoPlayerWebOptions,
         VideoPlayerWebOptionsControls,
@@ -922,6 +924,21 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
       _playerId,
       configuration,
     );
+  }
+
+  /// Reads a frame from the video output at a scale in (0, 1].
+  ///
+  /// Returns null if the current player cannot provide a frame.
+  Future<platform_interface.VideoPlayerFrame?> readVideoFrame({
+    required double scale,
+  }) async {
+    if (!scale.isFinite || scale <= 0 || scale > 1) {
+      throw ArgumentError.value(scale, 'scale', 'must be in (0, 1]');
+    }
+    if (_isDisposedOrNotInitialized) return null;
+    final platform_interface.VideoPlayerFrame? frame =
+        await _videoPlayerPlatform.readVideoFrame(_playerId, scale: scale);
+    return _isDisposed ? null : frame;
   }
 
   /// Sets the audio volume of [this].

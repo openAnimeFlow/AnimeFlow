@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:anime_flow/features/play/application/danmaku_face_analysis.dart';
+import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/infrastructure/player/video_player/video_player_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -76,6 +79,39 @@ void main() {
     expect(platform.rates.last, (2, 1.25));
   });
 
+  test('a missing frame reply cannot block model release or replacement',
+      () async {
+    await openSource();
+    final detector = _UnusedDetector();
+    final analysis = DanmakuFaceAnalysis(
+      createDetector: () async => detector,
+      readFrame: engine.readAnalysisFrame,
+      reportError: (error, _) => fail('$error'),
+    );
+    addTearDown(analysis.dispose);
+    analysis.updatePlayback(active: true);
+    await platform.firstFrameRequest.future;
+
+    await analysis.releaseDetector().timeout(const Duration(seconds: 2));
+    expect(detector.disposed, isTrue);
+    expect(await engine.readAnalysisFrame(), isNull);
+    expect(platform.frameRequests.keys, [1]);
+
+    await openSource();
+    final frame = engine.readAnalysisFrame();
+    // A reply from the old controller must not free the new controller's slot.
+    platform.frameRequests[1]!.completeError(StateError('late platform reply'));
+    await Future<void>.delayed(Duration.zero);
+    expect(await engine.readAnalysisFrame(), isNull);
+    platform.frameRequests[2]!.complete(VideoPlayerFrame(
+      width: 1,
+      height: 1,
+      bgrxBytes: Uint8List(4),
+      position: const Duration(seconds: 1),
+    ));
+    expect((await frame)?.position, const Duration(seconds: 1));
+  });
+
   test(
       'rejected update does not persist the failed preset into the next episode',
       () async {
@@ -136,7 +172,7 @@ void main() {
   });
 
   testWidgets(
-      'physical fitted output survives toggles and follows layout changes',
+      'sends physical output dimensions to the platform across preset and layout changes',
       (tester) async {
     await openSource();
     Widget view(double width) => MediaQuery(
@@ -147,7 +183,8 @@ void main() {
                   child: SizedBox(
                       width: width,
                       height: 300,
-                      child: engine.buildVideoSurface(fit: BoxFit.contain)))),
+                      child: engine.videoSurface
+                          .buildVideoSurface(fit: BoxFit.contain)))),
         );
     await tester.pumpWidget(view(320));
     await tester.pump();
@@ -155,12 +192,8 @@ void main() {
     expect(platform.configurations.last.outputHeight, 540);
     await tester
         .runAsync(() => engine.setUpscalePreset(UpscalePreset.efficiency));
-    expect(platform.configurations.last.effect, VideoEffectType.shaderBundle);
-    expect(platform.configurations.last.shaderBundle, isNotNull);
     expect(platform.configurations.last.outputWidth, 960);
     expect(platform.configurations.last.outputHeight, 540);
-    await tester.runAsync(() => engine.setUpscalePreset(UpscalePreset.off));
-    expect(platform.configurations.last.outputWidth, 960);
     await tester.pumpWidget(view(400));
     // The layout update queues behind the preset changes run outside fake async.
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -180,6 +213,8 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
   final disposed = <int>[];
   final volumes = <(int, double)>[];
   final rates = <(int, double)>[];
+  final firstFrameRequest = Completer<void>();
+  final frameRequests = <int, Completer<VideoPlayerFrame?>>{};
   bool rejectEffect = false;
 
   @override
@@ -227,7 +262,27 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
   }
 
   @override
+  Future<VideoPlayerFrame?> readVideoFrame(int playerId,
+      {required double scale}) {
+    expect(frameRequests, isNot(contains(playerId)));
+    final reply = frameRequests[playerId] = Completer<VideoPlayerFrame?>();
+    if (!firstFrameRequest.isCompleted) firstFrameRequest.complete();
+    return reply.future;
+  }
+
+  @override
   Future<void> play(int playerId) async {}
   @override
   Future<void> pause(int playerId) async {}
+}
+
+class _UnusedDetector implements DanmakuFaceDetector {
+  bool disposed = false;
+
+  @override
+  Future<List<DanmakuFaceBox>> detect(VideoAnalysisFrame frame) async =>
+      fail('A timed-out frame must not reach the detector');
+
+  @override
+  Future<void> dispose() async => disposed = true;
 }

@@ -23,6 +23,7 @@ class StorageKey {
 
 class DanmakuKey {
   static const String danmakuOn = 'danmaku_on',
+      danmakuFaceAnalysis = 'danmaku_face_analysis',
       danmakuFontSize = 'danmaku_font_size',
       danmakuArea = 'danmaku_area',
       danmakuOpacity = 'danmaku_opacity',
@@ -101,5 +102,6 @@ class SettingKey {
       downloadedFonts = 'downloaded_fonts',
       downloadedFontsMeta = 'downloaded_fonts_meta',
       fontRepoUseCdn = 'font_repo_use_cdn',
-      fontRepoMirror = 'font_repo_mirror';
+      fontRepoMirror = 'font_repo_mirror',
+      danmakuFaceModelMirror = 'danmaku_face_model_mirror';
 }

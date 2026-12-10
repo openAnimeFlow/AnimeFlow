@@ -111,7 +111,7 @@ class Font extends _$Font {
     required RulesMirror mirror,
     CancelToken? cancelToken,
   }) async {
-    return GithubApi.previewFont(
+    return GithubApi.fetchFile<List<int>>(
       fontUrl,
       mirror: mirror,
       cancelToken: cancelToken,

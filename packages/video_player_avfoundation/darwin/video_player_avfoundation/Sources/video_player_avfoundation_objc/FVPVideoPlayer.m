@@ -428,6 +428,12 @@ NS_INLINE CGFloat radiansToDegrees(CGFloat radians) {
   return @(FVPCMTimeToMillis([_player currentTime]));
 }
 
+- (void)readVideoFrameWithScale:(double)scale
+                    completion:(void (^)(FVPNativeVideoFrame *_Nullable,
+                                         FlutterError *_Nullable))completion {
+  completion(nil, nil);
+}
+
 - (void)seekTo:(NSInteger)position completion:(void (^)(FlutterError *_Nullable))completion {
   CMTime targetCMTime = CMTimeMake(position, 1000);
   CMTimeValue duration = _player.currentItem.asset.duration.value;

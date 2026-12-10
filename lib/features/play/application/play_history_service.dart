@@ -7,11 +7,9 @@ class PlayHistoryService {
 
   final _queue = SerialOperationQueue(ensureReady: () {});
   Future<void>? _synchronizing;
-  Future<PlayHistorySyncResult> syncPending() =>
-      _queue.run(repository.syncPending);
+  Future<PlayHistorySyncResult> syncPending() => _queue.run(repository.syncPending);
   Future<void> clearLocal() => _queue.run(repository.clearLocal);
-  Future<List<PlaybackRecord>> records() async => (await repository.getAll())
-    ..sort((a, b) => b.updateAt.compareTo(a.updateAt));
+  Future<List<PlaybackRecord>> records() async => (await repository.getAll())..sort((a, b) => b.updateAt.compareTo(a.updateAt));
   Stream<void> get changes => repository.changes;
 
   Future<int> resumePosition(int subjectId, int episodeId) async {

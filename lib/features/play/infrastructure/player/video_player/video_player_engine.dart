@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
@@ -10,6 +11,7 @@ import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -19,7 +21,13 @@ import 'package:video_player/video_player.dart';
 import 'video_player_upscale_shaders.dart';
 
 class VideoPlayerEngine
-    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
+    implements
+        PlayerEngine,
+        PlayerSurfaceSource,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader {
+  static const _analysisFrameMaxDimension = 640;
+
   /// Android/iOS 默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
   VideoPlayerEngine()
       : _videoEffects =
@@ -30,6 +38,7 @@ class VideoPlayerEngine
       defaultTargetPlatform == TargetPlatform.iOS;
 
   VideoEffectConfiguration? _videoEffects;
+  VideoPlayerController? _pendingAnalysisFrameController;
   VideoPlayerController? _pendingSurfaceController;
   Size? _pendingOutputSize;
   bool _outputSizeScheduled = false;
@@ -65,57 +74,59 @@ class VideoPlayerEngine
   }
 
   @override
-  Widget buildVideoSurface({required BoxFit fit}) => ColoredBox(
-        color: Colors.black,
-        child: ValueListenableBuilder<VideoPlayerController?>(
-          valueListenable: _controller,
-          builder: (context, controller, _) {
-            if (controller == null) return const SizedBox.expand();
-            return ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: controller,
-              builder: (context, value, _) {
-                if (!value.isInitialized || value.size.isEmpty) {
-                  return const SizedBox.expand();
+  late final PlayerVideoSurface videoSurface = PlayerVideoSurface(
+    ({required BoxFit fit}) => ColoredBox(
+      color: Colors.black,
+      child: ValueListenableBuilder<VideoPlayerController?>(
+        valueListenable: _controller,
+        builder: (context, controller, _) {
+          if (controller == null) return const SizedBox.expand();
+          return ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              if (!value.isInitialized || value.size.isEmpty) {
+                return const SizedBox.expand();
+              }
+              return LayoutBuilder(builder: (context, constraints) {
+                if (_videoEffects != null &&
+                    constraints.hasBoundedWidth &&
+                    constraints.hasBoundedHeight &&
+                    !constraints.biggest.isEmpty) {
+                  final fitted =
+                      applyBoxFit(fit, value.size, constraints.biggest);
+                  final ratio = MediaQuery.devicePixelRatioOf(context);
+                  // Include the full scaled image for cover/fitWidth; clipping happens in Flutter.
+                  final size = Size(
+                    (value.size.width *
+                            fitted.destination.width /
+                            fitted.source.width *
+                            ratio)
+                        .roundToDouble(),
+                    (value.size.height *
+                            fitted.destination.height /
+                            fitted.source.height *
+                            ratio)
+                        .roundToDouble(),
+                  );
+                  _scheduleOutputSize(controller, size);
                 }
-                return LayoutBuilder(builder: (context, constraints) {
-                  if (_videoEffects != null &&
-                      constraints.hasBoundedWidth &&
-                      constraints.hasBoundedHeight &&
-                      !constraints.biggest.isEmpty) {
-                    final fitted =
-                        applyBoxFit(fit, value.size, constraints.biggest);
-                    final ratio = MediaQuery.devicePixelRatioOf(context);
-                    // Include the full scaled image for cover/fitWidth; clipping happens in Flutter.
-                    final size = Size(
-                      (value.size.width *
-                              fitted.destination.width /
-                              fitted.source.width *
-                              ratio)
-                          .roundToDouble(),
-                      (value.size.height *
-                              fitted.destination.height /
-                              fitted.source.height *
-                              ratio)
-                          .roundToDouble(),
-                    );
-                    _scheduleOutputSize(controller, size);
-                  }
-                  return SizedBox.expand(
-                      child: FittedBox(
-                    fit: fit,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: value.size.width,
-                      height: value.size.height,
-                      child: VideoPlayer(controller),
-                    ),
-                  ));
-                });
-              },
-            );
-          },
-        ),
-      );
+                return SizedBox.expand(
+                    child: FittedBox(
+                  fit: fit,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(
+                    width: value.size.width,
+                    height: value.size.height,
+                    child: VideoPlayer(controller),
+                  ),
+                ));
+              });
+            },
+          );
+        },
+      ),
+    ),
+  );
 
   void _scheduleOutputSize(VideoPlayerController controller, Size size) {
     if (size.isEmpty || !size.width.isFinite || !size.height.isFinite) return;
@@ -249,6 +260,51 @@ class VideoPlayerEngine
   Future<Uint8List?> screenshot() async => null;
 
   @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async {
+    final controller = _controller.value;
+    if (_disposed ||
+        controller == null ||
+        identical(_pendingAnalysisFrameController, controller) ||
+        !controller.value.isInitialized ||
+        controller.value.isBuffering ||
+        controller.value.size.isEmpty) {
+      return null;
+    }
+    // Android samples the effect output; AVFoundation samples the source buffer.
+    final effects = Platform.isAndroid ? _videoEffects : null;
+    final width =
+        effects?.outputWidth?.toDouble() ?? controller.value.size.width;
+    final height =
+        effects?.outputHeight?.toDouble() ?? controller.value.size.height;
+    _pendingAnalysisFrameController = controller;
+    final pending = controller.readVideoFrame(
+      scale: math.min(
+        1.0,
+        _analysisFrameMaxDimension / math.max(width, height),
+      ),
+    );
+    final frame = await pending.whenComplete(() {
+      // A timeout only ends the Dart wait. Keep the native slot occupied
+      // until its reply arrives or playback replaces the controller.
+      if (identical(_pendingAnalysisFrameController, controller)) {
+        _pendingAnalysisFrameController = null;
+      }
+    }).timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+    if (frame == null ||
+        _disposed ||
+        !identical(controller, _controller.value) ||
+        controller.value.isBuffering) {
+      return null;
+    }
+    return VideoAnalysisFrame(
+      bytes: frame.bgrxBytes,
+      width: frame.width,
+      height: frame.height,
+      position: frame.position,
+    );
+  }
+
+  @override
   Future<void> setUpscalePreset(UpscalePreset preset) =>
       _operations.run(() async {
         if (!capabilities.supportsUpscalePreset(preset)) {
@@ -275,9 +331,6 @@ class VideoPlayerEngine
     _ensureReady();
     _videoEffects = configuration;
   }
-
-  @override
-  Future<double?> readCacheSpeed() async => null;
 
   @override
   Future<PlaybackDiagnostics?> readDiagnostics() async {

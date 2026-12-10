@@ -17,6 +17,7 @@ import 'package:anime_flow/core/settings/storage.dart';
 import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/opencc_converter.dart';
 import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
+import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/application/danmaku_session.dart';
 import 'package:anime_flow/features/play/application/danmaku_state.dart';
 import 'package:anime_flow/features/play/application/play_history_service.dart';
@@ -27,11 +28,13 @@ import 'package:anime_flow/features/play/domain/player/player_engine.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/playback_phase.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/domain/play_session_actions.dart';
 import 'package:anime_flow/features/play/domain/play_history_repository.dart';
 import 'package:anime_flow/shared/models/player/play/play_history_event_type.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive.dart';
@@ -40,6 +43,107 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => Storage.setting = _Settings());
   setUp(() => (Storage.setting as _Settings).stored.clear());
+
+  test('face analysis is off by default and its preference survives reopening',
+      () async {
+    final preferences = StoredPlayPreferences();
+    expect(preferences.danmakuFaceAnalysis, isFalse);
+
+    await preferences.setDanmakuFaceAnalysis(true);
+    final reopened = StoredPlayPreferences();
+    expect(reopened.danmakuFaceAnalysis, isTrue);
+
+    await reopened.setDanmakuFaceAnalysis(false);
+    expect(preferences.danmakuFaceAnalysis, isFalse);
+  });
+
+  test('face sampling waits for the model and follows danmaku visibility', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    fakeAsync((async) {
+      const face = DanmakuFaceBox(0.2, 0.2, 0.4, 0.4, 0.8);
+      final detector = _FaceDetector(face);
+      final state = _State();
+      var modelLoads = 0;
+      var frameReads = 0;
+      var modelReady = false;
+      final factory = _Factory()
+        ..readAnalysisFrame = () async {
+          frameReads++;
+          return VideoAnalysisFrame(
+            bytes: Uint8List(4),
+            width: 1,
+            height: 1,
+            position: Duration.zero,
+          );
+        };
+      unawaited(StoredPlayPreferences().setDanmakuFaceAnalysis(true));
+      async.flushMicrotasks();
+      final session = _Session(
+        factory,
+        state: state,
+        isFaceModelReady: () => modelReady,
+        createFaceDetector: () async {
+          modelLoads++;
+          return detector;
+        },
+      );
+      session.toggleDanmaku();
+      bool? opened;
+      unawaited(session.replacePlayback(() => _request(1)).then((value) {
+        opened = value;
+      }));
+      async.flushMicrotasks();
+      expect(opened, isTrue);
+      state._value = state._value.copyWith(phase: PlaybackPhase.playing);
+      session.setFaceAnalysisForeground(true);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(modelLoads, 0);
+      expect(frameReads, 0);
+
+      session.toggleDanmaku();
+      async.elapse(const Duration(milliseconds: 500));
+      expect(modelLoads, 0);
+      expect(frameReads, 0);
+
+      modelReady = true;
+      session.refreshFaceAnalysis();
+      async.flushMicrotasks();
+      expect(session.faceAnalysis?.latest?.faces, [face]);
+      expect(frameReads, 1);
+
+      session.toggleDanmaku();
+      expect(session.faceAnalysis?.latest, isNull);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(frameReads, 1);
+      expect(session.faceAnalysisEnabled, isTrue);
+
+      session.toggleDanmaku();
+      async.flushMicrotasks();
+      expect(frameReads, 2);
+      expect(modelLoads, 1);
+      expect(session.faceAnalysis?.latest?.faces, [face]);
+      unawaited(session.setFaceAnalysisEnabled(false));
+      async.flushMicrotasks();
+      expect(StoredPlayPreferences().danmakuFaceAnalysis, isFalse);
+      expect(session.faceAnalysis?.latest, isNull);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(frameReads, 2);
+
+      unawaited(session.setFaceAnalysisEnabled(true));
+      async.flushMicrotasks();
+      expect(StoredPlayPreferences().danmakuFaceAnalysis, isTrue);
+      expect(frameReads, 3);
+      expect(session.faceAnalysis?.latest?.faces, [face]);
+      modelReady = false;
+      session.refreshFaceAnalysis();
+      expect(session.faceAnalysis?.latest, isNull);
+      async.elapse(const Duration(milliseconds: 500));
+      expect(frameReads, 3);
+      session.dispose();
+      async.flushMicrotasks();
+    });
+  });
 
   test('replacement waits for old progress before resolving and stops once',
       () async {
@@ -672,13 +776,18 @@ class _Session extends PlaySession {
     _State? state,
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
-  }) : this._(factory, state ?? _State(), history, progress);
+    DanmakuFaceDetectorFactory? createFaceDetector,
+    bool Function()? isFaceModelReady,
+  }) : this._(factory, state ?? _State(), history, progress, createFaceDetector,
+            isFaceModelReady);
 
   _Session._(
     _Factory factory,
     _State state,
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
+    DanmakuFaceDetectorFactory? createFaceDetector,
+    bool Function()? isFaceModelReady,
   ) : super(
           preferences: StoredPlayPreferences(),
           platform: NativePlaybackPlatform(),
@@ -702,9 +811,15 @@ class _Session extends PlaySession {
             currentUserId: () => null,
           ),
           engineFactory: factory.create,
+          createFaceDetector: createFaceDetector,
+          isFaceModelReady: isFaceModelReady,
           setEpisodeWatched: (
               {required subjectId, required episodeId, required watched}) {},
         ) {
+    if (createFaceDetector != null) {
+      init();
+      return;
+    }
     playbackCoordinator = PlaybackCoordinator(
       engineFactory: factory.create,
       adBlocker: false,
@@ -726,11 +841,28 @@ class _Session extends PlaySession {
 }
 
 class _DanmakuStore implements DanmakuStore {
+  DanmakuState _state = const DanmakuState();
+
   @override
-  DanmakuState get value => const DanmakuState();
+  DanmakuState get value => _state;
+
+  @override
+  void toggleEnabled() => _state = _state.copyWith(enabled: !_state.enabled);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _FaceDetector implements DanmakuFaceDetector {
+  _FaceDetector(this.face);
+
+  final DanmakuFaceBox face;
+
+  @override
+  Future<List<DanmakuFaceBox>> detect(VideoAnalysisFrame frame) async => [face];
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class _Factory {
@@ -738,6 +870,7 @@ class _Factory {
   final decoderOptions = <bool>[];
   Future<void> Function()? beforeCreate;
   Future<void> Function(_Engine)? beforeOpen;
+  Future<VideoAnalysisFrame?> Function()? readAnalysisFrame;
   void Function()? onStop;
   PlayerEngine create(PlayerKernel kernel,
       {required bool adBlocker, required bool hardwareDecoder}) {
@@ -748,7 +881,7 @@ class _Factory {
   }
 }
 
-class _Engine implements PlayerEngine {
+class _Engine implements PlayerEngine, VideoAnalysisFrameReader {
   _Engine(this.kernel, this.factory);
   @override
   final PlayerKernel kernel;
@@ -825,6 +958,10 @@ class _Engine implements PlayerEngine {
 
   @override
   Future<void> setRate(double rate) async {}
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async =>
+      factory.readAnalysisFrame?.call();
 
   @override
   Future<void> seek(Duration position) async {

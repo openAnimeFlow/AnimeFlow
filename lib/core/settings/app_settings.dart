@@ -42,6 +42,15 @@ abstract final class AppSettings {
   static Future<void> setFontRepoMirror(RulesMirror mirror) =>
       setSetting(SettingKey.fontRepoMirror, mirror.name);
 
+  static RulesMirror get danmakuFaceModelMirror =>
+      getSetting<String>(SettingKey.danmakuFaceModelMirror) ==
+              RulesMirror.direct.name
+          ? RulesMirror.direct
+          : RulesMirror.ghProxy;
+
+  static Future<void> setDanmakuFaceModelMirror(RulesMirror mirror) =>
+      setSetting(SettingKey.danmakuFaceModelMirror, mirror.name);
+
   static StartupPage get startupPage {
     final saved = getSetting<String>(SettingKey.startupPage);
     return StartupPage.values.firstWhere(
@@ -318,6 +327,12 @@ abstract final class AppSettings {
 
   static Future<void> setDanmakuOn(bool value) =>
       setSetting(DanmakuKey.danmakuOn, value);
+
+  static bool get danmakuFaceAnalysis =>
+      _readBool(DanmakuKey.danmakuFaceAnalysis, false);
+
+  static Future<void> setDanmakuFaceAnalysis(bool value) =>
+      setSetting(DanmakuKey.danmakuFaceAnalysis, value);
 
   static double get danmakuFontSize =>
       _readDouble(DanmakuKey.danmakuFontSize, defaultDanmakuFontSize);

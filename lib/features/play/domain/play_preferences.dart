@@ -3,6 +3,7 @@ import 'package:anime_flow/shared/models/player/player_shortcut_action.dart';
 abstract interface class PlayPreferences {
   Set<int> shortcutIds(PlayerShortcutAction action);
   bool get danmakuOn;
+  bool get danmakuFaceAnalysis;
   double get danmakuFontSize;
   double get danmakuArea;
   double get danmakuOpacity;
@@ -36,6 +37,7 @@ abstract interface class PlayPreferences {
   Future<void> setHardwareDecoder(bool value);
   Future<void> setPreferredPlayerKernel(String value);
   Future<void> setDanmakuOn(bool value);
+  Future<void> setDanmakuFaceAnalysis(bool value);
   Future<void> setDanmakuChineseMode(String value);
   Future<void> setDanmakuHideScroll(bool value);
   Future<void> setDanmakuHideTop(bool value);

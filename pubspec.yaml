@@ -53,10 +53,7 @@ dependencies:
       ref: 484639aca5ffc754a65876c22f01dbb070225732
       path: ./media_kit
   media_kit_video: # 为 media_kit 提供视频渲染组件和播放控件。
-    git:
-      url: https://github.com/Predidit/media-kit.git
-      ref: 484639aca5ffc754a65876c22f01dbb070225732
-      path: ./media_kit_video
+    path: packages/media_kit_video
   fvp: ^0.39.1 # 基于 libmdk 的跨平台视频播放插件。
   video_player: ^2.14.1 # 使用平台原生播放器播放视频。
   canvas_danmaku: 0.3.3 # 使用 Flutter Canvas 绘制和管理弹幕。
@@ -68,8 +65,16 @@ dependencies:
   # WebView 与网页容器
   webview_flutter: ^4.13.0 # 在 Flutter 中嵌入并控制原生 WebView。
   flutter_inappwebview_platform_interface: ^1.4.0-beta.3 # 定义 InAppWebView 插件的平台接口。
-  flutter_inappwebview_ios: ^1.2.0-beta.3 # 提供 InAppWebView 的 iOS 平台实现。
-  flutter_inappwebview_macos: ^1.2.0-beta.3 # 提供 InAppWebView 的 macOS 平台实现。
+  flutter_inappwebview_ios: # 提供 InAppWebView 的 iOS 平台实现。
+    git:
+      url: https://github.com/openAnimeFlow/flutter_inappwebview.git
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      path: flutter_inappwebview_ios
+  flutter_inappwebview_macos:  # 提供 InAppWebView 的 macOS 平台实现。
+    git:
+      url: https://github.com/openAnimeFlow/flutter_inappwebview.git
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      path: flutter_inappwebview_macos
   flutter_inappwebview_android: # 提供 InAppWebView 的 Android 平台实现。
     git:
       url: https://github.com/pichillilorenzo/flutter_inappwebview.git
@@ -135,6 +140,7 @@ dependencies:
   flutter_markdown_plus: ^1.0.12 # 将 Markdown 文本解析并渲染为 Flutter widget。
   image_picker: ^1.2.1 # 从设备相册选择图片或通过相机采集图片。
   crop_your_image: ^2.0.1 # 在 Flutter 中对图片进行交互式裁剪。
+  flutter_litert: 4.3.0 # 提供 LiteRT 的跨平台 Flutter 绑定，用于加载模型和执行端侧推理。
 
 dependency_overrides:
   # video_player 及其平台接口、Android 和 AVFoundation 实现。

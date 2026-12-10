@@ -155,6 +155,16 @@ class MockVideoPlayerInstanceApi extends _i1.Mock
           as String);
 
   @override
+  _i5.Future<_i3.NativeVideoFrame?> readVideoFrame(double? scale) =>
+      (super.noSuchMethod(
+            Invocation.method(#readVideoFrame, [scale]),
+            returnValue: _i5.Future<_i3.NativeVideoFrame?>.value(),
+            returnValueForMissingStub:
+                _i5.Future<_i3.NativeVideoFrame?>.value(),
+          )
+          as _i5.Future<_i3.NativeVideoFrame?>);
+
+  @override
   _i5.Future<void> setLooping(bool? looping) =>
       (super.noSuchMethod(
             Invocation.method(#setLooping, [looping]),

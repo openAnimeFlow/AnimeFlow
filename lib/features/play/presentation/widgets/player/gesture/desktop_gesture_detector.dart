@@ -191,7 +191,7 @@ class _DesktopGestureDetectorState
       return KeyEventResult.handled;
     }
     if (shortcut[PlayerShortcutAction.toggleDanmaku]!.contains(pressed)) {
-      playSession.danmaku.toggleEnabled();
+      playSession.toggleDanmaku();
       return KeyEventResult.handled;
     }
     if (shortcut[PlayerShortcutAction.nextEpisode]!.contains(pressed)) {

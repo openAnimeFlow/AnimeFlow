@@ -16,7 +16,6 @@ class DioFactory {
   DioFactory._();
 
   static Dio? _apiDio;
-  static Dio? _githubDio;
   static Dio? _rulesRepoDio;
   static Dio? _appUpdateDio;
   static Dio? _pluginDio;
@@ -73,15 +72,6 @@ class DioFactory {
     return dio;
   }
 
-  static Dio get githubDio => _githubDio ??= _create(
-        NetworkConfig.fromSettings(),
-        defaultHeaders: {
-          'accept': 'application/vnd.github+json',
-          'user-agent': Utils.getRandomUA(),
-        },
-        interceptors: [_GithubMirrorInterceptor()],
-      );
-
   static Dio get rulesRepoDio => _rulesRepoDio ??= _create(
         NetworkConfig.fromSettings(allowBadCertificates: false),
         defaultHeaders: {'user-agent': Utils.getRandomUA()},
@@ -131,7 +121,6 @@ class DioFactory {
     _appUpdateDio = null;
     _rulesRepoDio = null;
     _apiDio = null;
-    _githubDio = null;
     _pluginDio = null;
     _downloadDio = null;
     _animeFlowDio = null;
@@ -166,29 +155,5 @@ class DioFactory {
       dio.interceptors.add(DioLoggerInterceptor());
     }
     return dio;
-  }
-}
-
-class _GithubMirrorInterceptor extends Interceptor {
-  static const _mirrorableHosts = {
-    'api.github.com',
-    'github.com',
-    'raw.githubusercontent.com',
-    'objects.githubusercontent.com',
-    'github-releases.githubusercontent.com',
-  };
-
-  @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final uri = options.uri;
-    if (!_mirrorableHosts.contains(uri.host)) {
-      handler.next(options);
-      return;
-    }
-
-    final mirrored = '${CommonApi.gitMirror}${uri.toString()}';
-    LiggLogger().d('GitHub mirror: $mirrored');
-    options.path = mirrored;
-    handler.next(options);
   }
 }

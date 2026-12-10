@@ -580,18 +580,20 @@ packages:
   flutter_inappwebview_ios:
     dependency: "direct main"
     description:
-      name: flutter_inappwebview_ios
-      sha256: ae8a78829398771be863aa3c8804a9d40728e1815e66c9c966f86d2cc3ae4fd9
-      url: "https://pub.dev"
-    source: hosted
+      path: flutter_inappwebview_ios
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      resolved-ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      url: "https://github.com/openAnimeFlow/flutter_inappwebview.git"
+    source: git
     version: "1.2.0-beta.3"
   flutter_inappwebview_macos:
     dependency: "direct main"
     description:
-      name: flutter_inappwebview_macos
-      sha256: "545148cb5c46475ce669ab21621e9f2ad66e05f8e80b2cf49d4018879ab52393"
-      url: "https://pub.dev"
-    source: hosted
+      path: flutter_inappwebview_macos
+      ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      resolved-ref: fc33a449b9290b127a471808e22eb7b0edebad92
+      url: "https://github.com/openAnimeFlow/flutter_inappwebview.git"
+    source: git
     version: "1.2.0-beta.3"
   flutter_inappwebview_platform_interface:
     dependency: "direct main"
@@ -617,6 +619,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_litert:
+    dependency: "direct main"
+    description:
+      name: flutter_litert
+      sha256: e9fb853fa184e6b112865c477497876fd18077562e57721fbbefd9abe251b07b
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.3.0"
   flutter_localizations:
     dependency: "direct main"
     description: flutter
@@ -1124,11 +1134,9 @@ packages:
   media_kit_video:
     dependency: "direct main"
     description:
-      path: media_kit_video
-      ref: "484639aca5ffc754a65876c22f01dbb070225732"
-      resolved-ref: "484639aca5ffc754a65876c22f01dbb070225732"
-      url: "https://github.com/Predidit/media-kit.git"
-    source: git
+      path: "packages/media_kit_video"
+      relative: true
+    source: path
     version: "1.2.5"
   meta:
     dependency: transitive
@@ -1987,14 +1995,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.8.0"
-  wakelock_plus_ohos:
-    dependency: transitive
-    description:
-      name: wakelock_plus_ohos
-      sha256: b22af297411555b5ec0fe43ec2960cd5f019dd23b83853214ebe6dcc97b337bd
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.3"
   wakelock_plus_platform_interface:
     dependency: "direct dev"
     description:

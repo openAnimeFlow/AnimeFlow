@@ -199,6 +199,20 @@ class NativeVideoTrackData {
   List<ExoPlayerVideoTrackData>? exoPlayerTracks;
 }
 
+class NativeVideoFrame {
+  NativeVideoFrame({
+    required this.width,
+    required this.height,
+    required this.bgrxBytes,
+    required this.positionMs,
+  });
+
+  int width;
+  int height;
+  Uint8List bgrxBytes;
+  int positionMs;
+}
+
 @HostApi()
 abstract class AndroidVideoPlayerApi {
   void initialize();
@@ -214,6 +228,10 @@ abstract class AndroidVideoPlayerApi {
 
 @HostApi()
 abstract class VideoPlayerInstanceApi {
+  /// Reads the latest displayed frame at a fraction of its original size.
+  @async
+  NativeVideoFrame? readVideoFrame(double scale);
+
   /// Updates a pipeline opted in at creation time.
   void setVideoEffect(
     PlatformVideoEffect effect,

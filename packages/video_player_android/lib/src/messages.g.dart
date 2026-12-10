@@ -969,6 +969,66 @@ class NativeVideoTrackData {
   }
 }
 
+class NativeVideoFrame {
+  NativeVideoFrame({
+    required this.width,
+    required this.height,
+    required this.bgrxBytes,
+    required this.positionMs,
+  });
+
+  int width;
+
+  int height;
+
+  Uint8List bgrxBytes;
+
+  int positionMs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      width,
+      height,
+      bgrxBytes,
+      positionMs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static NativeVideoFrame decode(Object result) {
+    result as List<Object?>;
+    return NativeVideoFrame(
+      width: result[0]! as int,
+      height: result[1]! as int,
+      bgrxBytes: result[2]! as Uint8List,
+      positionMs: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! NativeVideoFrame || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(width, other.width) && _deepEquals(height, other.height) && _deepEquals(bgrxBytes, other.bgrxBytes) && _deepEquals(positionMs, other.positionMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'NativeVideoFrame(width: $width, height: $height, bgrxBytes: $bgrxBytes, positionMs: $positionMs)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1028,6 +1088,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is NativeVideoTrackData) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
+    }    else if (value is NativeVideoFrame) {
+      buffer.putUint8(146);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1073,6 +1136,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return ExoPlayerVideoTrackData.decode(readValue(buffer)!);
       case 145:
         return NativeVideoTrackData.decode(readValue(buffer)!);
+      case 146:
+        return NativeVideoFrame.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1218,6 +1283,26 @@ class VideoPlayerInstanceApi {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
+
+  /// Reads the latest displayed frame at a fraction of its original size.
+  Future<NativeVideoFrame?> readVideoFrame(double scale) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.video_player_android.VideoPlayerInstanceApi.readVideoFrame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[scale]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as NativeVideoFrame?;
+  }
 
   /// Updates a pipeline opted in at creation time.
   Future<void> setVideoEffect(PlatformVideoEffect effect, int? outputWidth, int? outputHeight, String? shaderBundle) async {

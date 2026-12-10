@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show DebugPrintCallback, debugPrint;
 import 'package:flutter/widgets.dart';
@@ -110,6 +111,37 @@ void main() {
       await player.dispose(1);
 
       verify(api.dispose(1));
+    });
+
+    test('reads a scaled texture frame and drops a reply after disposal', () async {
+      final (player, _, api) = setUpMockPlayer(playerId: 1, textureId: 100);
+      final pixels = Uint8List.fromList(<int>[12, 34, 56, 255]);
+      final nativeFrame = NativeVideoFrame(
+        width: 1,
+        height: 1,
+        bgrxBytes: pixels,
+        positionMs: 1250,
+      );
+      when(api.readVideoFrame(0.5)).thenAnswer((_) async => nativeFrame);
+
+      final frame = await player.readVideoFrame(1, scale: 0.5);
+      expect(frame?.width, 1);
+      expect(frame?.height, 1);
+      expect(frame?.bgrxBytes, pixels);
+      expect(frame?.position, const Duration(milliseconds: 1250));
+
+      final pending = Completer<NativeVideoFrame?>();
+      when(api.readVideoFrame(0.25)).thenAnswer((_) => pending.future);
+      final result = player.readVideoFrame(1, scale: 0.25);
+      await player.dispose(1);
+      pending.complete(nativeFrame);
+      expect(await result, isNull);
+    });
+
+    test('platform views do not request texture readback', () async {
+      final (player, _, api) = setUpMockPlayer(playerId: 1);
+      expect(await player.readVideoFrame(1, scale: 0.5), isNull);
+      verifyNever(api.readVideoFrame(any));
     });
 
     test('create with asset', () async {

@@ -11,9 +11,72 @@ import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/player/player_snapshot.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('pending analysis does not block seeks and resumes after the latest one',
+      () async {
+    final capture = Completer<VideoAnalysisFrame>();
+    final seekStarted = Completer<void>();
+    final finishSeek = Completer<void>();
+    final latestSeekStarted = Completer<void>();
+    final finishLatestSeek = Completer<void>();
+    var seekCount = 0;
+    final frame = VideoAnalysisFrame(
+      bytes: Uint8List(4),
+      width: 1,
+      height: 1,
+      position: Duration.zero,
+    );
+    final factory = _FakeEngineFactory(configure: (engine) {
+      engine.analysisFrame = () => capture.future;
+      engine.beforeOperation = (operation) async {
+        if (operation != 'seek') return;
+        if (++seekCount == 1) {
+          seekStarted.complete();
+          await finishSeek.future;
+        } else {
+          latestSeekStarted.complete();
+          await finishLatestSeek.future;
+        }
+      };
+    });
+    final coordinator = PlaybackCoordinator(
+      engineFactory: factory.create,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    expect(await coordinator.readAnalysisFrame(), isNull);
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+    final oldRead = coordinator.readAnalysisFrame();
+
+    final seeking = coordinator.seek(const Duration(seconds: 10));
+    expect(coordinator.isSeeking, isTrue);
+    final latestSeek = coordinator.seek(const Duration(seconds: 20));
+    try {
+      await seekStarted.future.timeout(const Duration(seconds: 2));
+      capture.complete(frame);
+      expect(await oldRead, isNull);
+      expect(await coordinator.readAnalysisFrame(), isNull);
+      finishSeek.complete();
+      await latestSeekStarted.future.timeout(const Duration(seconds: 2));
+      expect(coordinator.isSeeking, isTrue);
+      expect(await coordinator.readAnalysisFrame(), isNull);
+    } finally {
+      if (!capture.isCompleted) capture.complete(frame);
+      if (!finishSeek.isCompleted) finishSeek.complete();
+      finishLatestSeek.complete();
+      await seeking;
+      await latestSeek;
+    }
+    expect(coordinator.isSeeking, isFalse);
+    expect(await coordinator.readAnalysisFrame(), same(frame));
+  });
+
   test('discards diagnostics from replaced media on the same engine', () async {
     final pending = Completer<PlaybackDiagnostics>();
     final factory = _FakeEngineFactory(configure: (engine) {
@@ -26,25 +89,25 @@ void main() {
     );
     await coordinator.initialize();
     addTearDown(coordinator.dispose);
-    final readyMedia = coordinator.diagnosticsChanges
+    final readyMedia = coordinator.mediaChanges
         .where((media) => media.isReady)
         .take(2)
         .toList();
     final source = _snapshot().source!;
 
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
     await coordinator.createPlayer(source);
     await coordinator.open();
-    final oldMedia = coordinator.diagnosticsMedia;
+    final oldMedia = coordinator.mediaState;
     expect(oldMedia.isReady, isTrue);
     final oldRead = coordinator.readDiagnostics();
 
     await coordinator.createPlayer(source);
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
     await coordinator.open();
-    final currentMedia = coordinator.diagnosticsMedia;
+    final currentMedia = coordinator.mediaState;
     expect(currentMedia.isReady, isTrue);
     expect(currentMedia.revision, greaterThan(oldMedia.revision));
     expect(await readyMedia, [oldMedia, currentMedia]);
@@ -55,8 +118,30 @@ void main() {
     expect(await oldRead, isNull);
     expect(await coordinator.readDiagnostics(), same(current));
     await coordinator.stop();
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
+  });
+
+  test('reads cache speed only from the active engine that supports it',
+      () async {
+    final speed = Completer<double>();
+    final engine = _CacheSpeedEngine(speed.future);
+    final coordinator = PlaybackCoordinator(
+      engineFactory: (kernel, {required adBlocker, required hardwareDecoder}) =>
+          kernel == PlayerKernel.mediaKit
+              ? engine
+              : _FakePlayerEngine(kernel, shouldFail: false),
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    final previous = coordinator.readCacheSpeed();
+    expect(
+        await coordinator.switchKernel(PlayerKernel.fvp, _snapshot()), isTrue);
+    speed.complete(1024);
+    expect(await previous, isNull);
+    expect(await coordinator.readCacheSpeed(), isNull);
   });
 
   test('opening media does not create another player', () async {
@@ -134,7 +219,7 @@ void main() {
         await coordinator.switchKernel(PlayerKernel.fvp, _snapshot(),
             upscalePreset: UpscalePreset.quality),
         isFalse);
-    expect(coordinator.engine, same(factory.created.first));
+    expect(coordinator.videoSurface, same(factory.created.first.videoSurface));
     expect(factory.created.first.upscalePreset, UpscalePreset.quality);
     expect(factory.created.first.disposeCount, 0);
     expect(factory.created.first.playCount, 1);
@@ -166,12 +251,14 @@ void main() {
     final screenshot = coordinator.screenshot();
     await started.future;
     final disposal = coordinator.dispose();
+    expect(coordinator.dispose(), same(disposal));
     expect(factory.created.single.disposeCount, 0);
     final cancelled = coordinator.screenshot();
     gate.complete();
     expect(await screenshot, same(bytes));
     expect(await cancelled, isNull);
     await disposal;
+    expect(coordinator.dispose(), same(disposal));
     expect(factory.created.single.disposeCount, 1);
   });
 
@@ -626,12 +713,20 @@ class _FakeEngineFactory {
   }
 }
 
-class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
+class _FakePlayerEngine
+    implements
+        PlayerEngine,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader,
+        PlayerSurfaceSource {
   _FakePlayerEngine(this.kernel, {required this.shouldFail});
 
   @override
   final PlayerKernel kernel;
   final bool shouldFail;
+
+  @override
+  final PlayerSurface videoSurface = _FakeSurface();
   final _events = StreamController<PlayerEvent>.broadcast();
   int pauseCount = 0;
   int playCount = 0;
@@ -645,9 +740,14 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   double? rate;
   Uint8List? screenshotBytes;
   Future<PlaybackDiagnostics?> Function()? diagnostics;
+  Future<VideoAnalysisFrame?> Function()? analysisFrame;
 
   @override
   Future<PlaybackDiagnostics?> readDiagnostics() async => diagnostics?.call();
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async =>
+      analysisFrame?.call();
 
   @override
   var capabilities = const PlayerCapabilities();
@@ -696,7 +796,7 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   }
 
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async => beforeOperation?.call('seek');
 
   @override
   Future<void> setVolume(double volume) async => this.volume = volume;
@@ -717,9 +817,6 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   }
 
   @override
-  Future<double?> readCacheSpeed() async => null;
-
-  @override
   Future<void> dispose() async {
     disposeCount++;
     try {
@@ -730,4 +827,17 @@ class _FakePlayerEngine implements PlayerEngine, PlaybackDiagnosticsReader {
   }
 
   void emit(PlayerEvent event) => _events.add(event);
+}
+
+class _FakeSurface implements PlayerSurface {}
+
+class _CacheSpeedEngine extends _FakePlayerEngine
+    implements PlaybackCacheSpeedReader {
+  _CacheSpeedEngine(this.speed)
+      : super(PlayerKernel.mediaKit, shouldFail: false);
+
+  final Future<double> speed;
+
+  @override
+  Future<double?> readCacheSpeed() => speed;
 }

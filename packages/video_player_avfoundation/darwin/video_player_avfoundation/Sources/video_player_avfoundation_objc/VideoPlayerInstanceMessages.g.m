@@ -141,6 +141,12 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
 - (NSArray<id> *)toList;
 @end
 
+@interface FVPNativeVideoFrame ()
++ (FVPNativeVideoFrame *)fromList:(NSArray<id> *)list;
++ (nullable FVPNativeVideoFrame *)nullableFromList:(NSArray<id> *)list;
+- (NSArray<id> *)toList;
+@end
+
 @implementation FVPMediaSelectionAudioTrackData
 + (instancetype)makeWithIndex:(NSInteger)index
                   displayName:(nullable NSString *)displayName
@@ -418,6 +424,66 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
 }
 @end
 
+@implementation FVPNativeVideoFrame
++ (instancetype)makeWithWidth:(NSInteger)width
+                       height:(NSInteger)height
+                    bgrxBytes:(FlutterStandardTypedData *)bgrxBytes
+                   positionMs:(NSInteger)positionMs {
+  FVPNativeVideoFrame *pigeonResult = [[FVPNativeVideoFrame alloc] init];
+  pigeonResult.width = width;
+  pigeonResult.height = height;
+  pigeonResult.bgrxBytes = bgrxBytes;
+  pigeonResult.positionMs = positionMs;
+  return pigeonResult;
+}
++ (FVPNativeVideoFrame *)fromList:(NSArray<id> *)list {
+  FVPNativeVideoFrame *pigeonResult = [[FVPNativeVideoFrame alloc] init];
+  pigeonResult.width = [GetNullableObjectAtIndex(list, 0) integerValue];
+  pigeonResult.height = [GetNullableObjectAtIndex(list, 1) integerValue];
+  pigeonResult.bgrxBytes = GetNullableObjectAtIndex(list, 2);
+  pigeonResult.positionMs = [GetNullableObjectAtIndex(list, 3) integerValue];
+  return pigeonResult;
+}
++ (nullable FVPNativeVideoFrame *)nullableFromList:(NSArray<id> *)list {
+  return (list) ? [FVPNativeVideoFrame fromList:list] : nil;
+}
+- (NSArray<id> *)toList {
+  return @[
+    @(self.width),
+    @(self.height),
+    self.bgrxBytes ?: [NSNull null],
+    @(self.positionMs),
+  ];
+}
+- (BOOL)isEqual:(id)object {
+  if (self == object) {
+    return YES;
+  }
+  if (![object isKindOfClass:[self class]]) {
+    return NO;
+  }
+  FVPNativeVideoFrame *other = (FVPNativeVideoFrame *)object;
+  return self.width == other.width && self.height == other.height &&
+         FLTPigeonDeepEquals(self.bgrxBytes, other.bgrxBytes) &&
+         self.positionMs == other.positionMs;
+}
+
+- (NSUInteger)hash {
+  NSUInteger result = [self class].hash;
+  result = result * 31 + @(self.width).hash;
+  result = result * 31 + @(self.height).hash;
+  result = result * 31 + FLTPigeonDeepHash(self.bgrxBytes);
+  result = result * 31 + @(self.positionMs).hash;
+  return result;
+}
+- (NSString *)description {
+  return
+      [NSString stringWithFormat:
+                    @"FVPNativeVideoFrame(width: %ld, height: %ld, bgrxBytes: %@, positionMs: %ld)",
+                    (long)self.width, (long)self.height, self.bgrxBytes, (long)self.positionMs];
+}
+@end
+
 @interface FVPVideoPlayerInstanceMessagesPigeonCodecReader : FlutterStandardReader
 @end
 @implementation FVPVideoPlayerInstanceMessagesPigeonCodecReader
@@ -431,6 +497,8 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
       return [FVPAssetVideoTrackData fromList:[self readValue]];
     case 132:
       return [FVPNativeVideoTrackData fromList:[self readValue]];
+    case 133:
+      return [FVPNativeVideoFrame fromList:[self readValue]];
     default:
       return [super readValueOfType:type];
   }
@@ -452,6 +520,9 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     [self writeValue:[value toList]];
   } else if ([value isKindOfClass:[FVPNativeVideoTrackData class]]) {
     [self writeByte:132];
+    [self writeValue:[value toList]];
+  } else if ([value isKindOfClass:[FVPNativeVideoFrame class]]) {
+    [self writeByte:133];
     [self writeValue:[value toList]];
   } else {
     [super writeValue:value];
@@ -491,6 +562,33 @@ void SetUpFVPVideoPlayerInstanceApiWithSuffix(id<FlutterBinaryMessenger> binaryM
   messageChannelSuffix = messageChannelSuffix.length > 0
                              ? [NSString stringWithFormat:@".%@", messageChannelSuffix]
                              : @"";
+  /// Reads the latest texture frame at a fraction of its original size.
+  {
+    FlutterBasicMessageChannel *channel = [[FlutterBasicMessageChannel alloc]
+           initWithName:[NSString stringWithFormat:@"%@%@",
+                                                   @"dev.flutter.pigeon.video_player_avfoundation."
+                                                   @"VideoPlayerInstanceApi.readVideoFrame",
+                                                   messageChannelSuffix]
+        binaryMessenger:binaryMessenger
+                  codec:FVPGetVideoPlayerInstanceMessagesCodec()];
+    if (api) {
+      NSCAssert([api respondsToSelector:@selector(readVideoFrameWithScale:completion:)],
+                @"FVPVideoPlayerInstanceApi api (%@) doesn't respond to "
+                @"@selector(readVideoFrameWithScale:completion:)",
+                api);
+      [channel setMessageHandler:^(id _Nullable message, FlutterReply callback) {
+        NSArray<id> *args = message;
+        double arg_scale = [GetNullableObjectAtIndex(args, 0) doubleValue];
+        [api readVideoFrameWithScale:arg_scale
+                          completion:^(FVPNativeVideoFrame *_Nullable output,
+                                       FlutterError *_Nullable error) {
+                            callback(wrapResult(output, error));
+                          }];
+      }];
+    } else {
+      [channel setMessageHandler:nil];
+    }
+  }
   {
     FlutterBasicMessageChannel *channel = [[FlutterBasicMessageChannel alloc]
            initWithName:[NSString stringWithFormat:@"%@%@",

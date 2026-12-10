@@ -3,12 +3,14 @@ import 'package:anime_flow/features/play/presentation/providers/play_session_pro
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/app/theme/theme_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
+import 'package:anime_flow/features/play/presentation/extensions/video_fit_presentation.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
 
 import 'canvas_danmaku_adapter.dart';
+import 'danmaku_face_clip.dart';
 
 @Dependencies([playSession, PlayStateNotifier])
 class DanmakuView extends ConsumerStatefulWidget {
@@ -78,53 +80,61 @@ class _DanmakuViewState extends ConsumerState<DanmakuView>
         ? font.family ??
             ref.watch(themeProvider.select((state) => state.fontFamily))
         : null;
-    return IgnorePointer(
-      // 弹幕层不拦截点击事件，让播放器控件可以正常交互
-      ignoring: true,
-      child: DanmakuScreen(
-        createdController: (DanmakuController controller) {
-          // 更新全局控制器引用
-          _adapter = CanvasDanmakuAdapter(controller);
-          playSession.danmaku.canvas = _adapter;
-          // 应用保存的设置
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted || !identical(_adapter?.controller, controller)) {
-              return;
-            }
-            try {
-              controller.updateOption(
-                controller.option.copyWith(
-                  fontSize: _fontSize,
-                  area: _danmakuArea,
-                  opacity: _opacity,
-                  hideScroll: _hideScroll,
-                  hideTop: _hideTop,
-                  hideBottom: _hideBottom,
-                  duration: duration,
-                  massiveMode: _massiveMode,
-                  fontFamily: fontFamily,
-                ),
-              );
-            } catch (_) {
-              // 如果控制器未初始化，忽略错误
-            }
-          });
-        },
-        option: DanmakuOption(
-          hideTop: _hideTop,
-          hideScroll: _hideScroll,
-          hideBottom: _hideBottom,
-          area: _danmakuArea,
-          opacity: _opacity,
-          fontSize: _fontSize,
-          duration: duration,
-          lineHeight: _danmakuLineHeight,
-          strokeWidth: _strokeWidth,
-          fontWeight: _danmakuFontWeight,
-          massiveMode: _massiveMode,
-          fontFamily: fontFamily,
-        ),
+    final screen = DanmakuScreen(
+      createdController: (DanmakuController controller) {
+        // 更新全局控制器引用
+        _adapter = CanvasDanmakuAdapter(controller);
+        playSession.danmaku.canvas = _adapter;
+        // 应用保存的设置
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !identical(_adapter?.controller, controller)) {
+            return;
+          }
+          try {
+            controller.updateOption(
+              controller.option.copyWith(
+                fontSize: _fontSize,
+                area: _danmakuArea,
+                opacity: _opacity,
+                hideScroll: _hideScroll,
+                hideTop: _hideTop,
+                hideBottom: _hideBottom,
+                duration: duration,
+                massiveMode: _massiveMode,
+                fontFamily: fontFamily,
+              ),
+            );
+          } catch (_) {
+            // 如果控制器未初始化，忽略错误
+          }
+        });
+      },
+      option: DanmakuOption(
+        hideTop: _hideTop,
+        hideScroll: _hideScroll,
+        hideBottom: _hideBottom,
+        area: _danmakuArea,
+        opacity: _opacity,
+        fontSize: _fontSize,
+        duration: duration,
+        lineHeight: _danmakuLineHeight,
+        strokeWidth: _strokeWidth,
+        fontWeight: _danmakuFontWeight,
+        massiveMode: _massiveMode,
+        fontFamily: fontFamily,
       ),
+    );
+    final analysis = playSession.faceAnalysis;
+    return IgnorePointer(
+      child: analysis == null
+          ? screen
+          : DanmakuFaceClip(
+              analysis: analysis,
+              fit: ref.watch(
+                playStateProvider.select((state) => state.videoFit.boxFit),
+              ),
+              child: screen,
+            ),
     );
   }
 }

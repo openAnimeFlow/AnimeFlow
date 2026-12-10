@@ -2528,6 +2528,48 @@ abstract class AppLocalizations {
   /// **'简繁转换'**
   String get danmakuChineseConversion;
 
+  /// No description provided for @danmakuFaceAnalysis.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'弹幕避让'**
+  String get danmakuFaceAnalysis;
+
+  /// No description provided for @danmakuFaceModelDownload.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'下载模型'**
+  String get danmakuFaceModelDownload;
+
+  /// No description provided for @danmakuFaceModelActive.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'使用中'**
+  String get danmakuFaceModelActive;
+
+  /// No description provided for @danmakuFaceModelSelect.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'使用此模型'**
+  String get danmakuFaceModelSelect;
+
+  /// No description provided for @danmakuModelApiUnknown.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'暂无法确认模型的 API 版本'**
+  String get danmakuModelApiUnknown;
+
+  /// No description provided for @danmakuModelApiUnsupported.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'此模型版本需要更新应用'**
+  String get danmakuModelApiUnsupported;
+
+  /// No description provided for @danmakuFaceModelDeleteConfirmation.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'删除这个已下载的模型？'**
+  String get danmakuFaceModelDeleteConfirmation;
+
   /// No description provided for @danmakuChineseNone.
   ///
   /// In zh_Hans, this message translates to:

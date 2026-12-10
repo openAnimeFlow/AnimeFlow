@@ -92,8 +92,27 @@ class NativeVideoTrackData {
   List<MediaSelectionVideoTrackData>? mediaSelectionTracks;
 }
 
+class NativeVideoFrame {
+  NativeVideoFrame({
+    required this.width,
+    required this.height,
+    required this.bgrxBytes,
+    required this.positionMs,
+  });
+
+  int width;
+  int height;
+  Uint8List bgrxBytes;
+  int positionMs;
+}
+
 @HostApi()
 abstract class VideoPlayerInstanceApi {
+  /// Reads the latest texture frame at a fraction of its original size.
+  @async
+  @ObjCSelector('readVideoFrameWithScale:')
+  NativeVideoFrame? readVideoFrame(double scale);
+
   @ObjCSelector('setLooping:')
   void setLooping(bool looping);
   @ObjCSelector('setVolume:')

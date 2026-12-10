@@ -4,6 +4,8 @@ import 'package:anime_flow/features/play/domain/play_history_repository.dart';
 import 'dart:async';
 
 import 'package:anime_flow/features/play/application/danmaku_session.dart';
+import 'package:anime_flow/features/play/application/danmaku_face_analysis.dart';
+import 'package:anime_flow/features/play/domain/danmaku_face_detector.dart';
 import 'package:anime_flow/features/play/application/playback_progress_manager.dart';
 import 'package:anime_flow/features/play/domain/play_session_actions.dart';
 import 'package:anime_flow/core/logger/app_log.dart';
@@ -30,6 +32,8 @@ class PlaySession {
     required this.platform,
     required this.history,
     required this.markEpisodeWatched,
+    this.createFaceDetector,
+    bool Function()? isFaceModelReady,
     required void Function({
       required int subjectId,
       required int episodeId,
@@ -37,6 +41,7 @@ class PlaySession {
     }) setEpisodeWatched,
   })  : _playStateActions = playStateActions,
         _readPlayState = readPlayState,
+        _isFaceModelReady = isFaceModelReady,
         _episodesActions = episodesActions,
         _setEpisodeWatched = setEpisodeWatched;
 
@@ -45,12 +50,22 @@ class PlaySession {
   final PlayHistoryRepository history;
   final MarkEpisodeWatched markEpisodeWatched;
   final PlayerEngineFactory engineFactory;
-  late final PlaybackCoordinator playbackCoordinator;
-  late final PlaybackProgressManager playbackProgressManager;
+  final DanmakuFaceDetectorFactory? createFaceDetector;
   final PlayStateActions _playStateActions;
   final PlayState Function() _readPlayState;
+  final bool Function()? _isFaceModelReady;
   final EpisodeActions _episodesActions;
   final DanmakuSession danmaku;
+
+  DanmakuFaceAnalysis? _faceAnalysis;
+  DanmakuFaceAnalysis? get faceAnalysis => _faceAnalysis;
+  bool get faceAnalysisEnabled => preferences.danmakuFaceAnalysis;
+  bool _faceAnalysisForeground = false;
+  bool _faceAnalysisSourceReady = false;
+
+  late final PlaybackCoordinator playbackCoordinator;
+  late final PlaybackProgressManager playbackProgressManager;
+
   final void Function({
     required int subjectId,
     required int episodeId,
@@ -60,31 +75,19 @@ class PlaySession {
   /// 番剧id
   int subjectId = 0;
 
-  String? subjectCover;
-
-  List<String> alias = [];
-
-  String? subjectName;
-
   /// 当前集数索引
   int episode = 0;
-
-  /// 当前 Bangumi 剧集 sort
-  int episodeSort = 0;
 
   ///剧集id
   int episodeId = 0;
 
   bool get isLocalPlayback => _currentSource is LocalFilePlaybackSource;
 
-  String? localDanmakuPath;
-
   /// 当前播放会话使用的统一播放源
   PlaybackSource? _currentSource;
 
   /// 记录原始倍速
   double? _speedBeforeBoost;
-  bool _isSpeedBoosting = false;
 
   /// 垂直拖动相关
   double _dragStartVolume = 100.0;
@@ -139,6 +142,15 @@ class PlaySession {
       reportError: (message, error, stackTrace) =>
           logError(message, error: error, stackTrace: stackTrace),
     );
+    final detectorFactory = createFaceDetector;
+    if (detectorFactory != null) {
+      _faceAnalysis = DanmakuFaceAnalysis(
+        createDetector: detectorFactory,
+        readFrame: playbackCoordinator.readAnalysisFrame,
+        reportError: (error, stackTrace) =>
+            logError('视频人脸检测失败', error: error, stackTrace: stackTrace),
+      );
+    }
     scheduleMicrotask(() {
       if (!_isDisposed) {
         _playStateActions.setKernel(preferredKernel);
@@ -323,6 +335,7 @@ class PlaySession {
 
   void dispose() {
     _isDisposed = true;
+    unawaited(_faceAnalysis?.dispose());
     _clearPendingSeek();
     danmaku.dispose();
     unawaited(playbackProgressManager.save());
@@ -344,6 +357,8 @@ class PlaySession {
     bool Function()? shouldUseResult,
   }) async {
     if (_isDisposed || !(shouldUseResult?.call() ?? true)) return false;
+    _faceAnalysisSourceReady = false;
+    _faceAnalysis?.suspend();
     danmaku.beginPlaybackChange();
     final requestId = ++_playRequestId;
     bool isCurrent() =>
@@ -370,12 +385,7 @@ class PlaySession {
       _currentSource = state.source;
       subjectId = state.subjectId;
       episode = state.episodeIndex;
-      episodeSort = state.episodeSort;
       episodeId = state.episodeId;
-      subjectName = state.subjectName;
-      subjectCover = state.subjectCover;
-      alias = state.alias;
-      localDanmakuPath = state.localDanmakuPath;
       danmaku.setPlaybackContext(
         subjectId: subjectId,
         episodeId: episodeId,
@@ -384,10 +394,10 @@ class PlaySession {
       playbackProgressManager.setPlaybackContext(
         subjectId: subjectId,
         episodeId: episodeId,
-        episodeSort: episodeSort,
-        subjectName: subjectName,
-        subjectCover: subjectCover,
-        alias: alias,
+        episodeSort: state.episodeSort,
+        subjectName: state.subjectName,
+        subjectCover: state.subjectCover,
+        alias: state.alias,
       );
       await playbackCoordinator.createPlayer(state.source);
       if (!isCurrent()) {
@@ -404,6 +414,7 @@ class PlaySession {
         startPosition: Duration(seconds: state.offset),
       );
       if (!isCurrent()) return null;
+      _faceAnalysisSourceReady = true;
       await playbackCoordinator.play();
       return danmakuRequestId;
     });
@@ -420,6 +431,7 @@ class PlaySession {
   }
 
   void handlePlayStateChanged(PlayState state, {required bool isLoggedIn}) {
+    _syncFaceAnalysis(state);
     unawaited(playbackProgressManager.updatePlaybackState(
       position: state.position,
       duration: state.duration,
@@ -434,6 +446,59 @@ class PlaySession {
         positionSeconds: state.position.inSeconds,
       );
     }
+  }
+
+  void toggleDanmaku() {
+    if (_isDisposed) return;
+    danmaku.toggleEnabled();
+    _syncFaceAnalysis(_readPlayState());
+  }
+
+  void setFaceAnalysisForeground(bool foreground) {
+    final analysis = _faceAnalysis;
+    if (analysis == null || _isDisposed) return;
+    _faceAnalysisForeground = foreground;
+    if (!foreground) {
+      analysis.suspend();
+      return;
+    }
+    _syncFaceAnalysis(_readPlayState());
+  }
+
+  void refreshFaceAnalysis() {
+    if (_isDisposed) return;
+    _syncFaceAnalysis(_readPlayState());
+  }
+
+  Future<void> setFaceAnalysisEnabled(bool enabled) async {
+    if (_faceAnalysis == null ||
+        _isDisposed ||
+        faceAnalysisEnabled == enabled) {
+      return;
+    }
+    try {
+      await preferences.setDanmakuFaceAnalysis(enabled);
+    } finally {
+      refreshFaceAnalysis();
+    }
+  }
+
+  void _syncFaceAnalysis(PlayState state) {
+    _faceAnalysis?.updatePlayback(
+      active: faceAnalysisEnabled &&
+          danmaku.enabled &&
+          _faceAnalysisForeground &&
+          _faceAnalysisSourceReady &&
+          playbackCoordinator.supportsVideoFrameReadback &&
+          !state.switchingKernel &&
+          state.playing &&
+          state.phase == PlaybackPhase.playing &&
+          !state.buffering &&
+          _pendingSeekPosition == null &&
+          _resumeAfterManualSeek == null &&
+          !playbackCoordinator.isSeeking &&
+          (_isFaceModelReady?.call() ?? true),
+    );
   }
 
   void _updateEffectiveBufferingState({
@@ -493,16 +558,12 @@ class PlaySession {
   /// 设置播放倍数
   void setPlaybackRate(double speed, {bool temporary = false}) {
     if (temporary) {
-      if (!_isSpeedBoosting) {
-        _speedBeforeBoost = _readPlayState().rate;
-        _isSpeedBoosting = true;
-      }
-
+      _speedBeforeBoost ??= _readPlayState().rate;
       _applyPlaybackRate(speed);
       return;
     }
 
-    if (_isSpeedBoosting) {
+    if (_speedBeforeBoost != null) {
       _speedBeforeBoost = speed;
       return;
     }
@@ -514,6 +575,7 @@ class PlaySession {
   bool beginManualSeek() {
     if (_isStartupInProgress) return false;
     _resumeAfterManualSeek = _readPlayState().playing;
+    _faceAnalysis?.suspend();
     unawaited(playbackCoordinator.pause());
     return true;
   }
@@ -531,6 +593,7 @@ class PlaySession {
   void _restorePlaybackAfterManualSeek() {
     final shouldResume = _resumeAfterManualSeek ?? false;
     _resumeAfterManualSeek = null;
+    _syncFaceAnalysis(_readPlayState());
     if (shouldResume) unawaited(startPlaying());
   }
 
@@ -539,12 +602,14 @@ class PlaySession {
     if (_isStartupInProgress) return;
     danmaku.onSeek();
     final target = _clampSeekTarget(pos);
+    _faceAnalysis?.suspend();
+    final seeking = playbackCoordinator.seek(target);
     // 落点确认前先以目标位置更新播放状态。
     _playStateActions.setPosition(target);
     if (_readPlayState().duration > Duration.zero) {
       _awaitSeekSettle(target);
     }
-    unawaited(playbackCoordinator.seek(target));
+    unawaited(seeking.whenComplete(refreshFaceAnalysis));
     _updateEffectiveBufferingState(position: target);
     playbackProgressManager.saveAfterSeek(target);
   }
@@ -565,7 +630,10 @@ class PlaySession {
   void _awaitSeekSettle(Duration target) {
     _pendingSeekPosition = target;
     _pendingSeekTimer?.cancel();
-    _pendingSeekTimer = Timer(_seekSettleTimeout, _clearPendingSeek);
+    _pendingSeekTimer = Timer(_seekSettleTimeout, () {
+      _clearPendingSeek();
+      _syncFaceAnalysis(_readPlayState());
+    });
   }
 
   /// 返回 true 表示该位置回报早于手动跳转落点。
@@ -586,10 +654,8 @@ class PlaySession {
 
   /// 结束临时播放倍速
   void endTemporaryPlaybackRate() {
-    if (!_isSpeedBoosting || _speedBeforeBoost == null) return;
-
-    final speed = _speedBeforeBoost!;
-    _isSpeedBoosting = false;
+    final speed = _speedBeforeBoost;
+    if (speed == null) return;
     _speedBeforeBoost = null;
     _applyPlaybackRate(speed);
   }
@@ -682,6 +748,8 @@ class PlaySession {
 
   Future<void> stop() async {
     _playRequestId++;
+    _faceAnalysisSourceReady = false;
+    _faceAnalysis?.suspend();
     danmaku.beginPlaybackChange();
     await _serializePlaybackChange(() async {
       if (!_isDisposed) await _stopCurrentPlayback();

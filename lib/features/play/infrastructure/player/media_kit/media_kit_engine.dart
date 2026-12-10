@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/playback_diagnostics.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/player/player_engine.dart';
+import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
 import 'package:anime_flow/features/play/domain/player/player_event.dart';
 import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
@@ -18,7 +20,14 @@ import 'mpv_upscale_shaders.dart';
 import 'media_kit_video_validation.dart';
 
 class MediaKitEngine
-    implements PlayerEngine, PlayerVideoSurface, PlaybackDiagnosticsReader {
+    implements
+        PlayerEngine,
+        PlayerSurfaceSource,
+        PlaybackCacheSpeedReader,
+        PlaybackDiagnosticsReader,
+        VideoAnalysisFrameReader {
+  static const _analysisTextureMaxDimension = 640;
+
   final bool adBlocker;
   final bool hardwareDecoder;
   Player? _player;
@@ -34,6 +43,7 @@ class MediaKitEngine
   final List<StreamSubscription<Object?>> _subscriptions = [];
   bool _initialized = false;
   bool _disposed = false;
+  bool _readingAnalysisFrame = false;
 
   MediaKitEngine({
     required this.adBlocker,
@@ -104,7 +114,10 @@ class MediaKitEngine
   }
 
   @override
-  Widget buildVideoSurface({required BoxFit fit}) {
+  late final PlayerVideoSurface videoSurface =
+      PlayerVideoSurface(_buildVideoSurface);
+
+  Widget _buildVideoSurface({required BoxFit fit}) {
     return ValueListenableBuilder<VideoController?>(
       valueListenable: _videoController,
       builder: (context, controller, child) => controller == null
@@ -213,6 +226,51 @@ class MediaKitEngine
   @override
   Future<Uint8List?> screenshot() =>
       _operations.run(() async => _player?.screenshot());
+
+  @override
+  Future<VideoAnalysisFrame?> readAnalysisFrame() async {
+    final player = _player;
+    final controller = _videoController.value;
+    final rect = controller?.rect.value;
+    if (_disposed ||
+        player == null ||
+        controller == null ||
+        rect == null ||
+        rect.isEmpty ||
+        _pendingSource != null ||
+        _readingAnalysisFrame ||
+        player.state.buffering) {
+      return null;
+    }
+
+    _readingAnalysisFrame = true;
+    final before = player.state.position;
+    final capture = Stopwatch()..start();
+    try {
+      final frame = await controller.readVideoFrame(
+        scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
+      );
+      final after = player.state.position;
+      if (frame == null ||
+          _disposed ||
+          !identical(player, _player) ||
+          !identical(controller, _videoController.value) ||
+          after < before ||
+          player.state.buffering ||
+          capture.elapsed > const Duration(milliseconds: 300)) {
+        return null;
+      }
+
+      return VideoAnalysisFrame(
+        bytes: frame.bgrxBytes,
+        width: frame.width,
+        height: frame.height,
+        position: before + (after - before) ~/ 2,
+      );
+    } finally {
+      _readingAnalysisFrame = false;
+    }
+  }
 
   @override
   Future<void> setUpscalePreset(UpscalePreset preset) =>

@@ -70,4 +70,4 @@ final class PlaySessionProvider
   }
 }
 
-String _$playSessionHash() => r'6c075e4d4e40e997145640c8686ae3b22b38c086';
+String _$playSessionHash() => r'24fa4924d31dfaec269ae89ba2b555ac198bed8e';

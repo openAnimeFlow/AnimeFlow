@@ -162,6 +162,16 @@ class MockVideoPlayerInstanceApi extends _i1.Mock
           as String);
 
   @override
+  _i4.Future<_i2.NativeVideoFrame?> readVideoFrame(double? scale) =>
+      (super.noSuchMethod(
+            Invocation.method(#readVideoFrame, [scale]),
+            returnValue: _i4.Future<_i2.NativeVideoFrame?>.value(),
+            returnValueForMissingStub:
+                _i4.Future<_i2.NativeVideoFrame?>.value(),
+          )
+          as _i4.Future<_i2.NativeVideoFrame?>);
+
+  @override
   _i4.Future<void> setVideoEffect(
     _i2.PlatformVideoEffect? effect,
     int? outputWidth,

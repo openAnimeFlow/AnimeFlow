@@ -10,8 +10,10 @@ import 'package:anime_flow/features/play/presentation/providers/video_ui_provide
 import 'package:anime_flow/features/play/presentation/providers/video_source_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
 import 'package:anime_flow/features/play/presentation/widgets/danmaku/danmaku_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'face_analysis_overlay.dart';
 import 'gesture/desktop_gesture_detector.dart';
 import 'gesture/mobile_gesture_detector.dart';
 import 'ui/control/bottom_area_control.dart';
@@ -103,6 +105,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
     final middleArea = MiddleAreaControl(
       readCacheSpeed: playController.playbackCoordinator.readCacheSpeed,
     );
+    final overlayAnalysis = kDebugMode ? playController.faceAnalysis : null;
     return Stack(
       children: [
         /// 视频层
@@ -115,7 +118,9 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
               child: KeyedSubtree(
                 key: ValueKey((kernel, switching)),
                 child: ref.watch(playerSurfaceProvider)(
-                    playController.playbackCoordinator.engine, videoFit.boxFit),
+                  playController.playbackCoordinator.videoSurface,
+                  videoFit.boxFit,
+                ),
               ),
             );
           },
@@ -125,6 +130,15 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         const Positioned.fill(
           child: DanmakuView(),
         ),
+        // 在视频显示区域绘制人脸检测结果的调试矩形框 (尽在debug模式启用)
+        if (overlayAnalysis case final analysis?)
+          Positioned.fill(
+            child: Consumer(builder: (context, ref, child) {
+              final fit = ref
+                  .watch(playStateProvider.select((state) => state.videoFit));
+              return FaceAnalysisOverlay(analysis: analysis, fit: fit.boxFit);
+            }),
+          ),
 
         /// UI层
         Positioned.fill(

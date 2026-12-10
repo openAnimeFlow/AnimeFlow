@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:anime_flow/core/network/api_path.dart';
+import 'package:anime_flow/core/network/clients/app_update_client.dart';
 import 'package:anime_flow/core/network/clients/rules_repo_client.dart';
-import 'package:anime_flow/core/network/core/dio_factory.dart';
-import 'package:anime_flow/core/network/core/network_error_mapper.dart';
 import 'package:anime_flow/core/settings/rules_mirror.dart';
 import 'package:anime_flow/shared/models/font_item.dart';
 import 'package:dio/dio.dart';
@@ -16,29 +15,40 @@ class GithubApi {
     required RulesMirror mirror,
     CancelToken? cancelToken,
   }) async {
-    final text = await _client.getText(
+    final list = await fetchFile<List<dynamic>>(
       '${CommonApi.fontRepo}/index.json',
       mirror: mirror,
       cancelToken: cancelToken,
     );
-    final list = jsonDecode(text) as List<dynamic>;
 
     return list
         .map((item) => FontItem.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
-  /// 预览字体
-  static Future<List<int>> previewFont(
-    String fontUrl, {
+  /// 读取 GitHub 文件。支持字节、文本或解码后的 JSON 类型。
+  static Future<T> fetchFile<T extends Object>(
+    String url, {
     required RulesMirror mirror,
     CancelToken? cancelToken,
-  }) =>
-      _client.getBytes(
-        fontUrl,
+  }) async {
+    if (T == List<int>) {
+      return await _client.getBytes(
+        url,
         mirror: mirror,
         cancelToken: cancelToken,
-      );
+      ) as T;
+    }
+    final text = await _client.getText(
+      url,
+      mirror: mirror,
+      cancelToken: cancelToken,
+    );
+    if (T == String) return text as T;
+    final data = jsonDecode(text);
+    if (data is T) return data;
+    throw FormatException('Unexpected GitHub file format, expected $T');
+  }
 
   /// 下载字体文件到指定路径
   static Future<void> downloadFontToFile(
@@ -47,18 +57,11 @@ class GithubApi {
     required RulesMirror mirror,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
-  }) async {
-    try {
-      // Use the streaming adapter for large files and gh-proxy ECH support.
-      await DioFactory.appUpdateDio.download(
+  }) =>
+      AppUpdateClient.instance.download(
         RulesRepoClient.resolveUrl(fontUrl, mirror),
         savePath,
         onReceiveProgress: onReceiveProgress,
         cancelToken: cancelToken,
       );
-    } on DioException catch (error) {
-      if (CancelToken.isCancel(error)) rethrow;
-      throw await NetworkErrorMapper.mapException(error);
-    }
-  }
 }

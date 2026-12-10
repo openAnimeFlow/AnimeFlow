@@ -230,7 +230,7 @@ class _BottomControlsContent extends ConsumerWidget {
               IconButton(
                 tooltip: danmakuOn ? l10n.turnOffDanmaku : l10n.turnOnDanmaku,
                 onPressed: () {
-                  playController.danmaku.toggleEnabled();
+                  playController.toggleDanmaku();
                   videoUiStateController.restartControlsAutoHideTimer();
                 },
                 icon: Icon(
@@ -249,7 +249,10 @@ class _BottomControlsContent extends ConsumerWidget {
                     showPlayerSettingsSheet(
                       context: context,
                       label: l10n.danmakuSettings,
-                      child: const DanmakuSettingDialog(),
+                      child: MediaQuery.removePadding(
+                          context: context,
+                          removeLeft: true,
+                          child: const DanmakuSettingDialog()),
                       onOpen: videoUiStateController.cancelUiTimer,
                       onClose:
                           videoUiStateController.restartControlsAutoHideTimer,

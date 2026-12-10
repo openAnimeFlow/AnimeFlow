@@ -11,15 +11,22 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RestrictTo;
 import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.ExoPlayerEventListener;
+import io.flutter.plugins.videoplayer.NativeVideoFrame;
 import io.flutter.plugins.videoplayer.VideoAsset;
+import io.flutter.plugins.videoplayer.VideoFrameReply;
 import io.flutter.plugins.videoplayer.VideoPlayer;
 import io.flutter.plugins.videoplayer.VideoPlayerCallbacks;
 import io.flutter.plugins.videoplayer.VideoPlayerOptions;
 import io.flutter.view.TextureRegistry.SurfaceProducer;
+import kotlin.Result;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 /**
  * A subclass of {@link VideoPlayer} that adds functionality related to texture view as a way of
@@ -32,6 +39,7 @@ public final class TextureVideoPlayer extends VideoPlayer implements SurfaceProd
   // True when the ExoPlayer instance has a null surface.
   private boolean needsSurface = true;
   private boolean disposed;
+  @Nullable private VideoFrameReader frameReader;
 
   /**
    * Creates a texture video player.
@@ -149,9 +157,51 @@ public final class TextureVideoPlayer extends VideoPlayer implements SurfaceProd
     needsSurface = true;
   }
 
+  @Override
+  public void readVideoFrame(
+      double scale, @NonNull Function1<? super Result<NativeVideoFrame>, Unit> callback) {
+    if (disposed || needsSurface || exoPlayer.getPlaybackState() != Player.STATE_READY) {
+      VideoFrameReply.complete(callback, null);
+      return;
+    }
+    assert surfaceProducer != null;
+    Surface surface = surfaceProducer.getSurface();
+    if (surface == null) {
+      VideoFrameReply.complete(callback, null);
+      return;
+    }
+    VideoSize videoSize = exoPlayer.getVideoSize();
+    int width = surfaceProducer.getWidth();
+    int height = surfaceProducer.getHeight();
+    boolean useOutputSize = videoEffectPipeline != null && width > 1 && height > 1;
+    if (frameReader == null) frameReader = new VideoFrameReader();
+    frameReader.read(
+        surface,
+        useOutputSize ? width : Math.round(videoSize.width * videoSize.pixelWidthHeightRatio),
+        useOutputSize ? height : videoSize.height,
+        scale,
+        exoPlayer.getCurrentPosition(),
+        frame -> {
+          if (disposed) {
+            frameReader.close();
+          }
+          boolean current =
+              frame != null
+                  && !disposed
+                  && !needsSurface
+                  && surface.isValid()
+                  && surface == surfaceProducer.getSurface()
+                  && width == surfaceProducer.getWidth()
+                  && height == surfaceProducer.getHeight()
+                  && exoPlayer.getPlaybackState() == Player.STATE_READY;
+          VideoFrameReply.complete(callback, current ? frame : null);
+        });
+  }
+
   public void dispose() {
     if (disposed) return;
     disposed = true;
+    if (frameReader != null) frameReader.close();
     // Super must be called first to ensure the player is released before the surface.
     super.dispose();
 

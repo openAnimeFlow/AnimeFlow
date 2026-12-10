@@ -51,10 +51,7 @@ class _ExpandableTextState extends State<ExpandableText> {
                               });
                             }
                           : null,
-                      child: Text(
-                        widget.text,
-                        style: TextStyle(fontWeight: widget.fontWeight),
-                      ),
+                      child: _selectableText(),
                     ),
                   ),
                   if (showExpandButton)
@@ -84,9 +81,7 @@ class _ExpandableTextState extends State<ExpandableText> {
                         _isExpanded = true;
                       });
                     },
-                    child: Text(
-                      widget.text,
-                      style: TextStyle(fontWeight: widget.fontWeight),
+                    child: _selectableText(
                       maxLines: widget.maxLines,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -134,5 +129,16 @@ class _ExpandableTextState extends State<ExpandableText> {
             );
           },
         ));
+  }
+
+  Widget _selectableText({int? maxLines, TextOverflow? overflow}) {
+    return SelectionArea(
+      child: Text(
+        widget.text,
+        style: TextStyle(fontWeight: widget.fontWeight),
+        maxLines: maxLines,
+        overflow: overflow,
+      ),
+    );
   }
 }

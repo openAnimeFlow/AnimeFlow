@@ -185,9 +185,11 @@ Widget _buildValueContent(
     }
   }
 
-  return Text(' ${values.map((v) => v.v).join(', ')}',
-      style: TextStyle(
-        fontSize: textSize,
-        color: themeTextColor,
-      ));
+  return SelectionArea(
+    child: Text(' ${values.map((v) => v.v).join(', ')}',
+        style: TextStyle(
+          fontSize: textSize,
+          color: themeTextColor,
+        )),
+  );
 }

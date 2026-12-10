@@ -141,12 +141,14 @@ class InfoHeadView extends StatelessWidget {
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              name,
-                              style: _titleStyle.copyWith(
-                                  fontSize: 20 * layoutScale),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                            SelectionArea(
+                              child: Text(
+                                name,
+                                style: _titleStyle.copyWith(
+                                    fontSize: 20 * layoutScale),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             const SizedBox(height: _titleGap),
                             Expanded(child: row),
@@ -197,11 +199,13 @@ class InfoHeadView extends StatelessWidget {
               ConstrainedBox(
                 constraints:
                     BoxConstraints(maxHeight: constraints.maxHeight / 3),
-                child: Text(
-                  name,
-                  style: _titleStyle.copyWith(fontSize: 20 * layoutScale),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: SelectionArea(
+                  child: Text(
+                    name,
+                    style: _titleStyle.copyWith(fontSize: 20 * layoutScale),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               Expanded(child: detailsView),

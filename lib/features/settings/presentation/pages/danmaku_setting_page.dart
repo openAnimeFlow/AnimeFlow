@@ -490,10 +490,9 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                   icon: const Icon(Icons.download_outlined),
                 ),
               if (installed[name]?.digest != null && name != models?.activeName)
-                IconButton(
-                  tooltip: l10n.danmakuFaceModelSelect,
+                TextButton(
                   onPressed: busy ? null : () => _selectFaceModel(name, l10n),
-                  icon: const Icon(Icons.check_circle_outline),
+                  child: Text(l10n.danmakuFaceModelSelect),
                 ),
               if (installed.containsKey(name))
                 IconButton(

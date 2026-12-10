@@ -1121,7 +1121,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchingCount.
   ///
   /// In zh_Hans, this message translates to:
-  /// **'{count}再看/'**
+  /// **'{count}在看/'**
   String watchingCount(Object count);
 
   /// No description provided for @droppedCount.

@@ -198,7 +198,7 @@
   "yourRating": "你的评分:{rating}",
   "ratingCount": "({count})人评分",
   "collectionCount": "{count}收藏/",
-  "watchingCount": "{count}再看/",
+  "watchingCount": "{count}在看/",
   "droppedCount": "{count}抛弃",
   "pleaseLogin": "请先登录",
   "loginBeforeDanmaku": "请先登录后再发送弹幕",

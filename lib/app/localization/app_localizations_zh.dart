@@ -561,7 +561,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String watchingCount(Object count) {
-    return '$count再看/';
+    return '$count在看/';
   }
 
   @override
@@ -3334,7 +3334,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String watchingCount(Object count) {
-    return '$count再看/';
+    return '$count在看/';
   }
 
   @override
@@ -6106,7 +6106,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String watchingCount(Object count) {
-    return '$count再看/';
+    return '$count在看/';
   }
 
   @override
@@ -8879,7 +8879,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String watchingCount(Object count) {
-    return '$count再看/';
+    return '$count在看/';
   }
 
   @override

@@ -56,7 +56,7 @@ jobs:
     name: Build iOS
     if: >-
       github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 120
 
     steps:
@@ -445,7 +445,7 @@ jobs:
     name: Build macOS
     if: >-
       github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 120
 
     steps:

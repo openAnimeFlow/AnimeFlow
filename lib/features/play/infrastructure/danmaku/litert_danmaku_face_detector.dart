@@ -92,7 +92,7 @@ const _nmsIou = 0.7;
 
 Future<void> _worker((SendPort, String) startup) async {
   final (reply, modelPath) = startup;
-  var model = CompiledModel.fromFileWithConfig(modelPath);
+  CompiledModel? model = _openModel(modelPath);
   final mailbox = ReceivePort();
   try {
     final input = Float32List(_inputSize * _inputSize * 3);
@@ -100,43 +100,56 @@ Future<void> _worker((SendPort, String) startup) async {
     await for (final message in mailbox) {
       if (message == null) break;
       try {
-        final (data, width, height) = message as (
-          TransferableTypedData,
-          int,
-          int
-        );
+        final (data, width, height) =
+            message as (TransferableTypedData, int, int);
         final bytes = data.materialize().asUint8List();
         _writeRgbInput(input, bytes, width, height);
 
-        Float32List output;
+        final current = model!;
+        List<Float32List> outputs;
         try {
-          output = _runModel(model, input);
+          outputs = current.run([input]);
         } on StateError {
-          if (!model.accelerators.contains(Accelerator.gpu)) rethrow;
-          model.close();
-          model = CompiledModel.fromFileWithConfig(
+          if (!current.accelerators.contains(Accelerator.gpu)) rethrow;
+          model = null;
+          current.close();
+          model = _openModel(
             modelPath,
             config: const CompiledModelConfig.cpu(),
           );
-          output = _runModel(model, input);
+          outputs = model.run([input]);
         }
-        reply.send(_decode(output));
+        if (outputs.length != 1 || outputs.single.length != 5 * _candidates) {
+          throw const FormatException(
+              'Unexpected anime detection model output');
+        }
+        reply.send(_decode(outputs.single));
       } catch (error) {
         reply.send(error.toString());
+        if (model == null) break;
       }
     }
   } finally {
     mailbox.close();
-    model.close();
+    model?.close();
   }
 }
 
-Float32List _runModel(CompiledModel model, Float32List input) {
-  final outputs = model.run([input]);
-  if (outputs.length != 1 || outputs.single.length != 5 * _candidates) {
-    throw StateError('Unexpected anime face model output');
+CompiledModel _openModel(String path, {CompiledModelConfig? config}) {
+  final model = config == null
+      ? CompiledModel.fromFileWithConfig(path)
+      : CompiledModel.fromFileWithConfig(path, config: config);
+  final inputs = model.inputByteSizes;
+  final outputs = model.outputByteSizes;
+  if (inputs.length != 1 ||
+      inputs.single !=
+          _inputSize * _inputSize * 3 * Float32List.bytesPerElement ||
+      outputs.length != 1 ||
+      outputs.single != 5 * _candidates * Float32List.bytesPerElement) {
+    model.close();
+    throw const FormatException('Unexpected anime detection model tensors');
   }
-  return outputs.single;
+  return model;
 }
 
 void _writeRgbInput(Float32List input, Uint8List bytes, int width, int height) {

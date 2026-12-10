@@ -179,7 +179,7 @@ class VideoController {
   /// when no frame arrives by [timeout], or for readbacks larger than 32 MiB.
   /// The returned pixels are Dart-owned and require no release.
   /// Android surface readback requires API 24 or later.
-  Future<VideoTextureFrame?> readVideoFrame({
+  Future<VideoPixelFrame?> readVideoFrame({
     required double scale,
     Duration timeout = const Duration(milliseconds: 500),
   }) {

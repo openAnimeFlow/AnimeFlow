@@ -191,8 +191,7 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
       playStateProvider.select((state) => state.switchingKernel),
     );
     final faceAnalysisAvailable = playController.faceAnalysis != null &&
-        playController
-            .playbackCoordinator.capabilities.supportsVideoFrameReadback;
+        playController.playbackCoordinator.supportsVideoFrameReadback;
     final preferences = ref.read(playPreferencesProvider);
     final speed = preferences.danmakuSpeed;
     final fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];

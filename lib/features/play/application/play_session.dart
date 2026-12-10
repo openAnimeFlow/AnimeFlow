@@ -489,7 +489,7 @@ class PlaySession {
           danmaku.enabled &&
           _faceAnalysisForeground &&
           _faceAnalysisSourceReady &&
-          playbackCoordinator.capabilities.supportsVideoFrameReadback &&
+          playbackCoordinator.supportsVideoFrameReadback &&
           !state.switchingKernel &&
           state.playing &&
           state.phase == PlaybackPhase.playing &&

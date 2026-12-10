@@ -58,21 +58,21 @@ abstract class PlatformVideoController {
     required Duration timeout,
   }) async => null;
 
-  Future<VideoTextureFrame?> readVideoFrame({
+  Future<VideoPixelFrame?> readVideoFrame({
     required double scale,
     required Duration timeout,
   }) async => null;
 
   @protected
-  Future<VideoTextureFrame?> requestPlatformVideoFrame({
+  Future<T?> requestPlatformVideoFrame<T extends VideoOutputFrame>({
     required MethodChannel channel,
     required bool Function(int) isActive,
     required double scale,
     required Duration timeout,
-    required bool readPixels,
   }) {
+    final readPixels = T == VideoPixelFrame;
     final elapsed = Stopwatch()..start();
-    return player.handle.then<VideoTextureFrame?>((handle) async {
+    return player.handle.then<T?>((handle) async {
       final remaining = timeout - elapsed.elapsed;
       if (remaining <= Duration.zero || !isActive(handle)) return null;
 
@@ -115,19 +115,20 @@ abstract class PlatformVideoController {
         if (pixels is! Uint8List || pixels.length != width * height * 4) {
           return null;
         }
-        return VideoTextureFrame.pixels(
+        return VideoPixelFrame(
           width: width,
           height: height,
           bgrxBytes: pixels,
-        );
+        ) as T;
       }
       if (id is! int) return null;
-      return VideoTextureFrame(
+      final texture = VideoTextureFrame(
         id: id,
         width: width,
         height: height,
         release: release,
       );
+      return texture as T;
     }).timeout(timeout, onTimeout: () => null);
   }
 

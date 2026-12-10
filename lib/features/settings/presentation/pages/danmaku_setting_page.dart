@@ -416,15 +416,11 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
     final models = local.value?.models;
     final download = local.value?.download;
     final busy = local.isLoading || local.value?.isUpdating == true;
-    final installed = {
-      for (final model in models?.installed ?? []) model.name: model,
-    };
-    final releases = {
+    final entries = listDanmakuFaceModels(models, [
       for (final model in remote.value ?? <DanmakuFaceModelRelease>[])
-        model.name: model,
-      if (download != null) download.release.name: download.release,
-    };
-    final names = {...releases.keys, ...installed.keys};
+        if (model.name != download?.release.name) model,
+      if (download != null) download.release,
+    ]);
     final locale = Localizations.localeOf(context);
     return _buildSection(l10n.danmakuFaceAnalysis, [
       ListTile(
@@ -438,7 +434,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
           mirrors: const [RulesMirror.ghProxy, RulesMirror.direct],
         ),
       ),
-      if (names.isEmpty && (busy || remote.isLoading))
+      if (entries.isEmpty && (busy || remote.isLoading))
         ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.loading)),
       if (remote.hasError)
         ListTile(
@@ -458,42 +454,41 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
             child: Text(l10n.retry),
           ),
         ),
-      if (names.isEmpty && remote.hasValue && !busy && !local.hasError)
+      if (entries.isEmpty && remote.hasValue && !busy && !local.hasError)
         ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.noData)),
-      ...names.map((name) {
-        final release = releases[name];
-        final installation = installed[name];
-        final isActive = name == models?.activeName;
-        final details = release?.details;
-        final displayName = _modelText(details?.displayName, locale) ?? name;
-        final needsDownload =
-            release != null && release.sha256Digest != installation?.digest;
-        final canUseInstallation = installation?.digest != null &&
-            supportsDanmakuModelApi(installation?.apiVersion);
-        final apiVersion =
-            needsDownload ? details?.apiVersion : installation?.apiVersion;
-        final versionNotice = (needsDownload || installation?.digest != null) &&
-                !supportsDanmakuModelApi(apiVersion)
-            ? apiVersion == null
-                ? l10n.danmakuModelApiUnknown
-                : l10n.danmakuModelApiUnsupported
-            : null;
+      ...entries.map((entry) {
+        final name = entry.name;
+        final release = entry.availableDownload;
+        final installation = entry.installation;
+        final displayName = _modelText(entry.displayName, locale) ?? name;
+        final releaseApiVersion = release?.details?.apiVersion;
+        final details = [
+          if (displayName != name) name,
+          if (installation != null)
+            [
+              Utils.formatBytes(installation.size),
+              if (installation.apiVersion case final version?) 'API $version',
+              if (entry.isActive)
+                l10n.danmakuFaceModelActive
+              else if (installation.digest != null)
+                l10n.downloaded,
+              if (installation.digest != null && !entry.canUseInstallation)
+                _modelVersionNotice(installation.apiVersion, l10n),
+            ].join(' · '),
+          if (release != null)
+            [
+              if (installation != null) l10n.danmakuFaceModelDownload,
+              Utils.formatBytes(release.size),
+              if (releaseApiVersion != null) 'API $releaseApiVersion',
+              if (!entry.canDownload)
+                _modelVersionNotice(releaseApiVersion, l10n),
+            ].join(' · '),
+        ];
         return ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(displayName),
-          isThreeLine: displayName != name || versionNotice != null,
-          subtitle: Text([
-            if (displayName != name) name,
-            [
-              Utils.formatBytes(release?.size ?? installation?.size ?? 0),
-              if (apiVersion != null) 'API $apiVersion',
-              if (isActive)
-                l10n.danmakuFaceModelActive
-              else if (installation?.digest != null)
-                l10n.downloaded,
-            ].join(' · '),
-            if (versionNotice != null) versionNotice,
-          ].join('\n')),
+          isThreeLine: details.length > 1,
+          subtitle: Text(details.join('\n')),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -508,17 +503,15 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                     ),
                   ),
                 )
-              else if (needsDownload)
+              else if (release != null)
                 IconButton(
                   tooltip: l10n.danmakuFaceModelDownload,
-                  onPressed: busy ||
-                          _savingModelMirror ||
-                          !supportsDanmakuModelApi(details?.apiVersion)
+                  onPressed: busy || _savingModelMirror || !entry.canDownload
                       ? null
                       : () => _downloadFaceModel(release, l10n),
                   icon: const Icon(Icons.download_outlined),
                 ),
-              if (canUseInstallation && !isActive)
+              if (entry.canUseInstallation && !entry.isActive)
                 TextButton(
                   onPressed: busy ? null : () => _selectFaceModel(name, l10n),
                   child: Text(l10n.danmakuFaceModelSelect),
@@ -535,6 +528,11 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
       }),
     ]);
   }
+
+  String _modelVersionNotice(int? version, AppLocalizations l10n) =>
+      version == null
+          ? l10n.danmakuModelApiUnknown
+          : l10n.danmakuModelApiUnsupported;
 
   String? _modelText(Map<String, String>? translations, Locale locale) {
     if (translations == null) return null;

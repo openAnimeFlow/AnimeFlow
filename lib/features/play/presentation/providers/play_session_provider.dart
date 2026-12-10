@@ -84,8 +84,8 @@ PlaySession playSession(Ref ref) {
   final analysis = controller.faceAnalysis;
   if (analysis != null) {
     final unregister = ref
-        .read(danmakuFaceModelProvider.notifier)
-        .registerModelRelease(analysis.releaseDetector);
+        .read(danmakuFaceModelManagerProvider)
+        .registerDetector(analysis.releaseDetector);
     ref.onDispose(() {
       unawaited(analysis.dispose().then(
             (_) => unregister(),

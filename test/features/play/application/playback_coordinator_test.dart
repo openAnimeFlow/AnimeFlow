@@ -89,25 +89,25 @@ void main() {
     );
     await coordinator.initialize();
     addTearDown(coordinator.dispose);
-    final readyMedia = coordinator.diagnosticsChanges
+    final readyMedia = coordinator.mediaChanges
         .where((media) => media.isReady)
         .take(2)
         .toList();
     final source = _snapshot().source!;
 
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
     await coordinator.createPlayer(source);
     await coordinator.open();
-    final oldMedia = coordinator.diagnosticsMedia;
+    final oldMedia = coordinator.mediaState;
     expect(oldMedia.isReady, isTrue);
     final oldRead = coordinator.readDiagnostics();
 
     await coordinator.createPlayer(source);
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
     await coordinator.open();
-    final currentMedia = coordinator.diagnosticsMedia;
+    final currentMedia = coordinator.mediaState;
     expect(currentMedia.isReady, isTrue);
     expect(currentMedia.revision, greaterThan(oldMedia.revision));
     expect(await readyMedia, [oldMedia, currentMedia]);
@@ -118,11 +118,12 @@ void main() {
     expect(await oldRead, isNull);
     expect(await coordinator.readDiagnostics(), same(current));
     await coordinator.stop();
-    expect(coordinator.diagnosticsMedia.isReady, isFalse);
+    expect(coordinator.mediaState.isReady, isFalse);
     expect(await coordinator.readDiagnostics(), isNull);
   });
 
-  test('reads cache speed only from the active engine that supports it', () async {
+  test('reads cache speed only from the active engine that supports it',
+      () async {
     final speed = Completer<double>();
     final engine = _CacheSpeedEngine(speed.future);
     final coordinator = PlaybackCoordinator(
@@ -136,7 +137,8 @@ void main() {
     await coordinator.initialize();
     addTearDown(coordinator.dispose);
     final previous = coordinator.readCacheSpeed();
-    expect(await coordinator.switchKernel(PlayerKernel.fvp, _snapshot()), isTrue);
+    expect(
+        await coordinator.switchKernel(PlayerKernel.fvp, _snapshot()), isTrue);
     speed.complete(1024);
     expect(await previous, isNull);
     expect(await coordinator.readCacheSpeed(), isNull);

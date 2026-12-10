@@ -57,7 +57,6 @@ class MediaKitEngine
   @override
   PlayerCapabilities get capabilities => const PlayerCapabilities(
         supportsScreenshot: true,
-        supportsVideoFrameReadback: true,
         supportedUpscalePresets: {
           UpscalePreset.efficiency,
           UpscalePreset.quality,
@@ -251,10 +250,8 @@ class MediaKitEngine
       final frame = await controller.readVideoFrame(
         scale: math.min(1.0, _analysisTextureMaxDimension / rect.longestSide),
       );
-      final pixels = frame?.bgrxBytes;
       final after = player.state.position;
       if (frame == null ||
-          pixels == null ||
           _disposed ||
           !identical(player, _player) ||
           !identical(controller, _videoController.value) ||
@@ -265,7 +262,7 @@ class MediaKitEngine
       }
 
       return VideoAnalysisFrame(
-        bytes: pixels,
+        bytes: frame.bgrxBytes,
         width: frame.width,
         height: frame.height,
         position: before + (after - before) ~/ 2,

@@ -1,38 +1,37 @@
 import 'dart:typed_data';
 
-/// A rendered video frame backed by a native texture or packed BGRX pixels.
-final class VideoTextureFrame {
-  VideoTextureFrame({
-    required int this.id,
-    required this.width,
-    required this.height,
-    required Future<void> Function() release,
-  }) : bgrxBytes = null,
-       _releaseNativeFrame = release;
+sealed class VideoOutputFrame {
+  const VideoOutputFrame({required this.width, required this.height});
 
-  VideoTextureFrame.pixels({
-    required this.width,
-    required this.height,
-    required Uint8List this.bgrxBytes,
-  }) : id = null,
-       _releaseNativeFrame = null;
-
-  /// Opaque native texture ID. Null for frames returned as pixels alone.
-  final int? id;
   final int width;
   final int height;
+}
 
-  /// Row-major BGRX8888 pixels without row padding, when requested.
-  final Uint8List? bgrxBytes;
+/// Owned, row-major BGRX8888 pixels without row padding.
+final class VideoPixelFrame extends VideoOutputFrame {
+  const VideoPixelFrame({
+    required super.width,
+    required super.height,
+    required this.bgrxBytes,
+  });
 
-  final Future<void> Function()? _releaseNativeFrame;
+  final Uint8List bgrxBytes;
+}
+
+/// A native video texture lease. Release it after the consumer finishes.
+final class VideoTextureFrame extends VideoOutputFrame {
+  VideoTextureFrame({
+    required this.id,
+    required super.width,
+    required super.height,
+    required Future<void> Function() release,
+  }) : _releaseNativeFrame = release;
+
+  /// Opaque native texture ID.
+  final int id;
+  final Future<void> Function() _releaseNativeFrame;
   Future<void>? _release;
 
-  /// Releases the native lease if present. Repeated calls share the completion.
-  Future<void> release() {
-    final releaseNativeFrame = _releaseNativeFrame;
-    return _release ??= releaseNativeFrame == null
-        ? Future<void>.value()
-        : Future<void>.sync(releaseNativeFrame);
-  }
+  /// Repeated calls share the completion.
+  Future<void> release() => _release ??= Future<void>.sync(_releaseNativeFrame);
 }

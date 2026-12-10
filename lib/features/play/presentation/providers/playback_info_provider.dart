@@ -56,7 +56,7 @@ class PlaybackInfo extends _$PlaybackInfo {
     }
 
     bool canSample() {
-      final media = coordinator.diagnosticsMedia;
+      final media = coordinator.mediaState;
       return !disposed &&
           !playback.switchingKernel &&
           media.isReady &&
@@ -66,19 +66,19 @@ class PlaybackInfo extends _$PlaybackInfo {
     Future<void> sample() async {
       if (sampling || !canSample()) return;
       sampling = true;
-      final media = coordinator.diagnosticsMedia;
+      final media = coordinator.mediaState;
       final episodeId = episode.$1;
       try {
         final next = await coordinator.readDiagnostics();
         if (canSample() &&
             episodeId == episode.$1 &&
-            media == coordinator.diagnosticsMedia) {
+            media == coordinator.mediaState) {
           diagnostics = next;
           if (next != null || state.diagnostics != null) state = snapshot();
         }
       } finally {
         sampling = false;
-        if (media != coordinator.diagnosticsMedia) unawaited(sample());
+        if (media != coordinator.mediaState) unawaited(sample());
       }
     }
 
@@ -109,8 +109,8 @@ class PlaybackInfo extends _$PlaybackInfo {
       },
     );
 
-    final mediaChanges = coordinator.diagnosticsChanges.listen((media) {
-      if (media != coordinator.diagnosticsMedia) return;
+    final mediaChanges = coordinator.mediaChanges.listen((media) {
+      if (media != coordinator.mediaState) return;
       clearDiagnostics();
       if (media.isReady) unawaited(sample());
     });

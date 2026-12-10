@@ -61,7 +61,6 @@ class VideoPlayerEngine
   PlayerKernel get kernel => PlayerKernel.videoPlayer;
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
-        supportsVideoFrameReadback: true,
         supportedUpscalePresets:
             _supportsVideoEffects ? const {UpscalePreset.efficiency} : const {},
       );

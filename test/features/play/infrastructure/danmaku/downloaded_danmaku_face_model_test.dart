@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anime_flow/core/network/core/dio_factory.dart';
+import 'package:anime_flow/features/play/application/danmaku_face_model_manager.dart';
 import 'package:anime_flow/features/play/domain/danmaku_face_model_store.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/downloaded_danmaku_face_model.dart';
 import 'package:anime_flow/shared/models/download_info.dart';
@@ -305,12 +306,96 @@ void main() {
         [modelName, secondName]);
     await store.select(modelName);
     expect((await store.readInstallations()).activeName, modelName);
-    await store.delete(secondName);
+    final manager = DanmakuFaceModelManager(store);
+    final changes = <String>[];
+    manager.registerDetector(() async => changes.add('release detector'));
+    void onActivating() => changes.add('change active model');
+    await manager.delete(secondName, onActivating: onActivating);
+    expect(changes, isEmpty);
     final afterDelete = await store.readInstallations();
     expect(afterDelete.activeName, modelName);
     expect(afterDelete.installed, [verified]);
-    await store.delete(modelName);
+    await manager.delete(modelName, onActivating: onActivating);
+    expect(changes, ['change active model', 'release detector']);
     expect((await store.readInstallations()).activeName, isNull);
+  });
+
+  test('keeps the detector active until a downloaded update is verified',
+      () async {
+    final nextBytes = 'updated model'.codeUnits;
+    final nextDigest = 'sha256:${sha256.convert(nextBytes)}';
+    final events = <String>[];
+    var corruptUpdate = true;
+    late final DownloadedDanmakuFaceModel store;
+    store = DownloadedDanmakuFaceModel(
+      supportDirectory: () async => support,
+      downloadFile: (url, path,
+          {required route, required onReceiveProgress}) async {
+        if (url == modelUrl) {
+          await File(path).writeAsBytes(modelBytes);
+          return;
+        }
+        events.add('download');
+        final models = await store.readInstallations();
+        expect(models.installed.single, verified);
+        expect(models.activeName, modelName);
+        await File(path).writeAsBytes(corruptUpdate ? modelBytes : nextBytes);
+      },
+    );
+    final release =
+        (await store.fetchRelease(route: DanmakuFaceModelRoute.github)).single;
+    await store.download(
+      release: release,
+      route: DanmakuFaceModelRoute.github,
+      onProgress: (_) {},
+    );
+    final update = (
+      name: release.name,
+      size: nextBytes.length,
+      sha256Digest: nextDigest,
+      downloadUrl: '$modelUrl?update',
+      details: release.details,
+    );
+    final manager = DanmakuFaceModelManager(store);
+    manager.registerDetector(() async {
+      events.add('release detector');
+      expect((await store.readInstallations()).installed.single, verified);
+    });
+    Future<void> installUpdate() => manager.download(
+          release: update,
+          route: DanmakuFaceModelRoute.github,
+          onProgress: (_) {},
+          onActivating: () => events.add('activate'),
+        );
+
+    await expectLater(installUpdate(), throwsFormatException);
+    expect(events, ['download']);
+    corruptUpdate = false;
+    await installUpdate().timeout(const Duration(seconds: 5));
+    expect(events, ['download', 'download', 'activate', 'release detector']);
+    expect(
+        (await store.readInstallations()).installed.single.digest, nextDigest);
+  });
+
+  test('lists the current installation and an unsupported update separately',
+      () {
+    final entry = listDanmakuFaceModels(
+      (installed: [verified], activeName: modelName),
+      [
+        (
+          name: modelName,
+          size: 123,
+          sha256Digest: 'new digest',
+          downloadUrl: modelUrl,
+          details: (apiVersion: danmakuModelApiVersion + 1, displayName: {}),
+        ),
+      ],
+    ).single;
+    expect(entry.isActive, isTrue);
+    expect(entry.canUseInstallation, isTrue);
+    expect(entry.installation, verified);
+    expect(entry.availableDownload?.size, 123);
+    expect(entry.canDownload, isFalse);
   });
   test('discards corrupt bytes and retries through GitHub', () async {
     var downloads = 0;

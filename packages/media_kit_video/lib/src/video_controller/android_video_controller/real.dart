@@ -223,16 +223,15 @@ class AndroidVideoController extends PlatformVideoController {
   }
 
   @override
-  Future<VideoTextureFrame?> readVideoFrame({
+  Future<VideoPixelFrame?> readVideoFrame({
     required double scale,
     required Duration timeout,
   }) =>
-      requestPlatformVideoFrame(
+      requestPlatformVideoFrame<VideoPixelFrame>(
         channel: _channel,
         isActive: (handle) => identical(_controllers[handle], this),
         scale: scale,
         timeout: timeout,
-        readPixels: true,
       );
 
   /// Disposes the instance. Releases allocated resources back to the system.

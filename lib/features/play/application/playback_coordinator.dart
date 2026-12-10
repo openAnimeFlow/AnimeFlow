@@ -12,7 +12,7 @@ import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/serial_operation_queue.dart';
 
-typedef PlaybackDiagnosticsMedia = ({
+typedef PlaybackMediaState = ({
   int revision,
   bool isReady,
 });
@@ -31,10 +31,12 @@ class PlaybackCoordinator {
   final PlayerEngineFactory engineFactory;
   final bool adBlocker;
   bool _hardwareDecoder;
-  final void Function(String message, Object error, StackTrace stackTrace)? reportError;
-  final StreamController<PlayerEvent> _events = StreamController<PlayerEvent>.broadcast();
-  final _diagnosticsChanges = StreamController<PlaybackDiagnosticsMedia>.broadcast();
-  PlaybackDiagnosticsMedia _diagnosticsMedia = (revision: 0, isReady: false);
+  final void Function(String message, Object error, StackTrace stackTrace)?
+      reportError;
+  final StreamController<PlayerEvent> _events =
+      StreamController<PlayerEvent>.broadcast();
+  final _mediaChanges = StreamController<PlaybackMediaState>.broadcast();
+  PlaybackMediaState _mediaState = (revision: 0, isReady: false);
   StreamSubscription<PlayerEvent>? _engineSubscription;
   PlayerEngine? _engine;
   _AnalysisSampling _analysisSampling = (seekRevision: 0, isSeeking: false);
@@ -47,11 +49,12 @@ class PlaybackCoordinator {
 
   PlayerKernel get kernel => _activeEngine.kernel;
   bool get isSeeking => _analysisSampling.isSeeking;
+  bool get supportsVideoFrameReadback => _engine is VideoAnalysisFrameReader;
   PlayerSurface get videoSurface =>
       (_activeEngine as PlayerSurfaceSource).videoSurface;
   Stream<PlayerEvent> get events => _events.stream;
-  PlaybackDiagnosticsMedia get diagnosticsMedia => _diagnosticsMedia;
-  Stream<PlaybackDiagnosticsMedia> get diagnosticsChanges => _diagnosticsChanges.stream;
+  PlaybackMediaState get mediaState => _mediaState;
+  Stream<PlaybackMediaState> get mediaChanges => _mediaChanges.stream;
   PlayerCapabilities get capabilities =>
       _engine?.capabilities ?? const PlayerCapabilities();
 
@@ -70,21 +73,22 @@ class PlaybackCoordinator {
   }
 
   Future<void> createPlayer(PlaybackSource source) => _run(() {
-        _setDiagnosticsMediaOpen(false);
+        _setMediaOpen(false);
         return _activeEngine.createPlayer(source);
       });
 
   Future<void> open({Duration? startPosition, bool autoPlay = false}) =>
       _run(() async {
-        _setDiagnosticsMediaOpen(false);
-        await _activeEngine.open(startPosition: startPosition, autoPlay: autoPlay);
-        if (_disposal == null) _setDiagnosticsMediaOpen(true);
+        _setMediaOpen(false);
+        await _activeEngine.open(
+            startPosition: startPosition, autoPlay: autoPlay);
+        if (_disposal == null) _setMediaOpen(true);
       });
 
   Future<void> play() => _run(() => _activeEngine.play());
   Future<void> pause() => _run(() => _activeEngine.pause());
   Future<void> stop() => _run(() {
-        _setDiagnosticsMediaOpen(false);
+        _setMediaOpen(false);
         return _activeEngine.stop();
       });
   Future<void> seek(Duration position) async {
@@ -105,7 +109,8 @@ class PlaybackCoordinator {
     }
   }
 
-  Future<void> setVolume(double volume) => _run(() => _activeEngine.setVolume(volume));
+  Future<void> setVolume(double volume) =>
+      _run(() => _activeEngine.setVolume(volume));
   Future<void> setRate(double rate) => _run(() => _activeEngine.setRate(rate));
   Future<Uint8List?> screenshot() =>
       _run<Uint8List?>(() => _activeEngine.screenshot());
@@ -113,7 +118,7 @@ class PlaybackCoordinator {
   /// Samples independently of playback commands and discards stale snapshots.
   Future<VideoAnalysisFrame?> readAnalysisFrame() async {
     final current = _engine;
-    final media = _diagnosticsMedia;
+    final media = _mediaState;
     final sampling = _analysisSampling;
     if (_disposal != null ||
         !media.isReady ||
@@ -139,11 +144,11 @@ class PlaybackCoordinator {
 
   bool _isCurrentAnalysisSource(
     PlayerEngine engine,
-    PlaybackDiagnosticsMedia media,
+    PlaybackMediaState media,
     _AnalysisSampling sampling,
   ) =>
       _disposal == null &&
-      media == _diagnosticsMedia &&
+      media == _mediaState &&
       sampling == _analysisSampling &&
       identical(engine, _engine);
 
@@ -157,7 +162,9 @@ class PlaybackCoordinator {
   /// 只在 UI 需要时读取，不向播放操作队列添加周期性任务。
   Future<double?> readCacheSpeed() async {
     final engine = _engine;
-    if (_disposal != null || engine == null || engine is! PlaybackCacheSpeedReader) {
+    if (_disposal != null ||
+        engine == null ||
+        engine is! PlaybackCacheSpeedReader) {
       return null;
     }
     final speed = await (engine as PlaybackCacheSpeedReader).readCacheSpeed();
@@ -166,7 +173,7 @@ class PlaybackCoordinator {
 
   Future<PlaybackDiagnostics?> readDiagnostics() async {
     final engine = _engine;
-    final media = _diagnosticsMedia;
+    final media = _mediaState;
     if (_disposal != null ||
         !media.isReady ||
         engine is! PlaybackDiagnosticsReader) {
@@ -175,21 +182,19 @@ class PlaybackCoordinator {
     try {
       final diagnostics =
           await (engine as PlaybackDiagnosticsReader).readDiagnostics();
-      return _disposal == null && media == _diagnosticsMedia
-          ? diagnostics
-          : null;
+      return _disposal == null && media == _mediaState ? diagnostics : null;
     } catch (_) {
       // 诊断数据可能在内核切换或媒体释放期间不可读。
       return null;
     }
   }
 
-  void _setDiagnosticsMediaOpen(bool open) {
-    _diagnosticsMedia = (
-      revision: _diagnosticsMedia.revision + 1,
+  void _setMediaOpen(bool open) {
+    _mediaState = (
+      revision: _mediaState.revision + 1,
       isReady: open,
     );
-    _diagnosticsChanges.add(_diagnosticsMedia);
+    _mediaChanges.add(_mediaState);
   }
 
   Future<T?> _run<T>(Future<T> Function() command) async {
@@ -249,7 +254,7 @@ class PlaybackCoordinator {
           // 提交后只清理旧内核；准备失败时继续保留原内核。
           final previousSubscription = _engineSubscription;
           _engine = next;
-          _setDiagnosticsMediaOpen(source != null);
+          _setMediaOpen(source != null);
           _hardwareDecoder = hardwareDecoder ?? _hardwareDecoder;
           _subscribeToEngine(next);
           await _cleanup(previousSubscription?.cancel);
@@ -295,7 +300,7 @@ class PlaybackCoordinator {
     await _cleanup(_engine?.dispose);
     _engine = null;
     await _cleanup(_events.close);
-    await _cleanup(_diagnosticsChanges.close);
+    await _cleanup(_mediaChanges.close);
   }
 
   void _subscribeToEngine(PlayerEngine engine) {

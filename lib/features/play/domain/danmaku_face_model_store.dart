@@ -26,6 +26,9 @@ typedef DanmakuFaceModelInstallation = ({
   int? apiVersion,
 });
 
+bool canUseDanmakuModelInstallation(DanmakuFaceModelInstallation? model) =>
+    model?.digest != null && supportsDanmakuModelApi(model?.apiVersion);
+
 typedef DanmakuFaceModels = ({
   List<DanmakuFaceModelInstallation> installed,
   String? activeName,
@@ -42,9 +45,12 @@ abstract interface class DanmakuFaceModelStore {
 
   Future<void> select(String name);
 
+  /// Invokes [beforeActivate] after verification and before publishing the
+  /// installation and making it active.
   Future<void> download({
     required DanmakuFaceModelRelease release,
     required DanmakuFaceModelRoute route,
     required void Function(double progress) onProgress,
+    Future<void> Function()? beforeActivate,
   });
 }

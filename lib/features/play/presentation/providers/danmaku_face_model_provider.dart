@@ -1,10 +1,15 @@
 import 'package:anime_flow/core/logger/app_log.dart';
+import 'package:anime_flow/features/play/application/danmaku_face_model_manager.dart';
 import 'package:anime_flow/features/play/domain/danmaku_face_model_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final danmakuFaceModelStoreProvider = Provider<DanmakuFaceModelStore>(
   (ref) => throw StateError(
       'The face model store must be supplied by playback composition'),
+);
+
+final danmakuFaceModelManagerProvider = Provider<DanmakuFaceModelManager>(
+  (ref) => DanmakuFaceModelManager(ref.watch(danmakuFaceModelStoreProvider)),
 );
 
 final danmakuFaceModelProvider =
@@ -23,59 +28,75 @@ final danmakuFaceModelReleaseProvider = FutureProvider.autoDispose
 final class DanmakuFaceModelState {
   const DanmakuFaceModelState(this.models)
       : isUpdating = false,
+        _isChangingActiveModel = false,
         download = null;
 
-  const DanmakuFaceModelState.updating(this.models, {this.download})
-      : isUpdating = true;
+  const DanmakuFaceModelState.updating(
+    this.models, {
+    required bool isChangingActiveModel,
+    this.download,
+  })  : isUpdating = true,
+        _isChangingActiveModel = isChangingActiveModel;
 
   final DanmakuFaceModels models;
   final bool isUpdating;
+  final bool _isChangingActiveModel;
   final ({DanmakuFaceModelRelease release, double progress})? download;
 
-  bool get isReady => !isUpdating && models.activeName != null;
+  bool get isReady => !_isChangingActiveModel && models.activeName != null;
 }
 
 class DanmakuFaceModelController extends AsyncNotifier<DanmakuFaceModelState> {
-  final _releaseCallbacks = <Future<void> Function()>{};
-
   @override
   Future<DanmakuFaceModelState> build() async => DanmakuFaceModelState(
         await ref.watch(danmakuFaceModelStoreProvider).readInstallations(),
       );
 
-  void Function() registerModelRelease(Future<void> Function() release) {
-    _releaseCallbacks.add(release);
-    return () => _releaseCallbacks.remove(release);
-  }
+  Future<void> delete(String name) => _change(
+        (manager, _, onActivating) =>
+            manager.delete(name, onActivating: onActivating),
+      );
 
-  Future<void> delete(String name) => _change((store, _) => store.delete(name));
-
-  Future<void> select(String name) => _change((store, _) => store.select(name));
+  Future<void> select(String name) => _change(
+        (manager, _, onActivating) =>
+            manager.select(name, onActivating: onActivating),
+      );
 
   Future<void> _change(
-    Future<void> Function(DanmakuFaceModelStore, void Function(double))
-        change, {
+    Future<void> Function(
+      DanmakuFaceModelManager,
+      void Function(double),
+      void Function(),
+    ) change, {
     DanmakuFaceModelRelease? downloadingRelease,
   }) async {
     if (state.isLoading || state.value?.isUpdating == true) return;
+    final manager = ref.read(danmakuFaceModelManagerProvider);
     final store = ref.read(danmakuFaceModelStoreProvider);
     final models = state.value?.models ??
         (installed: const <DanmakuFaceModelInstallation>[], activeName: null);
-    void updateProgress(double progress) {
+    var changingActiveModel = false;
+    var progress = 0.0;
+    void publish() {
       if (!ref.mounted) return;
       state = AsyncData(DanmakuFaceModelState.updating(
         models,
+        isChangingActiveModel: changingActiveModel,
         download: downloadingRelease == null
             ? null
             : (release: downloadingRelease, progress: progress),
       ));
     }
 
-    updateProgress(0);
+    publish();
     try {
-      // Native runtimes can keep the model file open while the detector exists.
-      await Future.wait(_releaseCallbacks.toList().map((release) => release()));
-      await change(store, updateProgress);
+      await change(manager, (value) {
+        progress = value;
+        publish();
+      }, () {
+        changingActiveModel = true;
+        publish();
+      });
     } catch (error, stackTrace) {
       logError('更新人脸检测模型失败', error: error, stackTrace: stackTrace);
       rethrow;
@@ -92,10 +113,11 @@ class DanmakuFaceModelController extends AsyncNotifier<DanmakuFaceModelState> {
     required DanmakuFaceModelRoute route,
   }) =>
       _change(
-        (store, onProgress) => store.download(
+        (manager, onProgress, onActivating) => manager.download(
           release: release,
           route: route,
           onProgress: onProgress,
+          onActivating: onActivating,
         ),
         downloadingRelease: release,
       );

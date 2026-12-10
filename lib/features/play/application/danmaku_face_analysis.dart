@@ -159,7 +159,7 @@ final class DanmakuFaceAnalysis {
               faces: List.unmodifiable(smoothedFaces),
             ));
     } catch (error, stackTrace) {
-      if (_disposed) return;
+      if (!acceptsResult()) return;
       // A failed detector should stop sampling for this session. Playback can
       // continue, and the next session can attempt initialization again.
       _failed = true;

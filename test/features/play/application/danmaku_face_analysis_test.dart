@@ -66,6 +66,33 @@ void main() {
     });
   });
 
+  test('resumes sampling after an inference from before a seek fails', () {
+    fakeAsync((async) {
+      final detector = _Detector();
+      var position = Duration.zero;
+      final analysis = DanmakuFaceAnalysis(
+        createDetector: () async => detector,
+        readFrame: () async => _frame(position),
+        reportError: (error, _) => fail('$error'),
+      );
+      analysis.updatePlayback(active: true);
+      async.flushMicrotasks();
+
+      analysis.suspend();
+      position = const Duration(seconds: 5);
+      analysis.updatePlayback(active: true);
+      detector.requests.single.completeError(StateError('stale frame'));
+      async.flushMicrotasks();
+
+      expect(detector.requests, hasLength(2));
+      detector.requests.last.complete([_face]);
+      async.flushMicrotasks();
+      expect(analysis.latest?.position, position);
+      unawaited(analysis.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
   test('holds face boxes between samples at 4x playback', () {
     fakeAsync((async) {
       final detector = _Detector();

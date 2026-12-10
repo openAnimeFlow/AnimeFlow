@@ -38,6 +38,7 @@ class VideoPlayerEngine
       defaultTargetPlatform == TargetPlatform.iOS;
 
   VideoEffectConfiguration? _videoEffects;
+  VideoPlayerController? _pendingAnalysisFrameController;
   VideoPlayerController? _pendingSurfaceController;
   Size? _pendingOutputSize;
   bool _outputSizeScheduled = false;
@@ -264,6 +265,7 @@ class VideoPlayerEngine
     final controller = _controller.value;
     if (_disposed ||
         controller == null ||
+        identical(_pendingAnalysisFrameController, controller) ||
         !controller.value.isInitialized ||
         controller.value.isBuffering ||
         controller.value.size.isEmpty) {
@@ -275,15 +277,24 @@ class VideoPlayerEngine
         effects?.outputWidth?.toDouble() ?? controller.value.size.width;
     final height =
         effects?.outputHeight?.toDouble() ?? controller.value.size.height;
-    final elapsed = Stopwatch()..start();
-    final frame = await controller.readVideoFrame(
-      scale: math.min(1.0, _analysisFrameMaxDimension / math.max(width, height)),
+    _pendingAnalysisFrameController = controller;
+    final pending = controller.readVideoFrame(
+      scale: math.min(
+        1.0,
+        _analysisFrameMaxDimension / math.max(width, height),
+      ),
     );
+    final frame = await pending.whenComplete(() {
+      // A timeout only ends the Dart wait. Keep the native slot occupied
+      // until its reply arrives or playback replaces the controller.
+      if (identical(_pendingAnalysisFrameController, controller)) {
+        _pendingAnalysisFrameController = null;
+      }
+    }).timeout(const Duration(milliseconds: 300), onTimeout: () => null);
     if (frame == null ||
         _disposed ||
         !identical(controller, _controller.value) ||
-        controller.value.isBuffering ||
-        elapsed.elapsed > const Duration(milliseconds: 300)) {
+        controller.value.isBuffering) {
       return null;
     }
     return VideoAnalysisFrame(

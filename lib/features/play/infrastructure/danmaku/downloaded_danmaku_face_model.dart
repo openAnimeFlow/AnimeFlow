@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anime_flow/core/logger/app_log.dart';
 import 'package:anime_flow/core/network/api/github_api.dart';
 import 'package:anime_flow/core/network/core/network_exception.dart';
 import 'package:anime_flow/core/settings/rules_mirror.dart';
@@ -10,9 +11,10 @@ import 'package:anime_flow/features/play/infrastructure/danmaku/litert_danmaku_f
 import 'package:anime_flow/shared/models/download_info.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+import 'package:synchronized/synchronized.dart';
 
 final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
-  const DownloadedDanmakuFaceModel({
+  DownloadedDanmakuFaceModel({
     required this.supportDirectory,
     required this.downloadFile,
   });
@@ -29,6 +31,7 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
       RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\.', caseSensitive: false);
 
   final Future<Directory> Function() supportDirectory;
+  final _installations = Lock();
   final Future<void> Function(
     String url,
     String path, {
@@ -50,6 +53,12 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     if (!_isModelName(name)) throw ArgumentError.value(name, 'name');
     return File(p.join((await _modelsDirectory()).path, name));
   }
+
+  Directory _modelObjects(File model) =>
+      Directory(p.join(model.parent.path, '.objects', p.basename(model.path)));
+
+  File _modelContent(File model, String digest) =>
+      File(p.join(_modelObjects(model).path, '${digest.substring(7)}.tflite'));
 
   Future<Map<String, DanmakuFaceModelDetails>> _readCatalog(
     RulesMirror mirror,
@@ -104,10 +113,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     return 'sha256:${await sha256.bind(file.openRead()).single}' == digest;
   }
 
-  Future<DanmakuFaceModelInstallation> _readInstallation(File model) async {
-    final name = p.basename(model.path);
+  Future<({File content, DanmakuFaceModelInstallation installation})>
+      _readInstallation(File model) async {
+    var content = model;
     final metadata = File('${model.path}.json');
-    final actualSize = await model.exists() ? await model.length() : 0;
     String? verifiedDigest;
     int? apiVersion;
     try {
@@ -118,7 +127,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
           case final Map<Object?, Object?> fields &&
               {'size': final int size, 'digest': final String digest}
           when size > 0 && _sha256Pattern.hasMatch(digest)) {
-        if (await _isValid(model, size, digest)) {
+        if (fields['contentAddressed'] == true) {
+          content = _modelContent(model, digest);
+        }
+        if (await _isValid(content, size, digest)) {
           verifiedDigest = digest;
           apiVersion = fields.containsKey('apiVersion')
               ? _parseApiVersion(fields['apiVersion'])
@@ -129,10 +141,13 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
       // Keep the local entry visible so a damaged model can be deleted.
     }
     return (
-      name: name,
-      size: actualSize,
-      digest: verifiedDigest,
-      apiVersion: apiVersion,
+      content: content,
+      installation: (
+        name: p.basename(model.path),
+        size: await content.exists() ? await content.length() : 0,
+        digest: verifiedDigest,
+        apiVersion: apiVersion,
+      ),
     );
   }
 
@@ -140,7 +155,10 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
       model.digest != null && supportsDanmakuModelApi(model.apiVersion);
 
   @override
-  Future<DanmakuFaceModels> readInstallations() async {
+  Future<DanmakuFaceModels> readInstallations() =>
+      _installations.synchronized(_readInstallations);
+
+  Future<DanmakuFaceModels> _readInstallations() async {
     final directory = await _modelsDirectory();
     if (!await directory.exists()) {
       return (installed: <DanmakuFaceModelInstallation>[], activeName: null);
@@ -155,7 +173,9 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
       if (_isModelName(name)) names.add(name);
     }
     final installed = await Future.wait((names.toList()..sort()).map(
-      (name) => _readInstallation(File(p.join(directory.path, name))),
+      (name) async =>
+          (await _readInstallation(File(p.join(directory.path, name))))
+              .installation,
     ));
     final selection = File(p.join(directory.path, 'selected'));
     final selected =
@@ -168,25 +188,33 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   }
 
   @override
-  Future<void> delete(String name) async {
-    final model = await _modelFile(name);
-    for (final file in [model, File('${model.path}.json')]) {
-      try {
-        await file.delete();
-      } on PathNotFoundException {
-        // A partial installation may have only one of the two files.
-      }
+  Future<void> delete(String name) => _installations.synchronized(() async {
+        final model = await _modelFile(name);
+        try {
+          await _modelObjects(model).delete(recursive: true);
+        } on PathNotFoundException {
+          // Legacy installations use only the two files beside this directory.
+        }
+        await _deleteFile(model);
+        await _deleteFile(File('${model.path}.json'));
+      });
+
+  Future<void> _deleteFile(File file) async {
+    try {
+      await file.delete();
+    } on PathNotFoundException {
+      // A partial installation may be missing this file.
     }
   }
 
   @override
-  Future<void> select(String name) async {
-    final model = await _modelFile(name);
-    if (!_canUse(await _readInstallation(model))) {
-      throw StateError('Model is not verified or uses an unsupported API');
-    }
-    await _saveSelection(model);
-  }
+  Future<void> select(String name) => _installations.synchronized(() async {
+        final model = await _modelFile(name);
+        if (!_canUse((await _readInstallation(model)).installation)) {
+          throw StateError('Model is not verified or uses an unsupported API');
+        }
+        await _saveSelection(model);
+      });
 
   Future<void> _saveSelection(File model) async {
     final next = File(p.join(model.parent.path, 'selected.tmp'));
@@ -253,67 +281,102 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     required DanmakuFaceModelRelease release,
     required DanmakuFaceModelRoute route,
     required void Function(double progress) onProgress,
-  }) async {
-    final apiVersion = release.details?.apiVersion;
-    if (!supportsDanmakuModelApi(apiVersion)) {
-      throw StateError('Unsupported model API version: $apiVersion');
-    }
-    final model = await _modelFile(release.name);
-    final transportRoute = switch (route) {
-      DanmakuFaceModelRoute.ghProxy => UpdateDownloadRoute.ghProxy,
-      DanmakuFaceModelRoute.github => UpdateDownloadRoute.github,
-    };
-    await model.parent.create(recursive: true);
-    final staging = await model.parent.createTemp('download-');
-    try {
-      final partial = File(p.join(staging.path, release.name));
-      final alreadyPresent =
-          await _isValid(model, release.size, release.sha256Digest);
-      if (!alreadyPresent) {
-        await downloadFile(
-          release.downloadUrl,
-          partial.path,
-          route: transportRoute,
-          onReceiveProgress: (received, total) {
-            if (received > release.size || total > release.size) {
+  }) =>
+      _installations.synchronized(() async {
+        final apiVersion = release.details?.apiVersion;
+        if (!supportsDanmakuModelApi(apiVersion)) {
+          throw StateError('Unsupported model API version: $apiVersion');
+        }
+        final model = await _modelFile(release.name);
+        final digest = release.sha256Digest;
+        if (!_sha256Pattern.hasMatch(digest)) {
+          throw const FormatException('Invalid face model checksum');
+        }
+        final transportRoute = switch (route) {
+          DanmakuFaceModelRoute.ghProxy => UpdateDownloadRoute.ghProxy,
+          DanmakuFaceModelRoute.github => UpdateDownloadRoute.github,
+        };
+        await model.parent.create(recursive: true);
+        final staging = await model.parent.createTemp('download-');
+        try {
+          final partial = File(p.join(staging.path, release.name));
+          final legacyContentValid =
+              await _isValid(model, release.size, digest);
+          final content =
+              legacyContentValid ? model : _modelContent(model, digest);
+          if (!legacyContentValid &&
+              !await _isValid(content, release.size, digest)) {
+            await downloadFile(
+              release.downloadUrl,
+              partial.path,
+              route: transportRoute,
+              onReceiveProgress: (received, total) {
+                if (received > release.size || total > release.size) {
+                  throw const FormatException(
+                      'Unexpected face model download size');
+                }
+                onProgress(received / release.size);
+              },
+            );
+            if (!await _isValid(partial, release.size, digest)) {
               throw const FormatException(
-                  'Unexpected face model download size');
+                  'Unexpected face model download checksum');
             }
-            onProgress(received / release.size);
-          },
-        );
-        if (!await _isValid(partial, release.size, release.sha256Digest)) {
-          throw const FormatException(
-              'Unexpected face model download checksum');
+            await content.parent.create(recursive: true);
+            await partial.rename(content.path);
+          }
+          final metadata = File('${partial.path}.json');
+          await metadata.writeAsString(
+              jsonEncode({
+                'size': release.size,
+                'digest': digest,
+                'apiVersion': apiVersion,
+                if (!legacyContentValid) 'contentAddressed': true,
+              }),
+              flush: true);
+          // Only publishing the receipt changes the installed model. An
+          // interrupted update leaves the old receipt and its content intact.
+          await metadata.rename('${model.path}.json');
+          await _removeSupersededContent(model, content);
+          await _saveSelection(model);
+        } finally {
+          await staging.delete(recursive: true);
+        }
+      });
+
+  Future<void> _removeSupersededContent(File model, File current) async {
+    try {
+      if (current.path != model.path) await _deleteFile(model);
+      final objects = _modelObjects(model);
+      if (!await objects.exists()) return;
+      await for (final entry in objects.list(followLinks: false)) {
+        if (entry is File && entry.path != current.path) {
+          await _deleteFile(entry);
         }
       }
-      final metadata = File('${partial.path}.json');
-      await metadata.writeAsString(
-          jsonEncode({
-            'size': release.size,
-            'digest': release.sha256Digest,
-            'apiVersion': apiVersion,
-          }),
-          flush: true);
-      if (!alreadyPresent) await partial.rename(model.path);
-      await metadata.rename('${model.path}.json');
-      await _saveSelection(model);
-    } finally {
-      await staging.delete(recursive: true);
+    } on FileSystemException catch (error, stackTrace) {
+      // The new receipt is already committed. A later update or deletion can
+      // remove a file still held open by the OS.
+      logWarning('清理旧检测模型失败', error: error, stackTrace: stackTrace);
     }
   }
 
   Future<LiteRtDanmakuFaceDetector> openDetector() async {
-    final directory = await _modelsDirectory();
-    final selection = File(p.join(directory.path, 'selected'));
-    final name = await selection.exists()
-        ? await selection.readAsString()
-        : (await readInstallations()).activeName;
-    if (name == null) throw StateError('No face model selected');
-    final model = await _modelFile(name);
-    if (!_canUse(await _readInstallation(model))) {
-      throw StateError('Model is not verified or uses an unsupported API');
-    }
-    return LiteRtDanmakuFaceDetector.open(model.path);
+    final content = await _installations.synchronized(() async {
+      final directory = await _modelsDirectory();
+      final selection = File(p.join(directory.path, 'selected'));
+      final name = await selection.exists()
+          ? await selection.readAsString()
+          : (await _readInstallations()).activeName;
+      if (name == null) throw StateError('No face model selected');
+      final model = await _modelFile(name);
+      final (content: content, installation: installation) =
+          await _readInstallation(model);
+      if (!_canUse(installation)) {
+        throw StateError('Model is not verified or uses an unsupported API');
+      }
+      return content;
+    });
+    return LiteRtDanmakuFaceDetector.open(content.path);
   }
 }

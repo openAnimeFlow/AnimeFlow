@@ -51,6 +51,19 @@ void main() {
   late Object releasePayload;
   late String catalogBody;
 
+  Directory modelsDirectory() => Directory(Platform.isMacOS
+      ? p.join(support.path, 'AnimeFlow', 'models')
+      : p.join(support.path, 'models'));
+
+  File receipt() => File(p.join(modelsDirectory().path, '$modelName.json'));
+
+  File content(String digest) => File(p.join(
+        modelsDirectory().path,
+        '.objects',
+        modelName,
+        '${digest.substring(7)}.tflite',
+      ));
+
   setUp(() async {
     support = await Directory.systemTemp.createTemp('animeflow-model-test-');
     addTearDown(() => support.delete(recursive: true));
@@ -137,18 +150,14 @@ void main() {
     );
     expect(
         (await offline.readInstallations()).installed.singleOrNull, verified);
-    final model = await support.list(recursive: true).firstWhere(
-          (entry) => p.basename(entry.path) == modelName,
-        ) as File;
-    final receipt = File('${model.path}.json');
+    final model = content(digest);
     final saved =
-        jsonDecode(await receipt.readAsString()) as Map<String, dynamic>;
+        jsonDecode(await receipt().readAsString()) as Map<String, dynamic>;
     expect(saved.remove('apiVersion'), 1);
-    await receipt.writeAsString(jsonEncode(saved));
+    await receipt().writeAsString(jsonEncode(saved));
     expect((await offline.readInstallations()).installed.single, verified);
-    await receipt.delete();
-    expect(
-        (await offline.readInstallations()).installed.singleOrNull, unverified);
+    await receipt().delete();
+    expect((await offline.readInstallations()).installed, isEmpty);
     await store.download(
       release: release,
       route: DanmakuFaceModelRoute.ghProxy,
@@ -170,8 +179,67 @@ void main() {
     expect(adapter.requests, unorderedEquals([releaseUrl, catalogUrl]));
     expect((await offline.readInstallations()).installed.singleOrNull, isNull);
     expect(await model.exists(), isFalse);
-    expect(await File('${model.path}.json').exists(), isFalse);
+    expect(await receipt().exists(), isFalse);
     await offline.delete(modelName);
+  });
+
+  test(
+      'keeps a legacy installation usable if a same-name update is interrupted',
+      () async {
+    final directory = await modelsDirectory().create(recursive: true);
+    final legacy = File(p.join(directory.path, modelName));
+    await legacy.writeAsBytes(modelBytes);
+    await receipt().writeAsString(jsonEncode({
+      'size': modelBytes.length,
+      'digest': digest,
+    }));
+
+    final newBytes = 'updated model'.codeUnits;
+    final newDigest = 'sha256:${sha256.convert(newBytes)}';
+    var downloads = 0;
+    final store = DownloadedDanmakuFaceModel(
+      supportDirectory: () async => support,
+      downloadFile: (_, path,
+          {required route, required onReceiveProgress}) async {
+        downloads++;
+        await File(path).writeAsBytes(newBytes);
+        // Force receipt staging to fail after the verified content is moved.
+        await Directory('$path.json').create();
+      },
+    );
+    final release = (
+      name: modelName,
+      size: newBytes.length,
+      sha256Digest: newDigest,
+      downloadUrl: modelUrl,
+      details: (apiVersion: 1, displayName: const <String, String>{}),
+    );
+
+    await store.select(modelName);
+    await expectLater(
+      store.download(
+        release: release,
+        route: DanmakuFaceModelRoute.github,
+        onProgress: (_) {},
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await content(newDigest).readAsBytes(), newBytes);
+    expect(await legacy.readAsBytes(), modelBytes);
+    final interrupted = await store.readInstallations();
+    expect(interrupted.installed.single, verified);
+    expect(interrupted.activeName, modelName);
+
+    await store.download(
+      release: release,
+      route: DanmakuFaceModelRoute.github,
+      onProgress: (_) {},
+    );
+    final installed = await store.readInstallations();
+    expect(downloads, 1);
+    expect(installed.activeName, modelName);
+    expect(installed.installed.single.digest, newDigest);
+    expect(await legacy.exists(), isFalse);
   });
 
   test('lists multiple release assets and persists the selected model',
@@ -355,15 +423,10 @@ void main() {
       route: DanmakuFaceModelRoute.github,
       onProgress: (_) {},
     );
-    final receipt = await support.list(recursive: true).firstWhere(
-          (entry) => p.basename(entry.path) == '$modelName.json',
-        ) as File;
     const newerVersion = danmakuModelApiVersion + 1;
-    await receipt.writeAsString(jsonEncode({
-      'size': release.size,
-      'digest': release.sha256Digest,
-      'apiVersion': newerVersion,
-    }));
+    final saved = jsonDecode(await receipt().readAsString()) as Map;
+    await receipt()
+        .writeAsString(jsonEncode({...saved, 'apiVersion': newerVersion}));
     final models = await store.readInstallations();
     expect(models.installed.single.apiVersion, newerVersion);
     expect(models.activeName, isNull);

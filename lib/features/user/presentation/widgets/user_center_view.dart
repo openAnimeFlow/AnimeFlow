@@ -71,7 +71,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
       type: GlobalKey<RefreshIndicatorState>(),
   };
 
-  List<String> _buildTabs(BuildContext context) {
+  List<String> _buildTabsTitle(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return buildUserCollectionTabLabels(widget.user, [
       l10n.collectionPlanToWatch,
@@ -160,7 +160,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
         }
       });
     });
-    final tabs = _buildTabs(context);
+    final tabsTitle = _buildTabsTitle(context);
     // 同一尺寸档位内复用页面；用户资料或标签更新时重新创建缓存。
     Widget? page;
     double? previousHeight;
@@ -184,7 +184,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
           previousHeight = contentHeight;
           previousTopPadding = topPadding;
           previousTheme = theme;
-          page = _buildUserPage(context, tabs, contentHeight);
+          page = _buildUserPage(context, tabsTitle, contentHeight);
         }
         return page!;
       },
@@ -193,7 +193,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
 
   Widget _buildUserPage(
     BuildContext context,
-    List<String> tabs,
+    List<String> tabsTitle,
     double contentHeight,
   ) {
     final statusBarHeight = MediaQuery.paddingOf(context).top;
@@ -233,7 +233,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
       ),
       bottom: GlassTabBar(
         controller: _tabController,
-        labels: tabs,
+        labels: tabsTitle,
         isScrollable: true,
         labelBuilder: _buildCollectionTabLabel,
       ),
@@ -269,7 +269,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
           bottom: false,
           child: UserCollectionTabs(
             tabController: _tabController,
-            tabs: tabs,
+            tabs: tabsTitle,
             refreshIndicatorKeys: _refreshIndicatorKeys,
           ),
         ),
@@ -368,12 +368,9 @@ class _UserViewState extends ConsumerState<UserCenterView>
         ListenableBuilder(
           listenable: _tabController,
           builder: (context, _) {
-            final isSelected = _tabController.index == index;
             return DecoratedBox(
               decoration: ShapeDecoration(
-                color: isSelected
-                    ? colors.primary
-                    : colors.onSurfaceVariant.withValues(alpha: 0.12),
+                color: colors.onSurfaceVariant.withValues(alpha: 0.12),
                 shape: const StadiumBorder(),
               ),
               child: Padding(
@@ -381,8 +378,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                 child: Text(
                   parts.length > 1 ? parts[1] : '0',
                   maxLines: 1,
-                  style: TextStyle(
-                    color: isSelected ? colors.onPrimary : null,
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),

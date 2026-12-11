@@ -37,11 +37,13 @@ final class DanmakuFaceModelManager {
     required DanmakuFaceModelRoute route,
     required void Function(double) onProgress,
     required void Function() onActivating,
+    DanmakuFaceModelDownloadCancellation? cancellation,
   }) =>
       _changes.run(() => _store.download(
             release: release,
             route: route,
             onProgress: onProgress,
+            cancellation: cancellation,
             beforeActivate: () => _releaseDetectors(onActivating),
           ));
 

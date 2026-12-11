@@ -417,11 +417,16 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
     final download = local.value?.download;
     final busy = local.isLoading || local.value?.isUpdating == true;
     final entries = listDanmakuFaceModels(models, [
-      for (final model in remote.value ?? <DanmakuFaceModelRelease>[])
-        if (model.name != download?.release.name) model,
+      // Keep the remote order while a download runs: the transfer in progress
+      // only replaces the entry's own row instead of moving it to the end.
+      ...(remote.value ?? const <DanmakuFaceModelRelease>[]),
       if (download != null) download.release,
     ]);
     final locale = Localizations.localeOf(context);
+    Widget loadingTile() => ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.loading),
+        );
     return _buildSection(l10n.danmakuFaceAnalysis, [
       ListTile(
         contentPadding: EdgeInsets.zero,
@@ -434,8 +439,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
           mirrors: const [RulesMirror.ghProxy, RulesMirror.direct],
         ),
       ),
-      if (entries.isEmpty && (busy || remote.isLoading))
-        ListTile(contentPadding: EdgeInsets.zero, title: Text(l10n.loading)),
+      if (entries.isEmpty && (busy || remote.isLoading)) loadingTile(),
       if (remote.hasError)
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -493,15 +497,24 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (download != null && name == download.release.name)
-                Tooltip(
-                  message: l10n.downloading,
-                  child: SizedBox(
-                    width: kMinInteractiveDimension,
-                    child: Text(
-                      '${(download.progress * 100).toInt()}%',
-                      textAlign: TextAlign.center,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: kMinInteractiveDimension,
+                      child: Text(
+                        '${(download.progress * 100).toInt()}%',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: l10n.cancel,
+                      onPressed: () => ref
+                          .read(danmakuFaceModelProvider.notifier)
+                          .cancelDownload(),
+                      icon: const Icon(Icons.stop_circle_outlined),
+                    ),
+                  ],
                 )
               else if (release != null)
                 IconButton(
@@ -526,6 +539,9 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
           ),
         );
       }),
+      // An installed model keeps the list non-empty, so the remote lookup
+      // reports progress below existing rows instead of above them.
+      if (entries.isNotEmpty && remote.isLoading) loadingTile(),
     ]);
   }
 
@@ -555,6 +571,8 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
             release: release,
             route: _modelRoute,
           );
+    } on DanmakuFaceModelDownloadCancelled {
+      if (mounted) NotificationToast.show(l10n.downloadCancelled);
     } catch (_) {
       if (mounted) NotificationToast.show(l10n.downloadFailed);
     }

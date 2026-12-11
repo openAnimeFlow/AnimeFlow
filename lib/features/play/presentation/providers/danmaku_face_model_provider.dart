@@ -47,10 +47,16 @@ final class DanmakuFaceModelState {
 }
 
 class DanmakuFaceModelController extends AsyncNotifier<DanmakuFaceModelState> {
+  DanmakuFaceModelDownloadCancellation? _cancellation;
+
   @override
   Future<DanmakuFaceModelState> build() async => DanmakuFaceModelState(
         await ref.watch(danmakuFaceModelStoreProvider).readInstallations(),
       );
+
+  /// Stops the running download; the row returns to its not-downloaded state
+  /// once the store has discarded the partial bytes.
+  void cancelDownload() => _cancellation?.cancel();
 
   Future<void> delete(String name) => _change(
         (manager, _, onActivating) =>
@@ -98,7 +104,9 @@ class DanmakuFaceModelController extends AsyncNotifier<DanmakuFaceModelState> {
         publish();
       });
     } catch (error, stackTrace) {
-      logError('更新人脸检测模型失败', error: error, stackTrace: stackTrace);
+      if (error is! DanmakuFaceModelDownloadCancelled) {
+        logError('更新人脸检测模型失败', error: error, stackTrace: stackTrace);
+      }
       rethrow;
     } finally {
       final installations = await AsyncValue.guard(
@@ -111,14 +119,20 @@ class DanmakuFaceModelController extends AsyncNotifier<DanmakuFaceModelState> {
   Future<void> download({
     required DanmakuFaceModelRelease release,
     required DanmakuFaceModelRoute route,
-  }) =>
-      _change(
-        (manager, onProgress, onActivating) => manager.download(
-          release: release,
-          route: route,
-          onProgress: onProgress,
-          onActivating: onActivating,
-        ),
-        downloadingRelease: release,
-      );
+  }) {
+    final cancellation = DanmakuFaceModelDownloadCancellation();
+    _cancellation = cancellation;
+    return _change(
+      (manager, onProgress, onActivating) => manager.download(
+        release: release,
+        route: route,
+        onProgress: onProgress,
+        onActivating: onActivating,
+        cancellation: cancellation,
+      ),
+      downloadingRelease: release,
+    ).whenComplete(() {
+      if (identical(_cancellation, cancellation)) _cancellation = null;
+    });
+  }
 }

@@ -6,6 +6,10 @@ const danmakuModelApiVersion = 1;
 bool supportsDanmakuModelApi(int? version) =>
     version != null && version > 0 && version <= danmakuModelApiVersion;
 
+/// Reads a model API version from decoded JSON, ignoring unusable values.
+int? parseDanmakuModelApiVersion(Object? value) =>
+    value is int && value > 0 ? value : null;
+
 typedef DanmakuFaceModelRelease = ({
   String name,
   int size,
@@ -34,6 +38,41 @@ typedef DanmakuFaceModels = ({
   String? activeName,
 });
 
+/// Cooperative cancellation for one model download.
+///
+/// Cancelling discards the partial bytes and keeps the previously installed
+/// model usable; the next download starts over.
+final class DanmakuFaceModelDownloadCancellation {
+  final _listeners = <void Function()>[];
+  var _isCancelled = false;
+
+  bool get isCancelled => _isCancelled;
+
+  void cancel() {
+    if (_isCancelled) return;
+    _isCancelled = true;
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+    _listeners.clear();
+  }
+
+  /// Runs [listener] once when [cancel] is called. Returns the remover.
+  void Function() addListener(void Function() listener) {
+    if (_isCancelled) {
+      listener();
+      return () {};
+    }
+    _listeners.add(listener);
+    return () => _listeners.remove(listener);
+  }
+}
+
+/// Thrown when a download was cancelled before it was verified and installed.
+final class DanmakuFaceModelDownloadCancelled implements Exception {
+  const DanmakuFaceModelDownloadCancelled();
+}
+
 abstract interface class DanmakuFaceModelStore {
   Future<DanmakuFaceModels> readInstallations();
 
@@ -47,10 +86,14 @@ abstract interface class DanmakuFaceModelStore {
 
   /// Invokes [beforeActivate] after verification and before publishing the
   /// installation and making it active.
+  ///
+  /// Cancelling [cancellation] aborts the transfer and leaves the installed
+  /// model untouched.
   Future<void> download({
     required DanmakuFaceModelRelease release,
     required DanmakuFaceModelRoute route,
     required void Function(double progress) onProgress,
+    DanmakuFaceModelDownloadCancellation? cancellation,
     Future<void> Function()? beforeActivate,
   });
 }

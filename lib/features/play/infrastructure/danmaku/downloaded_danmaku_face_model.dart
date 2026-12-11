@@ -1,15 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:anime_flow/core/logger/app_log.dart';
 import 'package:anime_flow/core/network/api/github_api.dart';
-import 'package:anime_flow/core/network/core/network_exception.dart';
 import 'package:anime_flow/core/settings/rules_mirror.dart';
+import 'package:anime_flow/features/play/domain/danmaku_face_model_catalog.dart';
 import 'package:anime_flow/features/play/domain/danmaku_face_model_store.dart';
 import 'package:anime_flow/features/play/infrastructure/danmaku/litert_danmaku_face_detector.dart';
 import 'package:anime_flow/shared/models/download_info.dart';
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 import 'package:synchronized/synchronized.dart';
 
@@ -19,12 +19,11 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     required this.downloadFile,
   });
 
-  static const _releaseApi = 'https://api.github.com/repos/openAnimeFlow'
-      '/animeFlow-assets/releases/tags/models';
   static const _catalogUrl = 'https://raw.githubusercontent.com/openAnimeFlow'
       '/animeFlow-assets/main/models/catalog.json';
+  static const _releaseAssetPath =
+      'openanimeflow/animeflow-assets/releases/download/models';
   static const _legacyApiVersion = 1;
-  static final _sha256Pattern = RegExp(r'^sha256:[a-f0-9]{64}$');
   static final _filePattern =
       RegExp(r'^[^<>:"/\\|?*\x00-\x1f]+\.tflite$', caseSensitive: false);
   static final _reservedFile =
@@ -37,6 +36,7 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
     String path, {
     required UpdateDownloadRoute route,
     required void Function(int received, int total) onReceiveProgress,
+    CancelToken? cancelToken,
   }) downloadFile;
 
   static bool _isModelName(String name) =>
@@ -60,50 +60,41 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   File _modelContent(File model, String digest) =>
       File(p.join(_modelObjects(model).path, '${digest.substring(7)}.tflite'));
 
-  Future<Map<String, DanmakuFaceModelDetails>> _readCatalog(
-    RulesMirror mirror,
-  ) async {
-    Object? catalog;
-    try {
-      catalog = await GithubApi.fetchFile<Map<String, dynamic>>(
-        _catalogUrl,
-        mirror: mirror,
-      ).timeout(const Duration(seconds: 8));
-    } on NetworkException {
-      return const {};
-    } on FormatException {
-      return const {};
-    } on TimeoutException {
-      return const {};
+  /// Reads the catalog, which carries everything a release needs: download
+  /// address, byte size, SHA-256 digest, API version and localized names. One
+  /// request replaces the former release API and repository lookups.
+  Future<List<DanmakuFaceModelRelease>> _readCatalog(RulesMirror mirror) async {
+    final payload = await GithubApi.fetchFile<Map<String, dynamic>>(
+      _catalogUrl,
+      mirror: mirror,
+    ).timeout(const Duration(seconds: 8));
+    final catalog = DanmakuFaceModelCatalog.fromJson(payload);
+    final releases = <String, DanmakuFaceModelRelease>{};
+    for (final entry in catalog.entries) {
+      // The catalog is remote data: a model must remain a local file name and
+      // may only be fetched from this repository's release assets.
+      if (!_isModelName(entry.name) ||
+          !_isReleaseAssetUrl(entry.downloadUrl, entry.name)) {
+        continue;
+      }
+      releases.putIfAbsent(entry.name.toLowerCase(), entry.toRelease);
     }
-    if (catalog
-        case {'schemaVersion': 1, 'models': final List<Object?> models}) {
-      return {
-        for (final entry in models)
-          if (entry
-              case final Map<Object?, Object?> fields &&
-                  {'assetName': final String name} when _isModelName(name))
-            name: (
-              apiVersion: _parseApiVersion(fields['apiVersion']),
-              displayName: _localizedStrings(fields['displayName']),
-            ),
-      };
-    }
-    return const {};
+    return releases.values.toList(growable: false);
   }
 
-  static int? _parseApiVersion(Object? value) =>
-      value is int && value > 0 ? value : null;
-
-  static Map<String, String> _localizedStrings(Object? value) {
-    if (value is! Map) return const {};
-    return Map.unmodifiable({
-      for (final entry in value.entries)
-        if (entry
-            case MapEntry(key: final String locale, value: final String text)
-            when locale.isNotEmpty && text.trim().isNotEmpty)
-          locale: text.trim(),
-    });
+  /// The catalog is remote data: only this repository's release assets are
+  /// accepted as download addresses.
+  static bool _isReleaseAssetUrl(String url, String name) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host == 'github.com' &&
+        uri.userInfo.isEmpty &&
+        uri.query.isEmpty &&
+        uri.fragment.isEmpty &&
+        uri.pathSegments.length == 6 &&
+        uri.pathSegments.lastOrNull == name &&
+        uri.pathSegments.take(5).join('/').toLowerCase() == _releaseAssetPath;
   }
 
   Future<bool> _isValid(File file, int size, String digest) async {
@@ -126,14 +117,14 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
       if (data
           case final Map<Object?, Object?> fields &&
               {'size': final int size, 'digest': final String digest}
-          when size > 0 && _sha256Pattern.hasMatch(digest)) {
+          when size > 0 && sha256DigestPattern.hasMatch(digest)) {
         if (fields['contentAddressed'] == true) {
           content = _modelContent(model, digest);
         }
         if (await _isValid(content, size, digest)) {
           verifiedDigest = digest;
           apiVersion = fields.containsKey('apiVersion')
-              ? _parseApiVersion(fields['apiVersion'])
+              ? parseDanmakuModelApiVersion(fields['apiVersion'])
               : _legacyApiVersion;
         }
       }
@@ -223,71 +214,66 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
   @override
   Future<List<DanmakuFaceModelRelease>> fetchRelease({
     required DanmakuFaceModelRoute route,
-  }) async {
-    final mirror = switch (route) {
-      DanmakuFaceModelRoute.github => RulesMirror.direct,
-      DanmakuFaceModelRoute.ghProxy => RulesMirror.ghProxy,
-    };
-    final catalog = _readCatalog(mirror);
-    final models = <DanmakuFaceModelRelease>[];
-    final names = <String>{};
-    final release = await GithubApi.fetchFile<Map<String, dynamic>>(
-      _releaseApi,
-      mirror: mirror,
-    );
-    if (release case {'assets': final List<dynamic> assets}) {
-      final details = await catalog;
-      for (final asset in assets) {
-        if (asset
-            case {
-              'name': final String name,
-              'size': final int size,
-              'digest': final String digest,
-              'browser_download_url': final String url,
-            }
-            when _isModelName(name) &&
-                size > 0 &&
-                _sha256Pattern.hasMatch(digest)) {
-          final uri = Uri.tryParse(url);
-          if (uri == null ||
-              uri.scheme != 'https' ||
-              uri.host != 'github.com' ||
-              uri.userInfo.isNotEmpty ||
-              uri.pathSegments.lastOrNull != name ||
-              uri.pathSegments.take(5).join('/').toLowerCase() !=
-                  'openanimeflow/animeflow-assets/releases/download/models' ||
-              uri.pathSegments.length != 6 ||
-              !names.add(name.toLowerCase())) {
-            continue;
-          }
-          models.add((
-            name: name,
-            size: size,
-            sha256Digest: digest,
-            downloadUrl: url,
-            details: details[name],
-          ));
-        }
-      }
-      return models;
-    }
-    throw const FormatException('Missing face model release metadata');
-  }
+  }) =>
+      _readCatalog(switch (route) {
+        DanmakuFaceModelRoute.github => RulesMirror.direct,
+        DanmakuFaceModelRoute.ghProxy => RulesMirror.ghProxy,
+      });
 
   @override
   Future<void> download({
     required DanmakuFaceModelRelease release,
     required DanmakuFaceModelRoute route,
     required void Function(double progress) onProgress,
+    DanmakuFaceModelDownloadCancellation? cancellation,
     Future<void> Function()? beforeActivate,
   }) async {
     final apiVersion = release.details?.apiVersion;
     if (!supportsDanmakuModelApi(apiVersion)) {
       throw StateError('Unsupported model API version: $apiVersion');
     }
+    final cancelToken = CancelToken();
+    final removeCancelListener = cancellation?.addListener(cancelToken.cancel);
+    try {
+      _throwIfCancelled(cancellation);
+      await _install(
+        release: release,
+        route: route,
+        apiVersion: apiVersion,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+        cancellation: cancellation,
+        beforeActivate: beforeActivate,
+      );
+    } on DioException catch (error) {
+      if (CancelToken.isCancel(error)) {
+        throw const DanmakuFaceModelDownloadCancelled();
+      }
+      rethrow;
+    } finally {
+      removeCancelListener?.call();
+    }
+  }
+
+  static void _throwIfCancelled(
+      DanmakuFaceModelDownloadCancellation? cancellation) {
+    if (cancellation?.isCancelled == true) {
+      throw const DanmakuFaceModelDownloadCancelled();
+    }
+  }
+
+  Future<void> _install({
+    required DanmakuFaceModelRelease release,
+    required DanmakuFaceModelRoute route,
+    required int? apiVersion,
+    required void Function(double progress) onProgress,
+    required CancelToken cancelToken,
+    required DanmakuFaceModelDownloadCancellation? cancellation,
+    required Future<void> Function()? beforeActivate,
+  }) async {
     final model = await _modelFile(release.name);
     final digest = release.sha256Digest;
-    if (!_sha256Pattern.hasMatch(digest)) {
+    if (!sha256DigestPattern.hasMatch(digest)) {
       throw const FormatException('Invalid face model checksum');
     }
     final transportRoute = switch (route) {
@@ -306,7 +292,11 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
           release.downloadUrl,
           partial.path,
           route: transportRoute,
+          cancelToken: cancelToken,
           onReceiveProgress: (received, total) {
+            if (cancellation?.isCancelled == true) {
+              throw const DanmakuFaceModelDownloadCancelled();
+            }
             if (received > release.size || total > release.size) {
               throw const FormatException(
                   'Unexpected face model download size');
@@ -314,11 +304,13 @@ final class DownloadedDanmakuFaceModel implements DanmakuFaceModelStore {
             onProgress(received / release.size);
           },
         );
+        _throwIfCancelled(cancellation);
         if (!await _isValid(partial, release.size, digest)) {
           throw const FormatException(
               'Unexpected face model download checksum');
         }
       }
+      _throwIfCancelled(cancellation);
       // The detector can finish opening the current model while the
       // download runs. Release it before locking the installation commit.
       await beforeActivate?.call();

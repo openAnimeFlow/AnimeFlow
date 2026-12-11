@@ -16,8 +16,6 @@ void main() {
   const modelName = 'deepghs-face-detect-v1.4-n_float32.tflite';
   const modelUrl = 'https://github.com/openAnimeFlow/animeFlow-assets'
       '/releases/download/models/$modelName';
-  const releaseUrl = 'https://api.github.com/repos/openAnimeFlow'
-      '/animeFlow-assets/releases/tags/models';
   const catalogUrl = 'https://raw.githubusercontent.com/openAnimeFlow'
       '/animeFlow-assets/main/models/catalog.json';
   const proxy = 'https://gh-proxy.org/';
@@ -31,25 +29,9 @@ void main() {
   final digest = 'sha256:${sha256.convert(modelBytes)}';
   final verified =
       (name: modelName, size: modelBytes.length, digest: digest, apiVersion: 1);
-  const compatibleModel = {'assetName': modelName, 'apiVersion': 1};
-  const catalog = {
-    'schemaVersion': 1,
-    'models': [compatibleModel],
-  };
-  final metadata = {
-    'assets': [
-      {'name': 'other.tflite'},
-      {
-        'name': modelName,
-        'size': modelBytes.length,
-        'digest': digest,
-        'browser_download_url': modelUrl,
-      },
-    ],
-  };
   late Directory support;
   late _ModelMetadataAdapter adapter;
-  late Object releasePayload;
+  late Map<String, Object?> modelEntry;
   late String catalogBody;
 
   Directory modelsDirectory() => Directory(Platform.isMacOS
@@ -68,12 +50,18 @@ void main() {
   setUp(() async {
     support = await Directory.systemTemp.createTemp('animeflow-model-test-');
     addTearDown(() => support.delete(recursive: true));
-    releasePayload = metadata;
-    catalogBody = jsonEncode(catalog);
+    modelEntry = {
+      'assetName': modelName,
+      'apiVersion': 1,
+      'size': modelBytes.length,
+      'digest': digest,
+      'downloadUrl': modelUrl,
+    };
+    catalogBody = jsonEncode({
+      'schemaVersion': 1,
+      'models': [modelEntry],
+    });
     adapter = _ModelMetadataAdapter((url) {
-      if (url == releaseUrl || url == '$proxy$releaseUrl') {
-        return ResponseBody.fromString(jsonEncode(releasePayload), 200);
-      }
       if (url == catalogUrl || url == '$proxy$catalogUrl') {
         return ResponseBody.fromString(catalogBody, 200);
       }
@@ -85,25 +73,29 @@ void main() {
     addTearDown(DioFactory.reset);
   });
 
-  test('fetches the release and catalog through the selected download route',
+  test('reads every release from the catalog through the selected route',
       () async {
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (_, __,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         fail('Reading the catalog must not download a model');
       },
     );
 
-    await store.fetchRelease(route: DanmakuFaceModelRoute.github);
-    await store.fetchRelease(route: DanmakuFaceModelRoute.ghProxy);
+    final github =
+        await store.fetchRelease(route: DanmakuFaceModelRoute.github);
+    final proxyRelease =
+        await store.fetchRelease(route: DanmakuFaceModelRoute.ghProxy);
 
+    expect(github.single.name, modelName);
+    expect(proxyRelease.single.name, modelName);
     expect(
         adapter.requests,
         unorderedEquals([
-          releaseUrl,
           catalogUrl,
-          '$proxy$releaseUrl',
           '$proxy$catalogUrl',
         ]));
   });
@@ -113,7 +105,9 @@ void main() {
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (url, path,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         downloads++;
         expect(route, UpdateDownloadRoute.ghProxy);
         expect(Uri.parse(url).pathSegments, [
@@ -145,7 +139,9 @@ void main() {
     final offline = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (_, __,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         fail('Reading the installed model must not start a download');
       },
     );
@@ -177,7 +173,7 @@ void main() {
         onProgress: progress.add);
     expect(downloads, 2);
     await offline.delete(modelName);
-    expect(adapter.requests, unorderedEquals([releaseUrl, catalogUrl]));
+    expect(adapter.requests, unorderedEquals([catalogUrl]));
     expect((await offline.readInstallations()).installed.singleOrNull, isNull);
     expect(await model.exists(), isFalse);
     expect(await receipt().exists(), isFalse);
@@ -201,7 +197,9 @@ void main() {
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (_, path,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         downloads++;
         await File(path).writeAsBytes(newBytes);
         // Force receipt staging to fail after the verified content is moved.
@@ -213,7 +211,10 @@ void main() {
       size: newBytes.length,
       sha256Digest: newDigest,
       downloadUrl: modelUrl,
-      details: (apiVersion: 1, displayName: const <String, String>{}),
+      details: (
+        apiVersion: 1,
+        displayName: const <String, String>{},
+      ),
     );
 
     await store.select(modelName);
@@ -251,35 +252,33 @@ void main() {
     catalogBody = jsonEncode({
       'schemaVersion': 1,
       'models': [
-        compatibleModel,
+        modelEntry,
         {
           'assetName': secondName,
           'apiVersion': 1,
           'displayName': {'en': 'Character detection', 'zh': '人物检测', 'fr': ''},
-          'size': 1,
-          'downloadUrl': 'https://example.com/wrong.tflite',
+          'size': modelBytes.length,
+          'digest': digest,
+          'downloadUrl': secondUrl,
         },
         {
           'assetName': 'catalog-only.tflite',
-          'displayName': {'en': 'Unreleased'}
+          'displayName': {'en': 'Unreleased'},
+        },
+        {
+          'assetName': 'outside.tflite',
+          'size': modelBytes.length,
+          'digest': digest,
+          'downloadUrl': 'https://example.com/wrong.tflite',
         },
       ],
     });
-    releasePayload = {
-      'assets': [
-        ...metadata['assets']!,
-        {
-          'name': secondName,
-          'size': modelBytes.length,
-          'digest': digest,
-          'browser_download_url': secondUrl,
-        },
-      ],
-    };
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (url, path,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         expect([modelUrl, secondUrl], contains(url));
         expect(route, UpdateDownloadRoute.github);
         await File(path).writeAsBytes(modelBytes);
@@ -330,7 +329,9 @@ void main() {
     store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (url, path,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         if (url == modelUrl) {
           await File(path).writeAsBytes(modelBytes);
           return;
@@ -387,7 +388,10 @@ void main() {
           size: 123,
           sha256Digest: 'new digest',
           downloadUrl: modelUrl,
-          details: (apiVersion: danmakuModelApiVersion + 1, displayName: {}),
+          details: (
+            apiVersion: danmakuModelApiVersion + 1,
+            displayName: const <String, String>{},
+          ),
         ),
       ],
     ).single;
@@ -397,12 +401,42 @@ void main() {
     expect(entry.availableDownload?.size, 123);
     expect(entry.canDownload, isFalse);
   });
+
+  test('a downloading release keeps its catalog position', () {
+    const secondName = 'second-model.tflite';
+    final releases = [
+      (
+        name: modelName,
+        size: modelBytes.length,
+        sha256Digest: digest,
+        downloadUrl: modelUrl,
+        details: (apiVersion: 1, displayName: const <String, String>{}),
+      ),
+      (
+        name: secondName,
+        size: modelBytes.length,
+        sha256Digest: digest,
+        downloadUrl: modelUrl,
+        details: (apiVersion: 1, displayName: const <String, String>{}),
+      ),
+    ];
+    // The page appends the release being downloaded, which repeats an entry
+    // already present in the catalog response.
+    final entries = listDanmakuFaceModels(
+      (installed: const <DanmakuFaceModelInstallation>[], activeName: null),
+      [...releases, releases.first],
+    );
+
+    expect(entries.map((entry) => entry.name), [modelName, secondName]);
+  });
   test('discards corrupt bytes and retries through GitHub', () async {
     var downloads = 0;
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (url, path,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         final file = File(path);
         if (downloads++ == 0) {
           expect(route, UpdateDownloadRoute.ghProxy);
@@ -438,22 +472,46 @@ void main() {
     expect((await store.readInstallations()).installed.singleOrNull, verified);
   });
 
-  test('skips an asset without a valid SHA-256 digest', () async {
-    catalogBody = 'null';
-    releasePayload = {
-      'assets': [
-        {
-          'name': modelName,
-          'size': modelBytes.length,
-          'digest': 'invalid',
-          'browser_download_url': modelUrl,
+  test('reports an unusable catalog instead of an empty release list',
+      () async {
+    for (final body in [
+      'null',
+      '{',
+      jsonEncode({'models': []})
+    ]) {
+      catalogBody = body;
+      final store = DownloadedDanmakuFaceModel(
+        supportDirectory: () async => support,
+        downloadFile: (_, __,
+            {required route,
+            required onReceiveProgress,
+            CancelToken? cancelToken}) async {
+          fail('A broken catalog must not start a download');
         },
+      );
+      await expectLater(
+        store.fetchRelease(route: DanmakuFaceModelRoute.github),
+        throwsFormatException,
+      );
+    }
+  });
+
+  test('skips a catalog entry without a valid SHA-256 digest', () async {
+    catalogBody = jsonEncode({
+      'schemaVersion': 1,
+      'models': [
+        {...modelEntry, 'digest': 'invalid'},
+        {...modelEntry, 'assetName': 'wrong-name.tflite'},
+        {...modelEntry, 'downloadUrl': 'https://example.com/$modelName'},
+        {...modelEntry, 'size': 0},
       ],
-    };
+    });
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
       downloadFile: (_, __,
-          {required route, required onReceiveProgress}) async {
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
         fail('Invalid release metadata must not start a download');
       },
     );
@@ -463,18 +521,22 @@ void main() {
 
   test('blocks downloads that require a newer or unknown API', () async {
     for (final version in [danmakuModelApiVersion + 1, null]) {
-      catalogBody = version == null
-          ? '{'
-          : jsonEncode({
-              'schemaVersion': 1,
-              'models': [
-                {'assetName': modelName, 'apiVersion': version},
-              ],
-            });
+      final entry = {...modelEntry};
+      if (version == null) {
+        entry.remove('apiVersion');
+      } else {
+        entry['apiVersion'] = version;
+      }
+      catalogBody = jsonEncode({
+        'schemaVersion': 1,
+        'models': [entry],
+      });
       final store = DownloadedDanmakuFaceModel(
         supportDirectory: () async => support,
         downloadFile: (_, __,
-            {required route, required onReceiveProgress}) async {
+            {required route,
+            required onReceiveProgress,
+            CancelToken? cancelToken}) async {
           fail('An unsupported model must not start a download');
         },
       );
@@ -498,7 +560,10 @@ void main() {
       () async {
     final store = DownloadedDanmakuFaceModel(
       supportDirectory: () async => support,
-      downloadFile: (_, path, {required route, required onReceiveProgress}) =>
+      downloadFile: (_, path,
+              {required route,
+              required onReceiveProgress,
+              CancelToken? cancelToken}) =>
           File(path).writeAsBytes(modelBytes),
     );
     final release =
@@ -525,6 +590,105 @@ void main() {
       )),
     );
     await store.delete(modelName);
+    expect((await store.readInstallations()).installed, isEmpty);
+  });
+
+  test('cancelling a download discards the transfer and keeps the model list',
+      () async {
+    CancelToken? transportToken;
+    final store = DownloadedDanmakuFaceModel(
+      supportDirectory: () async => support,
+      downloadFile: (_, path,
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
+        transportToken = cancelToken;
+        final half = modelBytes.length ~/ 2;
+        onReceiveProgress(half, modelBytes.length);
+        await File(path).writeAsBytes(modelBytes.sublist(0, half));
+      },
+    );
+    final release =
+        (await store.fetchRelease(route: DanmakuFaceModelRoute.github)).single;
+    final cancellation = DanmakuFaceModelDownloadCancellation();
+    final progress = <double>[];
+
+    await expectLater(
+      store.download(
+        release: release,
+        route: DanmakuFaceModelRoute.github,
+        onProgress: (value) {
+          progress.add(value);
+          cancellation.cancel();
+        },
+        cancellation: cancellation,
+      ),
+      throwsA(isA<DanmakuFaceModelDownloadCancelled>()),
+    );
+
+    expect(progress, [modelBytes.length ~/ 2 / modelBytes.length]);
+    expect(transportToken?.isCancelled, isTrue);
+    expect((await store.readInstallations()).installed, isEmpty);
+    expect(
+      await support
+          .list(recursive: true)
+          .any((entry) => p.basename(entry.path).startsWith('download-')),
+      isFalse,
+    );
+  });
+
+  test('maps a transport cancellation to the domain cancellation', () async {
+    final store = DownloadedDanmakuFaceModel(
+      supportDirectory: () async => support,
+      downloadFile: (_, __,
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
+        throw DioException(
+          requestOptions: RequestOptions(),
+          type: DioExceptionType.cancel,
+        );
+      },
+    );
+    final release =
+        (await store.fetchRelease(route: DanmakuFaceModelRoute.github)).single;
+
+    await expectLater(
+      store.download(
+        release: release,
+        route: DanmakuFaceModelRoute.github,
+        onProgress: (_) {},
+      ),
+      throwsA(isA<DanmakuFaceModelDownloadCancelled>()),
+    );
+    expect((await store.readInstallations()).installed, isEmpty);
+  });
+
+  test('a download cancelled before it starts transfers nothing', () async {
+    var downloads = 0;
+    final store = DownloadedDanmakuFaceModel(
+      supportDirectory: () async => support,
+      downloadFile: (_, __,
+          {required route,
+          required onReceiveProgress,
+          CancelToken? cancelToken}) async {
+        downloads++;
+      },
+    );
+    final release =
+        (await store.fetchRelease(route: DanmakuFaceModelRoute.github)).single;
+    final cancellation = DanmakuFaceModelDownloadCancellation()..cancel();
+
+    await expectLater(
+      store.download(
+        release: release,
+        route: DanmakuFaceModelRoute.github,
+        onProgress: (_) {},
+        cancellation: cancellation,
+      ),
+      throwsA(isA<DanmakuFaceModelDownloadCancelled>()),
+    );
+    expect(downloads, 0);
     expect((await store.readInstallations()).installed, isEmpty);
   });
 }

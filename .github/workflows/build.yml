@@ -219,6 +219,15 @@ jobs:
           echo "VERSION=$version" >> $env:GITHUB_ENV
           echo "INSTALLER_VERSION=$semver" >> $env:GITHUB_ENV
 
+      - name: Install unzip
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            $chocoBin = Split-Path -Parent (Get-Command choco).Source
+            choco install unzip -y --no-progress
+            Write-Output $chocoBin >> $env:GITHUB_PATH
+          }
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2.23.0
         with:

@@ -228,19 +228,9 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   }
 
   void _handleWebsiteScroll(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent ||
-        event.scrollDelta.dx != 0 ||
-        event.scrollDelta.dy == 0 ||
-        !_websiteScrollController.hasClients) {
-      return;
-    }
-    final position = _websiteScrollController.position;
-    final delta = event.scrollDelta.dy;
-    if (delta > 0 ? position.extentAfter == 0 : position.extentBefore == 0) {
-      return;
-    }
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (_) {
-      position.pointerScroll(delta);
+      _websiteScrollController.position.pointerScroll(event.scrollDelta.dy);
     });
   }
 

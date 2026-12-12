@@ -28,7 +28,7 @@
 | 追番 | 登录 Bangumi 同步收藏，管理追番列表，查看时间胶囊、角色介绍、评论和相关推荐。 |
 | 播放 | 在多个数据源和播放线路之间切换，也可以用 XPath 配置自己的数据源。 |
 | 弹幕 | 接入 Bilibili、Gamer 和弹弹Play 等弹幕源，支持样式调整、类型筛选和人物避让。 |
-| 画质 | 播放时使用 Anime4K 实时提升清晰度，可根据设备性能选择效率档或质量档。 |
+| 画质 | 支持 AMD FSR 1.0 和 Anime4K 实时视频超分辨率，可根据设备性能选择档位。 |
 
 ## 使用指南
 
@@ -81,7 +81,7 @@ nix run github:yebei199/AnimeFlow/nix-auto
 
 ### 开启超分辨率
 
-点击播放器底部的 **超分辨率**，选择后立即生效。低分辨率片源通常更容易看出差别。建议先试 **效率档**，GPU 性能充足时再试 **质量档**。如果播放卡顿，可以切回效率档或关闭超分辨率。
+点击播放器底部的 **超分辨率**。想降低 GPU 负载时，可选 **低功耗 (FSR 1.0)**。使用 Anime4K 时，建议先试 **效率档**，GPU 性能充足时再试 **质量档**。可选档位因播放内核和平台而异，放大低分辨率片源时通常更容易看出差别。
 
 ## 应用截图
 
@@ -147,6 +147,7 @@ nix run github:yebei199/AnimeFlow/nix-auto
 - [Bangumi](https://bangumi.tv/) 提供番剧资料和收藏同步。
 - [弹弹Play](https://www.dandanplay.com/) 提供弹幕接口。
 - [Anime4K](https://github.com/bloc97/Anime4K) 提供实时视频超分辨率算法。
+- [AMD FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) 提供了低功耗视频超分辨率着色器。
 - [trace.moe](https://trace.moe) 提供截图识别服务。
 - [ech_http](https://github.com/ech-research/ech_http) 提供 ECH 支持，改善图片加载体验。
 

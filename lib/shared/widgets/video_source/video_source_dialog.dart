@@ -9,6 +9,7 @@ import 'package:anime_flow/shared/models/player/play/video/resources_item.dart';
 import 'package:anime_flow/shared/widgets/animation_network_image.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'captcha_view.dart';
@@ -86,6 +87,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   bool _followAutoSelectedWebsite = true;
   bool _sourceControlsCollapsed = false;
   late final ScrollController _fallbackScrollController;
+  final _websiteScrollController = ScrollController();
 
   ScrollController get _scrollController =>
       widget.scrollController ?? _fallbackScrollController;
@@ -225,10 +227,28 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     return _selectedWebsiteIndex!;
   }
 
+  void _handleWebsiteScroll(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        event.scrollDelta.dx != 0 ||
+        event.scrollDelta.dy == 0 ||
+        !_websiteScrollController.hasClients) {
+      return;
+    }
+    final position = _websiteScrollController.position;
+    final delta = event.scrollDelta.dy;
+    if (delta > 0 ? position.extentAfter == 0 : position.extentBefore == 0) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      position.pointerScroll(delta);
+    });
+  }
+
   @override
   void dispose() {
     _scrollController.removeListener(_handleSourceListScroll);
     _fallbackScrollController.dispose();
+    _websiteScrollController.dispose();
     _disposeSiteSearchControllers();
     _searchController.dispose();
     super.dispose();
@@ -350,46 +370,50 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
           Icon(Icons.public, size: 24, color: colorScheme.onSurface),
           const SizedBox(width: 8),
           Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              scrollDirection: Axis.horizontal,
-              itemCount: dataSource.length,
-              itemBuilder: (context, index) {
-                final data = dataSource[index];
-                return GestureDetector(
-                  onTap: () => _setSelectedWebsite(index),
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 12),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _controlBackgroundColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selectedIndex == index
-                            ? colorScheme.primary
-                            : Colors.transparent,
-                        width: 2,
+            child: Listener(
+              onPointerSignal: _handleWebsiteScroll,
+              child: ListView.builder(
+                controller: _websiteScrollController,
+                padding: EdgeInsets.zero,
+                scrollDirection: Axis.horizontal,
+                itemCount: dataSource.length,
+                itemBuilder: (context, index) {
+                  final data = dataSource[index];
+                  return GestureDetector(
+                    onTap: () => _setSelectedWebsite(index),
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _controlBackgroundColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selectedIndex == index
+                              ? colorScheme.primary
+                              : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (data.websiteIcon.trim().isEmpty)
+                            const Icon(Icons.public, size: 24)
+                          else
+                            ClipOval(
+                              child: AnimationNetworkImage(
+                                width: 24,
+                                height: 24,
+                                url: data.websiteIcon,
+                              ),
+                            ),
+                          _buildWebsiteStatusIcon(data, colorScheme),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (data.websiteIcon.trim().isEmpty)
-                          const Icon(Icons.public, size: 24)
-                        else
-                          ClipOval(
-                            child: AnimationNetworkImage(
-                              width: 24,
-                              height: 24,
-                              url: data.websiteIcon,
-                            ),
-                          ),
-                        _buildWebsiteStatusIcon(data, colorScheme),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ],

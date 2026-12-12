@@ -1,5 +1,5 @@
 <div align="center">
-    <img width="100%" alt="AnimeFlow Banner Background" src="assets/features/readme-banner.svg"/>
+    <img width="100%" alt="AnimeFlow Banner Background" src="assets/features/animeflow-animation.svg"/>
 </div>
 
 <div align="center">

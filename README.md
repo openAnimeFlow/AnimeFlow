@@ -149,7 +149,7 @@ nix run github:yebei199/AnimeFlow/nix-auto
 - [Anime4K](https://github.com/bloc97/Anime4K) 提供实时视频超分辨率算法。
 - [AMD FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) 提供了低功耗视频超分辨率着色器。
 - [trace.moe](https://trace.moe) 提供截图识别服务。
-- [ech_http](https://github.com/ech-research/ech_http) 提供 ECH 支持，改善图片加载体验。
+- [ech_http](https://github.com/ech-research/ech_http) 提供 ECH 支持。
 
 ## 许可证
 

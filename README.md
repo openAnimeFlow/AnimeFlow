@@ -1,343 +1,155 @@
-<div align="center">
-    <img width="100%" alt="AnimeFlow Banner Background" src="assets/features/animeflow-animation.svg"/>
-</div>
+<h1 align="center">AnimeFlow</h1>
 
-<div align="center">
+<p align="center">
+  跨平台看番与追番客户端，支持 Android、iOS、Windows、macOS 和 Linux。
+</p>
 
-[![GitHub Stars](https://img.shields.io/github/stars/openAnimeFlow/AnimeFlow?style=flat)](https://github.com/openAnimeFlow/AnimeFlow/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/openAnimeFlow/AnimeFlow?style=flat)](https://github.com/openAnimeFlow/AnimeFlow/network/members)
-[![Release](https://img.shields.io/github/v/release/openAnimeFlow/AnimeFlow)](https://github.com/openAnimeFlow/AnimeFlow/releases)
-</div>
+<p align="center">
+  <a href="https://github.com/openAnimeFlow/AnimeFlow/releases"><img alt="最新版本" src="https://img.shields.io/github/v/release/openAnimeFlow/AnimeFlow"></a>
+  <a href="https://github.com/openAnimeFlow/AnimeFlow/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/openAnimeFlow/AnimeFlow?style=flat"></a>
+  <a href="https://github.com/openAnimeFlow/AnimeFlow/network/members"><img alt="GitHub Forks" src="https://img.shields.io/github/forks/openAnimeFlow/AnimeFlow?style=flat"></a>
+</p>
 
-# AnimeFlow · 跨平台看番与追番客户端
+<p align="center">
+  <a href="https://github.com/openAnimeFlow/AnimeFlow/releases"><strong>下载客户端</strong></a> ·
+  <a href="#使用指南">使用指南</a> ·
+  <a href="#应用截图">应用截图</a> ·
+  <a href="docs/BUILD.md">从源码构建</a> ·
+  <a href="https://github.com/openAnimeFlow/AnimeFlow/issues">反馈问题</a>
+</p>
 
-AnimeFlow 是一款跨平台的看番软件、追番软件与动漫播放器。支持 Android、iOS、Windows、macOS 和 Linux，提供多数据源播放、弹幕、Anime4K 实时视频超分辨率、Bangumi 收藏同步和自定义爬虫配置。
+![AnimeFlow 依次检测播放源，找到可用线路后开始播放](assets/features/animeflow-animation.svg)
 
-无论是查找新番、管理追番列表，还是播放动漫视频，AnimeFlow 都希望让从“找番”到“看番”的过程更简单。
+## 主要功能
 
-> 项目仍在持续开发中，部分功能和数据源可能会发生变化。欢迎通过 Issue 反馈问题或提出建议。
-
-## 📥 下载
-
-- [下载最新版本](https://github.com/openAnimeFlow/AnimeFlow/releases)
-- Nix（x86_64-linux，社区维护）：`nix run github:yebei199/AnimeFlow/nix-auto`，打包的是官方 Linux Release
-
-## ✨ 功能概览
-
-| 功能 | 说明 |
+| 功能 | 使用方式 |
 | --- | --- |
-| 跨平台播放 | Android、iOS、Windows、macOS、Linux |
-| 番剧管理 | 连接 Bangumi，管理收藏、追番列表与观看信息 |
-| 视频播放 | 多数据源、自定义数据源与线路切换 |
-| 弹幕 | Bilibili、Gamer、弹弹Play 等弹幕源，支持人物避让 |
-| 实时超分辨率 | 基于 Anime4K，提供效率档与质量档 |
-| 番剧识别 | 使用 trace.moe 通过截图识别番剧 |
+| 找番 | 查看每日放送、热门推荐和排行榜，或用截图通过 trace.moe 识别番剧。 |
+| 追番 | 登录 Bangumi 同步收藏，管理追番列表，查看时间胶囊、角色介绍、评论和相关推荐。 |
+| 播放 | 在多个数据源和播放线路之间切换，也可以用 XPath 配置自己的数据源。 |
+| 弹幕 | 接入 Bilibili、Gamer 和弹弹Play 等弹幕源，支持样式调整、类型筛选和人物避让。 |
+| 画质 | 播放时使用 Anime4K 实时提升清晰度，可根据设备性能选择效率档或质量档。 |
 
-## ✨ 主要功能
+## 使用指南
 
-### 📱 多平台支持
+在 [GitHub Releases](https://github.com/openAnimeFlow/AnimeFlow/releases) 选择对应平台的安装包。各版本提供的平台和文件以发布页为准。
 
-- **移动端**：Android、iOS
-- **桌面端**：Windows、macOS、Linux
+<details>
+<summary>使用 Nix 运行 Linux 版（x86_64）</summary>
 
-### 💬 弹幕系统
-
-- 支持多平台弹幕源：
-    - Bilibili
-    - Gamer
-    - 弹弹Play
-- 丰富的弹幕设置：
-    - 透明度调节
-    - 字体大小调节
-    - 弹幕速度调节
-    - 显示区域控制
-    - 弹幕类型筛选（滚动/顶部/底部）
-    - 样式设置（边框、颜色、密集模式）
-
-### 👤 弹幕人物避让
-
-播放时在设备上实时识别动漫人物，经过人物区域的弹幕会柔和淡出，密集弹幕下也能看清角色表情和动作。可按需下载面部或全身识别模型。
-
-首次使用时，在 **设置 → 弹幕设置** 下载并选用模型，再到播放器的 **弹幕设置** 开启 **弹幕避让**。
-
-<div align="left">
-  <img src="assets/features/danmaku_face_avoidance.jpg" width="800" style="max-width: 100%; height: auto; border-radius: 10px;" alt="弹幕人物避让效果截图">
-</div>
-
-### 🎬 超分辨率功能
-
-- **基于 Anime4K**：使用 Anime4K 开源算法实现实时视频超分辨率
-- **多种模式**：
-    - **效率档**：使用轻量级模型，性能优先，适合中低端设备
-    - **质量档**：使用高质量模型，画质优先，需要较强的 GPU 性能
-- **实时处理**：在播放过程中实时提升视频清晰度
-
-### 📚 Bangumi 集成
-
-- **用户系统**：Bangumi账号登录，同步用户信息
-- **收藏管理**：同步和管理Bangumi收藏列表
-- **推荐内容**：
-    - 热门动漫推荐
-    - 时间胶囊（动态时间线）
-- **每日放送**：查看每周番剧更新日历
-- **排行榜**：支持多种排序方式和时间筛选
-- **动漫详情**：
-    - 详细信息展示
-    - 角色介绍
-    - 评论系统
-    - 相关推荐
-    - 标签分类
-
-### ⚙️ 数据源管理
-
-- 支持自定义数据源配置
-- 灵活的数据源添加、编辑、删除
-- 多数据源切换
-- XPath 爬虫配置支持
-
-## 🖼️ 应用截图
-
-### 桌面端
-
-<div align="left">
-  <img src="assets/features/desktop/img_2.png" width="45%" style="border-radius: 10px" alt="桌面端截图1">
-  <img src="assets/features/desktop/img_3.png" width="45%" style="border-radius: 10px" alt="桌面端截图2" >
-  <img src="assets/features/desktop/img_4.png" width="45%" style="border-radius: 10px" alt="桌面端截图3">
-  <img src="assets/features/desktop/img_5.png" width="45%" style="border-radius: 10px" alt="桌面端截图4">
-  <img src="assets/features/desktop/img_6.png" width="45%" style="border-radius: 10px" alt="桌面端截图5">
-  <img src="assets/features/desktop/img_7.png" width="45%" style="border-radius: 10px" alt="桌面端截图">
-  <img src="assets/features/desktop/img_8.png" width="45%" style="border-radius: 10px" alt="桌面端截图">
-  <img src="assets/features/desktop/img.png" width="45%" style="border-radius: 10px" alt="桌面端截图">
-</div>
-
-### 移动端
-
-<div align="left">
-  <img src="assets/features/mobile/img1.png" width="30%"   style="border-radius: 10px" alt="移动端截图1">
-  <img src="assets/features/mobile/img2.png" width="30%" style="border-radius: 10px" alt="移动端截图2">
-  <img src="assets/features/mobile/img3.png" width="30%" style="border-radius: 10px" alt="移动端截图3">
-  <img src="assets/features/mobile/img4.png" width="30%" style="border-radius: 10px" alt="移动端截图4">
-  <img src="assets/features/mobile/img5.png" width="30%" style="border-radius: 10px" alt="移动端截图5">
-  <img src="assets/features/mobile/img6.png" width="30%" style="border-radius: 10px" alt="移动端截图6">
-  <img src="assets/features/mobile/img7.png" width="30%" style="border-radius: 10px" alt="移动端截图6">
-  <img src="assets/features/mobile/img8.png" width="30%" style="border-radius: 10px" alt="移动端截图6">
-  <img src="assets/features/mobile/img9.png" width="30%" style="border-radius: 10px" alt="移动端截图6">
-</div>
-
-### 数据源管理
-
-<div align="left">
-  <img src="assets/features/img_2.png" width="45%"  style="border-radius: 10px" alt="数据源管理列表">
-  <img src="assets/features/img.png" width="45%" style="border-radius: 10px" alt="添加数据源">
-</div>
-
-## 🛠️ 编译与启动
-
-以下步骤适用于在本地从源码编译并运行 AnimeFlow 客户端。
-
-### 环境要求
-
-| 工具 | 版本要求 |
-|---|---|
-| Flutter | `3.47.2`（见 `pubspec.yaml`） |
-| Dart SDK | `>= 3.3.4` |
-| Android 构建 | JDK 17、Android SDK |
-| iOS 构建 | macOS + Xcode |
-| 桌面端 | Windows / macOS / Linux 对应平台工具链 |
-
-安装 Flutter 后执行：
+社区维护的 Nix 包使用官方 Linux 发布版。
 
 ```bash
-flutter doctor
+nix run github:yebei199/AnimeFlow/nix-auto
 ```
 
-确保目标平台（Android / iOS / Windows 等）显示为可用。
-
-### 1. 获取源码并安装依赖
-
-```bash
-git clone https://github.com/openAnimeFlow/AnimeFlow.git
-cd AnimeFlow
-flutter pub get
-```
-
-### 2. 配置 API 签名密钥
-
-客户端请求 AnimeFlow 服务端时需要携带签名头，密钥通过编译期变量注入。
-
-**方式 A：命令行直接传入（适合临时调试）**
-
-```bash
-flutter run \
-  --dart-define=ANIME_FLOW_APP_ID=your_app_id \
-  --dart-define=ANIME_FLOW_SECRET=your_secret
-```
-
-**方式 B：使用配置文件**
-
-在项目根目录创建 `dart_defines.json`（勿提交到 Git）：
-
-```json
-{
-  "ANIME_FLOW_APP_ID": "your_app_id",
-  "ANIME_FLOW_SECRET": "your_secret"
-}
-```
-
-运行或编译时附加：
-
-```bash
-flutter run --dart-define-from-file=dart_defines.json
-```
-
-**方式 C：IntelliJ IDEA / Android Studio （推荐）**
-
-1. 右上角 **Edit Configurations…**
-2. 选择 Flutter 运行配置
-3. 在 **Additional run args** 中填入：
-
-```
---dart-define-from-file=dart_defines.json
-```
-
-或直接写：
-
-```
---dart-define=ANIME_FLOW_APP_ID=your_app_id --dart-define=ANIME_FLOW_SECRET=your_secret
-```
-
-> 修改 `--dart-define` 后需完全重启应用（Hot Restart 不会重新加载编译期变量）。
-
-### 3. 代码生成（可选）
-
-项目已提交 `.g.dart` 等生成文件，日常运行通常无需执行。若你修改了 Riverpod、`go_router`、`Hive` 等注解代码，需重新生成：
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
-### 4. 启动调试
-
-查看可用设备：
-
-```bash
-flutter devices
-```
-
-在指定平台运行（按需替换 `-d` 参数）：
-
-```bash
-# Windows
-flutter run -d windows --dart-define-from-file=dart_defines.json
-
-# Android（真机或模拟器）
-flutter run -d android --dart-define-from-file=dart_defines.json
-
-# macOS
-flutter run -d macos --dart-define-from-file=dart_defines.json
-
-# Linux
-flutter run -d linux --dart-define-from-file=dart_defines.json
-
-# iOS（需 macOS + Xcode）
-flutter run -d ios --dart-define-from-file=dart_defines.json
-```
-
-### 5. 联调本地服务端
-
-默认开发环境 API 地址为 `http://127.0.0.1:1024`（见 `lib/http/api_path.dart` 中的 `AnimeFlowApi.animeFlowApiDev`）。
-
-联调步骤：
-
-1. 启动 [AnimeFlow Service](https://github.com/openAnimeFlow/AnimeFlow_Service) 后端（默认端口 `1024`）
-2. 确保服务端 `.env` 与客户端 `dart_defines.json` 中的 AppId / Secret 一致
-3. 按上文方式启动客户端
-
-Android 模拟器访问本机服务时，若 `127.0.0.1` 无法连通，需将 API 地址改为 `10.0.2.2:1024`（Android 模拟器访问宿主机的特殊地址）。
-
-### 6. 编译发布包
-
-```bash
-# Android（按架构分包）
-flutter build apk --split-per-abi --release --dart-define-from-file=dart_defines.json
-
-# Windows
-flutter build windows --release --dart-define-from-file=dart_defines.json
-
-# macOS
-flutter build macos --release --dart-define-from-file=dart_defines.json
-
-# Linux
-flutter build linux --release --dart-define-from-file=dart_defines.json
-
-# iOS（需 macOS，签名配置见 Apple 开发者文档）
-flutter build ios --release --dart-define-from-file=dart_defines.json
-```
-
-Release 包输出目录：
-
-| 平台 | 输出路径 |
-|---|---|
-| Android | `build/app/outputs/flutter-apk/` |
-| Windows | `build/windows/x64/runner/Release/` |
-| macOS | `build/macos/Build/Products/Release/` |
-| Linux | `build/linux/x64/release/bundle/` |
-
-## 📖 使用指南
+</details>
 
 ### 添加数据源
 
-1. 进入 **设置** → **数据源管理**
-2. 点击右上角添加按钮
-3. 填写数据源配置信息：
-    - 版本号
-    - 名称（唯一标识）
-    - 图标链接
-    - 网站链接
-    - 搜索链接（使用 `{keyword}` 作为搜索关键字占位符）
-    - 搜索内容列表 XPath
-    - 搜索列表名称 XPath
-    - 搜索列表链接 XPath
-    - 线路名称 XPath
-    - 剧集列表 XPath
-    - 剧集链接 XPath
-4. 保存配置
+打开 **设置 → 数据源管理**，点击右上角的添加按钮，填写配置后保存。
 
-### 使用超分辨率
+<details>
+<summary>查看配置字段和界面截图</summary>
 
-1. 在播放界面，点击底部控制栏的 **超分辨率** 按钮
-2. 选择超分辨率模式：
-    - **关闭**：不使用超分辨率，节省性能
-    - **效率档**：推荐用于中低端设备或低分辨率视频源
-    - **质量档**：推荐用于高性能设备，可获得最佳画质提升
-3. 选择后立即生效
+| 配置项 | 填写内容 |
+| --- | --- |
+| 基本信息 | 版本号、名称（唯一标识）、图标链接和网站链接 |
+| 搜索地址 | 搜索链接，用 `{keyword}` 表示搜索关键词 |
+| 搜索结果 | 结果列表、番剧名称和详情链接的 XPath |
+| 线路与剧集 | 线路名称、剧集列表和剧集链接的 XPath |
 
-**提示**：
+<p align="center">
+  <img width="48%" src="assets/features/img_2.png" alt="数据源管理列表">
+  <img width="48%" src="assets/features/img.png" alt="添加数据源的配置表单">
+</p>
 
-- 超分辨率功能对 GPU 性能要求较高，如果播放卡顿，建议选择效率档或关闭
-- 对低分辨率视频源使用超分辨率效果更明显
-- 质量档可能会造成设备卡顿，建议在独立显卡设备上使用
+</details>
 
-## 🤝 贡献
+### 设置弹幕与人物避让
 
-欢迎提交 Issue 和 Pull Request！
+播放器的 **弹幕设置** 可以调整透明度、字号、速度、显示区域、边框、颜色和密集模式，也可以单独显示或隐藏滚动、顶部和底部弹幕。
 
-## 📄 许可证
+想让弹幕经过角色时自动淡出，先在 **设置 → 弹幕设置** 下载并选用面部或全身识别模型，再进入播放器的 **弹幕设置**，开启 **弹幕避让**。人物识别在本机实时完成。
 
-本项目采用私有许可证，仅供学习和研究使用。
+<details>
+<summary>查看弹幕人物避让效果</summary>
 
-## 🙏 致谢
+![弹幕经过角色面部时淡出](assets/features/danmaku_face_avoidance.jpg)
 
-特别感谢 [ech_http](https://github.com/ech-research/ech_http)，本项目使用它提供的 ECH 支持改善图片加载体验。
+</details>
 
-特别感谢 [Anime4K](https://github.com/bloc97/Anime4K) 本项目使用 Anime4K 进行实时超分辨率处理。
+### 开启超分辨率
 
-特别感谢 [Bangumi](https://bangumi.tv/) 本项目使用了 Bangumi 开放 API 以提供番剧元数据和用户数据同步。
+点击播放器底部的 **超分辨率**，选择后立即生效。低分辨率片源通常更容易看出差别。建议先试 **效率档**，GPU 性能充足时再试 **质量档**。如果播放卡顿，可以切回效率档或关闭超分辨率。
 
-特别感谢 [DandanPlayer](https://www.dandanplay.com/) 本项目使用了 dandanplayer 开放 API 以提供弹幕体验。
+## 应用截图
 
-特别感谢 [trace.moe](https://trace.moe) 本项目使用了 trace.moe 提供的图片识别番剧功能。
+### 桌面端
 
----
+<p align="center">
+  <img width="48%" src="assets/features/desktop/img_2.png" alt="桌面端首页与今日放送">
+  <img width="48%" src="assets/features/desktop/img_5.png" alt="桌面端播放与弹幕设置">
+</p>
 
-**注意**：本项目仅供学习交流使用，请遵守相关法律法规，尊重版权。
+<details>
+<summary>查看更多桌面端截图</summary>
+
+<p align="center">
+  <img width="48%" src="assets/features/desktop/img_3.png" alt="新番时间表">
+  <img width="48%" src="assets/features/desktop/img_4.png" alt="番剧详情与角色介绍">
+</p>
+<p align="center">
+  <img width="48%" src="assets/features/desktop/img_6.png" alt="选择播放源">
+  <img width="48%" src="assets/features/desktop/img_7.png" alt="番剧推荐">
+</p>
+<p align="center">
+  <img width="48%" src="assets/features/desktop/img.png" alt="番剧搜索结果">
+  <img width="48%" src="assets/features/desktop/img_8.png" alt="个人收藏列表">
+</p>
+
+</details>
+
+### 移动端
+
+<p align="center">
+  <img width="30%" src="assets/features/mobile/img1.png" alt="移动端首页与今日放送">
+  <img width="30%" src="assets/features/mobile/img2.png" alt="移动端新番时间表">
+  <img width="30%" src="assets/features/mobile/img3.png" alt="移动端番剧详情">
+</p>
+
+<details>
+<summary>查看更多移动端截图</summary>
+
+<p align="center">
+  <img width="30%" src="assets/features/mobile/img4.png" alt="移动端选择剧集">
+  <img width="30%" src="assets/features/mobile/img5.png" alt="移动端竖屏播放与选集">
+  <img width="30%" src="assets/features/mobile/img6.png" alt="移动端番剧推荐">
+</p>
+<p align="center">
+  <img width="30%" src="assets/features/mobile/img7.png" alt="移动端个人主页与收藏">
+  <img width="30%" src="assets/features/mobile/img8.png" alt="移动端社区动态">
+  <img width="30%" src="assets/features/mobile/img9.png" alt="移动端账户设置">
+</p>
+
+</details>
+
+## 开发与贡献
+
+- [构建指南](docs/BUILD.md) 涵盖环境准备、API 签名配置、本地调试和各平台打包命令。
+- 修改业务模块前，请阅读[功能模块架构规范](docs/ARCHITECTURE.md)。
+- 欢迎提交 [Issue](https://github.com/openAnimeFlow/AnimeFlow/issues) 或 [Pull Request](https://github.com/openAnimeFlow/AnimeFlow/pulls)。反馈播放问题时，请附上系统、客户端版本和复现步骤。
+
+## 致谢
+
+感谢以下项目和服务为 AnimeFlow 提供支持。
+
+- [Bangumi](https://bangumi.tv/) 提供番剧资料和收藏同步。
+- [弹弹Play](https://www.dandanplay.com/) 提供弹幕接口。
+- [Anime4K](https://github.com/bloc97/Anime4K) 提供实时视频超分辨率算法。
+- [trace.moe](https://trace.moe) 提供截图识别服务。
+- [ech_http](https://github.com/ech-research/ech_http) 提供 ECH 支持，改善图片加载体验。
+
+## 许可证
+
+许可条款见 [LICENSE.txt](LICENSE.txt)。本项目仅供学习交流使用，请遵守相关法律法规，尊重版权。

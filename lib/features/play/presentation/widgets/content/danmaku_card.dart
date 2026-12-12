@@ -120,9 +120,10 @@ class _DanmakuCardState extends ConsumerState<DanmakuCard>
         ..sort((a, b) => b.value.compareTo(a.value));
 
       return Card(
+        margin: EdgeInsets.zero,
         elevation: 0,
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(10),
           child: Column(
             children: [
               Row(

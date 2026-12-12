@@ -144,6 +144,7 @@ class VideoResourcesView extends StatelessWidget {
     final display = _describeSource(l10n);
     final resourceDetail = display?.detail ?? '';
     return Card(
+      margin: EdgeInsets.zero,
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(10),

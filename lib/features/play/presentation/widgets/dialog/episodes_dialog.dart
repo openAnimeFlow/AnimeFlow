@@ -18,10 +18,12 @@ class EpisodesDialog extends ConsumerStatefulWidget {
 
   final void Function(EpisodeData episode)? onEpisodeLongPress;
   final Widget isSelectedIcon;
+  final ScrollController? scrollController;
 
   const EpisodesDialog({
     super.key,
     required this.isSelectedIcon,
+    this.scrollController,
     this.onEpisodeLongPress,
   });
 
@@ -30,13 +32,15 @@ class EpisodesDialog extends ConsumerStatefulWidget {
 }
 
 class _EpisodesDialogState extends ConsumerState<EpisodesDialog> {
-  final ScrollController _scrollController = ScrollController();
+  final _fallbackController = ScrollController();
+  ScrollController get _scrollController =>
+      widget.scrollController ?? _fallbackController;
   final GlobalKey _selectedEpisodeKey = GlobalKey();
   int? _lastScrolledEpisodeId;
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _fallbackController.dispose();
     super.dispose();
   }
 
@@ -50,53 +54,58 @@ class _EpisodesDialogState extends ConsumerState<EpisodesDialog> {
         ref.watch(playExtraProvider.select((s) => s.playExtra.subjectId));
     final l10n = AppLocalizations.of(context);
 
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  l10n.episodeSelection,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).textTheme.titleLarge?.color,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => context.pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: _buildEpisodesList(
+              context,
+              l10n: l10n,
+              episodesAsync: episodesAsync,
+              episodes: episodes,
+              selectedEpisodeId: selectedEpisodeId,
+              subjectId: subjectId,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.scrollController != null) return content;
+
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
         width: LayoutConstant.playContentWidth,
         height: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
             borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(30), bottomLeft: Radius.circular(30))),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 10, right: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.episodeSelection,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.titleLarge?.color,
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: _buildEpisodesList(
-                context,
-                l10n: l10n,
-                episodesAsync: episodesAsync,
-                episodes: episodes,
-                selectedEpisodeId: selectedEpisodeId,
-                subjectId: subjectId,
-              ),
-            ),
-          ],
-        ),
+        child: content,
       ),
     );
   }
@@ -209,6 +218,7 @@ class _EpisodesDialogState extends ConsumerState<EpisodesDialog> {
       },
       child: ListView.builder(
         controller: _scrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: episodes.length +
             (episodesState?.isLoadingMore == true ||
                     episodesState?.loadMoreError != null
@@ -252,16 +262,11 @@ class _EpisodesDialogState extends ConsumerState<EpisodesDialog> {
               onLongPress: () => widget.onEpisodeLongPress?.call(episode),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    color: episode.watched == true
-                        ? colorScheme.surfaceContainerHighest
-                        : null,
-                    border: episode.watched == true
-                        ? Border.all(
-                            color: colorScheme.secondaryContainer,
-                            width: 2,
-                          )
-                        : null),
+                  borderRadius: BorderRadius.circular(10),
+                  color: episode.watched == true
+                      ? colorScheme.surfaceContainerHighest
+                      : null,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(

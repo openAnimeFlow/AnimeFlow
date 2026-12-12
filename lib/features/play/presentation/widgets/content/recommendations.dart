@@ -48,6 +48,7 @@ class RecommendationsView extends ConsumerWidget {
         return _buildSection(
           l10n: l10n,
           child: Column(
+            spacing: 10,
             children: [
               for (final subject in item.data)
                 _buildRecommendationCard(context, subject),
@@ -63,12 +64,15 @@ class RecommendationsView extends ConsumerWidget {
     required AppLocalizations l10n,
   }) {
     return Column(
-      spacing: 8,
+      spacing: 10,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.recommendationsTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: Text(
+            l10n.recommendationsTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
         child,
       ],
@@ -101,6 +105,7 @@ class RecommendationsView extends ConsumerWidget {
     ];
 
     return Card(
+      margin: EdgeInsets.zero,
       elevation: 0,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

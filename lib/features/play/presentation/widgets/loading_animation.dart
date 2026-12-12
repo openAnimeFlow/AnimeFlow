@@ -13,8 +13,7 @@ class LoadingAnimation extends StatefulWidget {
   });
 
   @override
-  State<LoadingAnimation> createState() =>
-      _LoadingAnimationState();
+  State<LoadingAnimation> createState() => _LoadingAnimationState();
 }
 
 class _LoadingAnimationState extends State<LoadingAnimation>
@@ -61,7 +60,7 @@ class _LoadingAnimationState extends State<LoadingAnimation>
       frameBuilder: (context, child, composition) {
         return ColorFiltered(
           colorFilter: ColorFilter.mode(
-            Theme.of(context).colorScheme.primary,
+            Theme.of(context).colorScheme.onSurfaceVariant,
             BlendMode.srcIn,
           ),
           child: child,

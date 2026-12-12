@@ -21,7 +21,8 @@ import 'package:anime_flow/features/play/presentation/providers/video_source_pro
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_query_providers.dart';
 import 'package:anime_flow/features/play/presentation/widgets/dialog/play_video_source_dialog.dart';
-import 'package:anime_flow/features/play/presentation/widgets/layout_toggle_icon.dart';
+import 'package:anime_flow/features/play/presentation/widgets/dialog/episodes_dialog.dart';
+import 'package:anime_flow/features/play/presentation/widgets/loading_animation.dart';
 import 'package:anime_flow/features/play/presentation/widgets/player_settings_sheet.dart';
 import 'package:anime_flow/features/anime_info/presentation/widgets/anime_info_view.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
@@ -56,7 +57,6 @@ class IntroduceView extends StatefulWidget {
 
 class _IntroduceViewState extends State<IntroduceView>
     with AutomaticKeepAliveClientMixin {
-  bool _isGridView = false;
   bool _detailsOpen = false;
 
   Future<void> _showDetails() async {
@@ -183,6 +183,28 @@ class _IntroduceViewState extends State<IntroduceView>
     }
   }
 
+  void _showEpisodes() {
+    showPlayerSettingsSheet(
+      context: context,
+      label: AppLocalizations.of(context).episodeSelection,
+      child: PlayerSheet(
+        closeOnMinExtent: true,
+        builder: (context, controller, isBottomSheet) => Consumer(
+          builder: (context, ref, _) => EpisodesDialog(
+            scrollController: controller,
+            isSelectedIcon: LoadingAnimation(
+              size: 30,
+              isPlaying: ref.watch(playStateProvider.select((s) => s.playing)),
+            ),
+            onEpisodeLongPress: ref.watch(playExtraProvider).isOfflineMode
+                ? null
+                : (episode) => _updateEpisodeWatched(ref, episode),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showSourceDrawer(String subjectName) {
     showPlayerSettingsSheet(
       context: context,
@@ -226,7 +248,7 @@ class _IntroduceViewState extends State<IntroduceView>
           left: 10, top: 10, right: 10, bottom: paddingOf.bottom + 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 5,
+        spacing: 10,
         children: [
           Consumer(builder: (context, ref, child) {
             final extra = ref.watch(playExtraProvider).playExtra;
@@ -280,7 +302,6 @@ class _IntroduceViewState extends State<IntroduceView>
               ],
             );
           }),
-          const SizedBox(height: 5),
           //章节
           Consumer(builder: (context, ref, child) {
             final l10n = AppLocalizations.of(context);
@@ -296,7 +317,10 @@ class _IntroduceViewState extends State<IntroduceView>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(l10n.episodeSelection),
+                    Padding(
+                      padding: const EdgeInsetsGeometry.only(left: 5),
+                      child: Text(l10n.episodeSelection),
+                    ),
                     if (episodes != null && episodes.isNotEmpty)
                       Row(
                         children: [
@@ -313,12 +337,10 @@ class _IntroduceViewState extends State<IntroduceView>
                               },
                               icon: const Icon(Icons.download_rounded)),
                           IconButton(
-                            onPressed: () =>
-                                setState(() => _isGridView = !_isGridView),
-                            icon: LayoutToggleIcon(isGridView: _isGridView),
-                            tooltip: _isGridView
-                                ? l10n.switchToList
-                                : l10n.switchToGrid,
+                            onPressed: _showEpisodes,
+                            icon:
+                                const Icon(Icons.format_list_numbered_rounded),
+                            tooltip: l10n.episodeSelection,
                           ),
                         ],
                       ),
@@ -326,7 +348,6 @@ class _IntroduceViewState extends State<IntroduceView>
                 ),
                 EpisodesListView(
                   episodesAsync: episodesAsync,
-                  isGridView: _isGridView,
                   subjectCover: extra.playExtra.subjectCover,
                   isPlaying: isPlaying,
                   onEpisodeSelected: (episode) => ref

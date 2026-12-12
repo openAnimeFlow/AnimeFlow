@@ -69,7 +69,7 @@ class _PlayerMoreMenuState extends ConsumerState<PlayerMoreMenu> {
             leadingIcon: const Icon(Icons.four_k_outlined),
             trailingIcon: const Icon(Icons.chevron_right),
             onPressed: () => _showPage(_PlayerMenuPage.upscale),
-            child: const Text('4K'),
+            child: Text(l10n.upscaleTitle),
           ),
         ],
       _PlayerMenuPage.rate => [

@@ -565,7 +565,7 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
     AppLocalizations l10n,
   ) {
     return switch (mode) {
-      DanmakuChineseMode.none => l10n.danmakuChineseNone,
+      DanmakuChineseMode.none => l10n.off,
       DanmakuChineseMode.s2t => l10n.danmakuChineseToTraditional,
       DanmakuChineseMode.t2s => l10n.danmakuChineseToSimplified,
     };

@@ -38,11 +38,13 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  test('Android opts in before prepare and switches efficiency on and off',
+  test('Android opts in before prepare and switches FSR, efficiency and off',
       () async {
     await openSource();
     expect(platform.created.single.videoPlayerOptions?.videoEffects?.effect,
         VideoEffectType.none);
+    await engine.setUpscalePreset(UpscalePreset.lowPower);
+    expect(platform.effects.last, VideoEffectType.shaderBundle);
     await engine.setUpscalePreset(UpscalePreset.efficiency);
     expect(platform.effects.last, VideoEffectType.shaderBundle);
     await engine.setUpscalePreset(UpscalePreset.off);
@@ -142,6 +144,10 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     engine = VideoPlayerEngine();
     await engine.initialize();
+    expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.lowPower),
+        isFalse);
+    await expectLater(engine.setUpscalePreset(UpscalePreset.lowPower),
+        throwsUnsupportedError);
     expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.efficiency),
         isTrue);
     await engine.setUpscalePreset(UpscalePreset.efficiency);

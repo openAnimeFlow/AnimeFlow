@@ -2,7 +2,8 @@
 enum UpscalePreset {
   off,
   efficiency,
-  quality;
+  quality,
+  lowPower;
 
   bool get isEnabled => this != off;
 }

@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get upscaleTitle => 'Upscaling';
+
+  @override
+  String get upscaleEfficiency => 'Efficiency';
+
+  @override
+  String get upscaleQuality => 'Quality';
+
+  @override
+  String get upscaleLowPower => 'Low power (FSR 1.0)';
+
+  @override
   String get pressBackAgainToExit => 'Press back again to exit';
 
   @override
@@ -1351,7 +1363,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Delete this downloaded model?';
 
   @override
-  String get danmakuChineseNone => 'Off';
+  String get off => 'Off';
 
   @override
   String get danmakuChineseToTraditional => 'Simplified to traditional';

@@ -61,8 +61,11 @@ class VideoPlayerEngine
   PlayerKernel get kernel => PlayerKernel.videoPlayer;
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
-        supportedUpscalePresets:
-            _supportsVideoEffects ? const {UpscalePreset.efficiency} : const {},
+        supportedUpscalePresets: {
+          if (_supportsVideoEffects) UpscalePreset.efficiency,
+          if (defaultTargetPlatform == TargetPlatform.android)
+            UpscalePreset.lowPower,
+        },
       );
   @override
   Stream<PlayerEvent> get events => _events.stream;
@@ -312,8 +315,8 @@ class VideoPlayerEngine
               'Video Player does not support this upscale preset');
         }
         if (!_supportsVideoEffects) return;
-        final bundle = preset == UpscalePreset.efficiency
-            ? await VideoPlayerUpscaleShaders.loadEfficiency()
+        final bundle = preset.isEnabled
+            ? await VideoPlayerUpscaleShaders.load(preset)
             : null;
         await _applyVideoEffects(VideoEffectConfiguration(
           effect: bundle == null

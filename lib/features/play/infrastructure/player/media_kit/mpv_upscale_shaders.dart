@@ -14,6 +14,7 @@ class MpvUpscaleShaders {
       UpscalePreset.off => const <String>[],
       UpscalePreset.efficiency => _efficiencyShaders,
       UpscalePreset.quality => _qualityShaders,
+      UpscalePreset.lowPower => throw UnsupportedError('Unsupported MPV preset'),
     };
     if (shaders.isEmpty) return '';
     final directory = await loadDirectory();

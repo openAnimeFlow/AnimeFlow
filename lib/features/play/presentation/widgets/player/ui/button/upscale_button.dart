@@ -4,12 +4,6 @@ import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _upscaleLabels = {
-  UpscalePreset.off: '关闭',
-  UpscalePreset.efficiency: '效率档',
-  UpscalePreset.quality: '质量档',
-};
-
 List<MenuItemButton> buildUpscaleMenuItems(
   BuildContext context, {
   required UpscalePreset value,
@@ -37,9 +31,17 @@ List<MenuItemButton> buildUpscaleMenuItems(
     }
   }
 
-  return UpscalePreset.values.map((preset) {
+  final labels = {
+    UpscalePreset.off: l10n.off,
+    if (capabilities.supportsUpscalePreset(UpscalePreset.lowPower))
+      UpscalePreset.lowPower: l10n.upscaleLowPower,
+    UpscalePreset.efficiency: l10n.upscaleEfficiency,
+    UpscalePreset.quality: l10n.upscaleQuality,
+  };
+  return labels.entries.map((entry) {
+    final preset = entry.key;
     final isSelected = selected == preset;
-    final label = _upscaleLabels[preset]!;
+    final label = entry.value;
     void apply() => select(preset);
     return MenuItemButton(
       closeOnActivate: closeOnActivate && onActivate == null,
@@ -70,7 +72,7 @@ class UpscaleButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
       ),
-      child: const Text('4k'),
+      child: Text('4K', semanticsLabel: AppLocalizations.of(context).upscaleTitle),
     );
   }
 }

@@ -231,7 +231,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                                             label: (mode) {
                                               return switch (mode) {
                                                 DanmakuChineseMode.none =>
-                                                  l10n.danmakuChineseNone,
+                                                  l10n.off,
                                                 DanmakuChineseMode.s2t => l10n
                                                     .danmakuChineseToTraditional,
                                                 DanmakuChineseMode.t2s => l10n

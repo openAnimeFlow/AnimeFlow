@@ -1,0 +1,36 @@
+[
+  {
+    "asset": "fsr_easu.glsl",
+    "description": "FSR 1.0 EASU",
+    "hook": "MAIN",
+    "bindings": [
+      {
+        "name": "MAIN",
+        "sampler": true,
+        "dimensions": true
+      }
+    ],
+    "save": "MAIN",
+    "width": "OUTPUT.w OUTPUT.w NATIVE.w 2 * - OUTPUT.w NATIVE.w 2 * > * -",
+    "height": "OUTPUT.h OUTPUT.h NATIVE.h 2 * - OUTPUT.h NATIVE.h 2 * > * -",
+    "when": "OUTPUT.w NATIVE.w 1.15 * > OUTPUT.h NATIVE.h 1.15 * > *",
+    "components": 4
+  },
+  {
+    "asset": "fsr_rcas.glsl",
+    "description": "FSR 1.0 RCAS",
+    "hook": "MAIN",
+    "bindings": [
+      {
+        "name": "MAIN",
+        "sampler": true,
+        "dimensions": true
+      }
+    ],
+    "save": "MAIN",
+    "width": "MAIN.w",
+    "height": "MAIN.h",
+    "when": "1 OUTPUT.w NATIVE.w < - 1 OUTPUT.h NATIVE.h < - *",
+    "components": 4
+  }
+]

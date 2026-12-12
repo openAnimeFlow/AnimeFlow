@@ -1,4 +1,8 @@
 {
+  "upscaleTitle": "超解析度",
+  "upscaleEfficiency": "效率檔",
+  "upscaleQuality": "品質檔",
+  "upscaleLowPower": "低功耗 (FSR 1.0)",
   "pressBackAgainToExit": "再按一次返回鍵退出應用程式",
   "defaultCollectionCategory": "預設收藏分類",
   "defaultCollectionCategoryDescription": "選擇開啟我的收藏時顯示的分類。",
@@ -448,7 +452,7 @@
   "danmakuModelApiUnknown": "暫時無法確認模型的 API 版本",
   "danmakuModelApiUnsupported": "此模型版本需要更新應用程式",
   "danmakuFaceModelDeleteConfirmation": "刪除這個已下載的模型？",
-  "danmakuChineseNone": "關閉",
+  "off": "關閉",
   "danmakuChineseToTraditional": "簡體轉繁體",
   "danmakuChineseToSimplified": "繁體轉簡體",
   "scrollingDanmaku": "滾動彈幕",

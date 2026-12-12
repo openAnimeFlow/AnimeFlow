@@ -103,6 +103,30 @@ abstract class AppLocalizations {
         languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
   ];
 
+  /// No description provided for @upscaleTitle.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'超分辨率'**
+  String get upscaleTitle;
+
+  /// No description provided for @upscaleEfficiency.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'效率档'**
+  String get upscaleEfficiency;
+
+  /// No description provided for @upscaleQuality.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'质量档'**
+  String get upscaleQuality;
+
+  /// No description provided for @upscaleLowPower.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'低功耗 (FSR 1.0)'**
+  String get upscaleLowPower;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In zh_Hans, this message translates to:
@@ -2570,11 +2594,11 @@ abstract class AppLocalizations {
   /// **'删除这个已下载的模型？'**
   String get danmakuFaceModelDeleteConfirmation;
 
-  /// No description provided for @danmakuChineseNone.
+  /// No description provided for @off.
   ///
   /// In zh_Hans, this message translates to:
   /// **'关闭'**
-  String get danmakuChineseNone;
+  String get off;
 
   /// No description provided for @danmakuChineseToTraditional.
   ///

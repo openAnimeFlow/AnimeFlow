@@ -1,4 +1,8 @@
 {
+  "upscaleTitle": "Upscaling",
+  "upscaleEfficiency": "Efficiency",
+  "upscaleQuality": "Quality",
+  "upscaleLowPower": "Low power (FSR 1.0)",
   "pressBackAgainToExit": "Press back again to exit",
   "defaultCollectionCategory": "Default collection category",
   "defaultCollectionCategoryDescription": "Choose the category shown on your collection page.",
@@ -448,7 +452,7 @@
   "danmakuModelApiUnknown": "The model API version could not be verified",
   "danmakuModelApiUnsupported": "This model version requires a newer app",
   "danmakuFaceModelDeleteConfirmation": "Delete this downloaded model?",
-  "danmakuChineseNone": "Off",
+  "off": "Off",
   "danmakuChineseToTraditional": "Simplified to traditional",
   "danmakuChineseToSimplified": "Traditional to simplified",
   "scrollingDanmaku": "Scrolling danmaku",

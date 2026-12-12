@@ -484,7 +484,7 @@ class _BottomControlsContent extends ConsumerWidget {
                       final enabled = upscalePreset.isEnabled &&
                           capabilities.supportsUpscalePreset(upscalePreset);
                       return JellyMenu<VoidCallback>(
-                        tooltip: '4K',
+                        tooltip: l10n.upscaleTitle,
                         preferredVerticalDirection: VerticalDirection.up,
                         triggerColor: enabled
                             ? Theme.of(context)

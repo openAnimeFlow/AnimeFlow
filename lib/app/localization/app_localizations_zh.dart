@@ -9,6 +9,18 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get upscaleTitle => '超分辨率';
+
+  @override
+  String get upscaleEfficiency => '效率档';
+
+  @override
+  String get upscaleQuality => '质量档';
+
+  @override
+  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出应用';
 
   @override
@@ -1318,7 +1330,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
 
   @override
-  String get danmakuChineseNone => '关闭';
+  String get off => '关闭';
 
   @override
   String get danmakuChineseToTraditional => '简体转繁体';
@@ -2782,6 +2794,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   AppLocalizationsZhHans() : super('zh_Hans');
 
   @override
+  String get upscaleTitle => '超分辨率';
+
+  @override
+  String get upscaleEfficiency => '效率档';
+
+  @override
+  String get upscaleQuality => '质量档';
+
+  @override
+  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出应用';
 
   @override
@@ -4091,7 +4115,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get danmakuFaceModelDeleteConfirmation => '删除这个已下载的模型？';
 
   @override
-  String get danmakuChineseNone => '关闭';
+  String get off => '关闭';
 
   @override
   String get danmakuChineseToTraditional => '简体转繁体';
@@ -5554,6 +5578,18 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   AppLocalizationsZhHantHk() : super('zh_Hant_HK');
 
   @override
+  String get upscaleTitle => '超解析度';
+
+  @override
+  String get upscaleEfficiency => '效率檔';
+
+  @override
+  String get upscaleQuality => '品質檔';
+
+  @override
+  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';
 
   @override
@@ -6863,7 +6899,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';
 
   @override
-  String get danmakuChineseNone => '關閉';
+  String get off => '關閉';
 
   @override
   String get danmakuChineseToTraditional => '簡體轉繁體';
@@ -8327,6 +8363,18 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   AppLocalizationsZhHantTw() : super('zh_Hant_TW');
 
   @override
+  String get upscaleTitle => '超解析度';
+
+  @override
+  String get upscaleEfficiency => '效率檔';
+
+  @override
+  String get upscaleQuality => '品質檔';
+
+  @override
+  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';
 
   @override
@@ -9636,7 +9684,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get danmakuFaceModelDeleteConfirmation => '刪除這個已下載的模型？';
 
   @override
-  String get danmakuChineseNone => '關閉';
+  String get off => '關閉';
 
   @override
   String get danmakuChineseToTraditional => '簡體轉繁體';

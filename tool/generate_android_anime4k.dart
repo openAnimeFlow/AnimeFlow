@@ -111,7 +111,7 @@ void main() { outColor = hook(); }
         'save': value('SAVE', 'HOOKED'),
         'width': value('WIDTH', 'HOOKED.w'),
         'height': value('HEIGHT', 'HOOKED.h'),
-        // Android only sharpens frames that EASU enlarged. MAIN is the
+        // VideoPlayer only sharpens frames that EASU enlarged. MAIN is the
         // previous pass output, while NATIVE keeps the original dimensions.
         'when': asset == 'fsr_rcas.glsl'
             ? 'MAIN.w NATIVE.w > MAIN.h NATIVE.h > *'

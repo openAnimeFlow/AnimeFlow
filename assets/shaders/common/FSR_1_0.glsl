@@ -24,7 +24,7 @@
 // mpv MAIN hook adaptation of AMD FidelityFX FSR 1.0:
 // https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/ffx-fsr/ffx_fsr1.h
 
-// Source for both mpv and Android. Run: dart tool/generate_android_anime4k.dart
+// Shared by mpv and VideoPlayer. Run generate_android_anime4k.dart then generate_ios_anime4k.dart.
 // Width and height use output - max(output - 2 * input, 0).
 //!DESC FSR 1.0 EASU
 //!HOOK MAIN

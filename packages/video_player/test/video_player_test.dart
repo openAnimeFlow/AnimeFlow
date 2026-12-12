@@ -26,6 +26,9 @@ class FakeController extends ValueNotifier<VideoPlayerValue>
   FakeController.value(super.value);
 
   @override
+  Future<VideoPlayerFrame?> readVideoFrame({required double scale}) async => null;
+
+  @override
   Future<void> dispose() async {
     super.dispose();
   }

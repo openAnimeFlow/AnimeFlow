@@ -138,35 +138,40 @@ void main() {
         VideoEffectType.shaderBundle);
   });
 
-  test('iOS opts in and supplies Metal shaders across player replacement',
-      () async {
-    await engine.dispose();
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    engine = VideoPlayerEngine();
-    await engine.initialize();
-    expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.lowPower),
-        isFalse);
-    await expectLater(engine.setUpscalePreset(UpscalePreset.lowPower),
-        throwsUnsupportedError);
-    expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.efficiency),
-        isTrue);
-    await engine.setUpscalePreset(UpscalePreset.efficiency);
-    await openSource();
-    await openSource();
-    for (final creation in platform.created) {
-      final effect = creation.videoPlayerOptions!.videoEffects!;
-      expect(effect.effect, VideoEffectType.shaderBundle);
-      expect(effect.shaderBundle!.encoded, contains('videoFragment'));
-      expect(effect.shaderBundle!.encoded, isNot(contains('#version 300 es')));
-    }
-    await engine.setUpscalePreset(UpscalePreset.off);
-    expect(platform.effects.last, VideoEffectType.none);
-  });
+  for (final target in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+    test('$target opts in and supplies Metal shaders across player replacement',
+        () async {
+      await engine.dispose();
+      debugDefaultTargetPlatformOverride = target;
+      engine = VideoPlayerEngine();
+      await engine.initialize();
+      expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.lowPower),
+          isTrue);
+      expect(
+          engine.capabilities.supportsUpscalePreset(UpscalePreset.efficiency),
+          isTrue);
+      await engine.setUpscalePreset(UpscalePreset.lowPower);
+      await openSource();
+      await openSource();
+      for (final creation in platform.created) {
+        final effect = creation.videoPlayerOptions!.videoEffects!;
+        expect(effect.effect, VideoEffectType.shaderBundle);
+        expect(effect.shaderBundle!.encoded, contains('videoFragment'));
+        expect(effect.shaderBundle!.encoded, contains('fsr_easu.metal'));
+        expect(
+            effect.shaderBundle!.encoded, isNot(contains('#version 300 es')));
+      }
+      await engine.setUpscalePreset(UpscalePreset.efficiency);
+      expect(platform.effects.last, VideoEffectType.shaderBundle);
+      await engine.setUpscalePreset(UpscalePreset.off);
+      expect(platform.effects.last, VideoEffectType.none);
+    });
+  }
 
-  test('macOS retains normal playback without exposing native effects',
+  test('Windows retains normal playback without exposing native effects',
       () async {
     await engine.dispose();
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     engine = VideoPlayerEngine();
     await engine.initialize();
     expect(engine.capabilities.supportsUpscalePreset(UpscalePreset.efficiency),

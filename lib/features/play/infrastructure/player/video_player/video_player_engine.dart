@@ -14,7 +14,6 @@ import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/features/play/infrastructure/player/player_video_surface.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
@@ -28,14 +27,11 @@ class VideoPlayerEngine
         VideoAnalysisFrameReader {
   static const _analysisFrameMaxDimension = 640;
 
-  /// Android/iOS 默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
+  /// 支持着色器的平台默认启用 GPU 管线，超分效果由 [setUpscalePreset] 控制。
   VideoPlayerEngine()
-      : _videoEffects =
-            _supportsVideoEffects ? const VideoEffectConfiguration() : null;
-
-  static bool get _supportsVideoEffects =>
-      defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS;
+      : _videoEffects = VideoPlayerUpscaleShaders.isSupported
+            ? const VideoEffectConfiguration()
+            : null;
 
   VideoEffectConfiguration? _videoEffects;
   VideoPlayerController? _pendingAnalysisFrameController;
@@ -62,9 +58,10 @@ class VideoPlayerEngine
   @override
   PlayerCapabilities get capabilities => PlayerCapabilities(
         supportedUpscalePresets: {
-          if (_supportsVideoEffects) UpscalePreset.efficiency,
-          if (defaultTargetPlatform == TargetPlatform.android)
+          if (VideoPlayerUpscaleShaders.isSupported) ...{
+            UpscalePreset.efficiency,
             UpscalePreset.lowPower,
+          },
         },
       );
   @override
@@ -314,7 +311,7 @@ class VideoPlayerEngine
           throw UnsupportedError(
               'Video Player does not support this upscale preset');
         }
-        if (!_supportsVideoEffects) return;
+        if (!VideoPlayerUpscaleShaders.isSupported) return;
         final bundle = preset.isEnabled
             ? await VideoPlayerUpscaleShaders.load(preset)
             : null;

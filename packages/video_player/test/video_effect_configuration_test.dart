@@ -95,26 +95,35 @@ void main() {
   });
 
   test(
-    'unsupported platforms reject opt-in before allocating a player',
+    'platform views reject opt-in before allocating a player',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      final player = controller(initial: gray);
+      final player = VideoPlayerController.networkUrl(
+        Uri.parse('https://example.com/video.mp4'),
+        viewType: VideoViewType.platformView,
+        videoPlayerOptions: VideoPlayerOptions(videoEffects: gray),
+      );
       await expectLater(player.initialize(), throwsUnsupportedError);
       await player.dispose();
       expect(platform.videoPlayerOptions, isEmpty);
     },
   );
 
-  test(
-    'iOS passes initial configuration and permits runtime effects',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final player = controller();
-      addTearDown(player.dispose);
-      await player.initialize();
-      await player.setVideoEffectConfiguration(gray);
-      expect(platform.videoPlayerOptions.single!.videoEffects, off);
-      expect(platform.effects[player.playerId], gray);
-    },
-  );
+  for (final target in [
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+  ]) {
+    test(
+      '$target passes initial configuration and permits runtime effects',
+      () async {
+        debugDefaultTargetPlatformOverride = target;
+        final player = controller();
+        addTearDown(player.dispose);
+        await player.initialize();
+        await player.setVideoEffectConfiguration(gray);
+        expect(platform.videoPlayerOptions.single!.videoEffects, off);
+        expect(platform.effects[player.playerId], gray);
+      },
+    );
+  }
 }

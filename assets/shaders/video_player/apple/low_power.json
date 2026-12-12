@@ -1,0 +1,38 @@
+[
+  {
+    "asset": "fsr_easu.metal",
+    "source": "FSR_1_0.glsl",
+    "description": "FSR 1.0 EASU",
+    "hook": "MAIN",
+    "bindings": [
+      {
+        "name": "HOOKED",
+        "sampler": true,
+        "dimensions": true
+      }
+    ],
+    "save": "HOOKED",
+    "width": "OUTPUT.w OUTPUT.w MAIN.w 2 * - OUTPUT.w MAIN.w 2 * > * -",
+    "height": "OUTPUT.h OUTPUT.h MAIN.h 2 * - OUTPUT.h MAIN.h 2 * > * -",
+    "when": "OUTPUT.w MAIN.w 1.15 * > OUTPUT.h MAIN.h 1.15 * > *",
+    "components": 4
+  },
+  {
+    "asset": "fsr_rcas.metal",
+    "source": "FSR_1_0.glsl",
+    "description": "FSR 1.0 RCAS",
+    "hook": "MAIN",
+    "bindings": [
+      {
+        "name": "HOOKED",
+        "sampler": true,
+        "dimensions": true
+      }
+    ],
+    "save": "HOOKED",
+    "width": "HOOKED.w",
+    "height": "HOOKED.h",
+    "when": "MAIN.w NATIVE.w > MAIN.h NATIVE.h > *",
+    "components": 4
+  }
+]

@@ -8,7 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() => debugDefaultTargetPlatformOverride = null);
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS
+  ]) {
     test(
         '$platform loads and shares a complete efficiency bundle after a failure',
         () async {
@@ -43,25 +47,32 @@ void main() {
       expect(await VideoPlayerUpscaleShaders.load(UpscalePreset.efficiency),
           same(bundle));
     });
-  }
 
-  test('Android caches FSR separately and runs EASU before RCAS', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final bundle = await VideoPlayerUpscaleShaders.load(UpscalePreset.lowPower);
-    expect(await VideoPlayerUpscaleShaders.load(UpscalePreset.lowPower),
-        same(bundle));
-    expect(await VideoPlayerUpscaleShaders.load(UpscalePreset.efficiency),
-        isNot(same(bundle)));
-    final json = jsonDecode(bundle.encoded) as Map<String, dynamic>;
-    final passes = json['passes'] as List<dynamic>;
-    expect(passes.map((pass) => pass['asset']),
-        ['fsr_easu.glsl', 'fsr_rcas.glsl']);
-    // RCAS only runs if EASU enlarged both dimensions.
-    expect(passes.first['when'],
-        'OUTPUT.w MAIN.w 1.15 * > OUTPUT.h MAIN.h 1.15 * > *');
-    expect(passes.last['when'], 'MAIN.w NATIVE.w > MAIN.h NATIVE.h > *');
-    for (final pass in passes) {
-      expect(json['shaders'][pass['asset']], startsWith('#version 300 es'));
-    }
-  });
+    test('$platform caches FSR separately and runs EASU before RCAS', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      final android = platform == TargetPlatform.android;
+      final ext = android ? 'glsl' : 'metal';
+      final bundle =
+          await VideoPlayerUpscaleShaders.load(UpscalePreset.lowPower);
+      expect(await VideoPlayerUpscaleShaders.load(UpscalePreset.lowPower),
+          same(bundle));
+      expect(await VideoPlayerUpscaleShaders.load(UpscalePreset.efficiency),
+          isNot(same(bundle)));
+      final json = jsonDecode(bundle.encoded) as Map<String, dynamic>;
+      final passes = json['passes'] as List<dynamic>;
+      expect(passes.map((pass) => pass['asset']),
+          ['fsr_easu.$ext', 'fsr_rcas.$ext']);
+      // RCAS only runs if EASU enlarged both dimensions.
+      expect(passes.first['when'],
+          'OUTPUT.w MAIN.w 1.15 * > OUTPUT.h MAIN.h 1.15 * > *');
+      expect(passes.last['when'], 'MAIN.w NATIVE.w > MAIN.h NATIVE.h > *');
+      for (final pass in passes) {
+        expect(
+            json['shaders'][pass['asset']],
+            android
+                ? startsWith('#version 300 es')
+                : contains('fragment float4 videoFragment('));
+      }
+    });
+  }
 }

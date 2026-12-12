@@ -7,20 +7,29 @@ import 'package:video_player/video_player.dart';
 
 /// Application-owned presets, loaded lazily in the native backend's shader language.
 class VideoPlayerUpscaleShaders {
+  static const _directories = {
+    TargetPlatform.android: 'android',
+    TargetPlatform.iOS: 'apple',
+    TargetPlatform.macOS: 'apple',
+  };
+
+  static bool get isSupported =>
+      _directories.containsKey(defaultTargetPlatform);
+
   static final _cache =
       <(TargetPlatform, UpscalePreset), Future<VideoShaderBundle>>{};
 
   static Future<VideoShaderBundle> load(UpscalePreset preset) {
     final platform = defaultTargetPlatform;
-    if (platform != TargetPlatform.android && platform != TargetPlatform.iOS) {
+    final directory = _directories[platform];
+    if (directory == null) {
       return Future.error(
-        UnsupportedError('Video shader bundles require Android or iOS'),
+        UnsupportedError('Video shader bundles are unavailable on $platform'),
       );
     }
     final manifest = switch (preset) {
       UpscalePreset.efficiency => 'efficiency',
-      UpscalePreset.lowPower when platform == TargetPlatform.android =>
-        'low_power',
+      UpscalePreset.lowPower => 'low_power',
       _ => null,
     };
     if (manifest == null) {
@@ -30,7 +39,7 @@ class VideoPlayerUpscaleShaders {
     final key = (platform, preset);
     return _cache.putIfAbsent(key, () async {
       try {
-        return await _load(platform, manifest);
+        return await _load(directory, manifest);
       } catch (_) {
         _cache.remove(key);
         rethrow;
@@ -38,10 +47,8 @@ class VideoPlayerUpscaleShaders {
     });
   }
 
-  static Future<VideoShaderBundle> _load(
-      TargetPlatform platform, String name) async {
-    final directory =
-        'assets/shaders/video_player/${platform == TargetPlatform.iOS ? 'ios' : 'android'}';
+  static Future<VideoShaderBundle> _load(String backend, String name) async {
+    final directory = 'assets/shaders/video_player/$backend';
     final manifest =
         await rootBundle.loadString('$directory/$name.json', cache: false);
     final passes = jsonDecode(manifest) as List<dynamic>;

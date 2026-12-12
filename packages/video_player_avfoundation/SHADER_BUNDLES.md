@@ -1,7 +1,7 @@
-# iOS video shader bundles
+# iOS and macOS video shader bundles
 
 This local fork preserves `video_player_avfoundation` 2.11.1 playback and adds
-effects to **iOS texture players**. macOS and platform views reject effect options.
+effects to **iOS and macOS texture players**. Platform views reject effect options.
 Pass a non-null `VideoPlayerOptions.videoEffects` at creation to opt in, then use
 `setVideoEffectConfiguration` to change the effect, bundle, or physical output size.
 Omitting the option keeps the upstream texture path.
@@ -9,7 +9,7 @@ Omitting the option keeps the upstream texture path.
 The application owns and loads its preset files.
 `VideoShaderBundle(manifest:, shaders:)` snapshots their contents; this package
 does not know the application's asset layout or include application presets.
-Android accepts GLES 3 fragment sources; iOS accepts Metal sources.
+Android accepts GLES 3 fragment sources. iOS and macOS share Metal sources.
 The same pass manifest semantics apply to both: version 1, MAIN before PREKERNEL,
 HOOKED aliases the current MAIN, NATIVE is the original input, OUTPUT is the physical
 destination, and SAVE creates/replaces a named image. Width, height, and when use

@@ -362,7 +362,8 @@ static NSString *const VertexSource =
                                              outputHeight:outHeight
                                                     error:error])
     return NULL;
-  if ([frame.settings.effect isEqual:@"none"] && outWidth == width && outHeight == height) {
+  BOOL passthrough = [frame.settings.effect isEqual:@"none"] || (_plan && _plan.steps.count == 0);
+  if (passthrough && outWidth == width && outHeight == height) {
     if (_pool) {
       CVPixelBufferPoolRelease(_pool);
       _pool = NULL;

@@ -224,8 +224,10 @@ flutter:
     - assets/plugins/
     - assets/shaders/common/
     - assets/shaders/media_kit/common/
-    - assets/shaders/video_player/android/
-    - assets/shaders/video_player/ios/
+    - path: assets/shaders/video_player/android/
+      platforms: [android]
+    - path: assets/shaders/video_player/apple/
+      platforms: [ios, macos]
     - assets/animation/
     - assets/image/
     - assets/network/ligg-candidates.txt

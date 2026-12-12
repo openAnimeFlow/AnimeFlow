@@ -69,39 +69,44 @@ void main() {
     );
   });
 
-  test(
-    'initial effect travels with creation and runtime update targets the player',
-    () async {
-      final bundle = VideoShaderBundle(
-        manifest: '[{"asset":"copy.metal"}]',
-        shaders: {'copy.metal': 'fragment source'},
-      );
-      final config = VideoEffectConfiguration(
-        effect: VideoEffectType.shaderBundle,
-        shaderBundle: bundle,
-        outputWidth: 1920,
-        outputHeight: 1080,
-      );
-      final id = (await player.createWithOptions(options(config)))!;
-      final encoded = jsonDecode(creations.single.videoEffects!) as Map;
-      expect(encoded, {
-        'effect': 'shaderBundle',
-        'shaderBundle': bundle.encoded,
-        'outputWidth': 1920,
-        'outputHeight': 1080,
-      });
-      expect(updates, isEmpty);
-      await player.setVideoEffectConfiguration(
-        id,
-        const VideoEffectConfiguration(effect: VideoEffectType.debugGrayscale),
-      );
-      expect(updates.single.first, id);
-      expect(
-        jsonDecode(updates.single.last! as String)['effect'],
-        'debugGrayscale',
-      );
-    },
-  );
+  for (final target in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+    test(
+      '$target sends initial and runtime effects to the texture player',
+      () async {
+        debugDefaultTargetPlatformOverride = target;
+        final bundle = VideoShaderBundle(
+          manifest: '[{"asset":"copy.metal"}]',
+          shaders: {'copy.metal': 'fragment source'},
+        );
+        final config = VideoEffectConfiguration(
+          effect: VideoEffectType.shaderBundle,
+          shaderBundle: bundle,
+          outputWidth: 1920,
+          outputHeight: 1080,
+        );
+        final id = (await player.createWithOptions(options(config)))!;
+        final encoded = jsonDecode(creations.single.videoEffects!) as Map;
+        expect(encoded, {
+          'effect': 'shaderBundle',
+          'shaderBundle': bundle.encoded,
+          'outputWidth': 1920,
+          'outputHeight': 1080,
+        });
+        expect(updates, isEmpty);
+        await player.setVideoEffectConfiguration(
+          id,
+          const VideoEffectConfiguration(
+            effect: VideoEffectType.debugGrayscale,
+          ),
+        );
+        expect(updates.single.first, id);
+        expect(
+          jsonDecode(updates.single.last! as String)['effect'],
+          'debugGrayscale',
+        );
+      },
+    );
+  }
 
   test('no opt-in keeps the upstream creation path', () async {
     await player.createWithOptions(options(null));
@@ -109,7 +114,7 @@ void main() {
   });
 
   test(
-    'platform views and macOS reject opt-in before creating a native player',
+    'platform views reject opt-in before creating a native player',
     () async {
       await expectLater(
         player.createWithOptions(
@@ -118,11 +123,6 @@ void main() {
             view: VideoViewType.platformView,
           ),
         ),
-        throwsUnsupportedError,
-      );
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      await expectLater(
-        player.createWithOptions(options(const VideoEffectConfiguration())),
         throwsUnsupportedError,
       );
       expect(creations, isEmpty);

@@ -69,10 +69,8 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
     final DataSource dataSource = options.dataSource;
     final VideoViewType viewType = options.viewType;
     final effects = options.videoPlayerOptions?.videoEffects;
-    if (effects != null &&
-        (defaultTargetPlatform != TargetPlatform.iOS ||
-            viewType != VideoViewType.textureView)) {
-      throw UnsupportedError('Video effects require an iOS texture view');
+    if (effects != null && viewType != VideoViewType.textureView) {
+      throw UnsupportedError('Video effects require a texture view');
     }
     final encodedEffects = effects == null ? null : _encodeEffects(effects);
 

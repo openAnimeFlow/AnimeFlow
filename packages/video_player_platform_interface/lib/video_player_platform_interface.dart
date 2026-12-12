@@ -124,7 +124,7 @@ abstract class VideoPlayerPlatform extends PlatformInterface {
   /// Updates an opted-in player's GPU effect configuration.
   ///
   /// Backends without effect support reject updates instead of silently ignoring
-  /// them. Support is limited to Android and iOS texture playback.
+  /// them. Support is limited to Android, iOS and macOS texture playback.
   Future<void> setVideoEffectConfiguration(
     int playerId,
     VideoEffectConfiguration configuration,
@@ -528,7 +528,7 @@ enum VideoEffectType {
 ///
 /// [manifest] is a JSON array of pass descriptors; [shaders] maps each pass's
 /// `asset` identifier to platform-specific fragment source: GLES 3 on Android,
-/// Metal on iOS. The application selects the matching bundle for its backend.
+/// Metal on iOS and macOS. The application selects the matching bundle for its backend.
 /// See the AVFoundation fork's SHADER_BUNDLES.md for the Metal binding contract.
 @immutable
 class VideoShaderBundle {
@@ -665,7 +665,7 @@ class VideoPlayerOptions {
   /// Ignored on platforms that do not support controlling the back buffer.
   final int? backBufferDurationMs;
 
-  /// Initial Android/iOS texture GPU effects, applied during player creation.
+  /// Initial texture GPU effects, applied during player creation.
   ///
   /// Null disables the effect pipeline for this player. A non-null configuration
   /// requires a supporting backend and allows later runtime updates.

@@ -165,7 +165,7 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
 
   func createPlatformViewPlayer(options params: CreationOptions) throws -> Int64 {
     guard params.videoEffects == nil else {
-      throw PigeonError(code: "video_effect", message: "Video effects require an iOS texture view", details: nil)
+      throw PigeonError(code: "video_effect", message: "Video effects require a texture view", details: nil)
     }
     let item = try playerItem(with: params)
     let player = FVPVideoPlayer(playerItem: item, avFactory: avFactory, viewProvider: viewProvider)
@@ -173,11 +173,6 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
   }
 
   func createTexturePlayer(options creationOptions: CreationOptions) throws -> TexturePlayerIds {
-    #if !os(iOS)
-      guard creationOptions.videoEffects == nil else {
-        throw PigeonError(code: "video_effect", message: "Video effects are supported on iOS only", details: nil)
-      }
-    #endif
     let item = try playerItem(with: creationOptions)
     let frameUpdater = FVPFrameUpdater(registry: textureRegistry)
     let displayLink = displayLinkFactory.displayLink(with: viewProvider) {

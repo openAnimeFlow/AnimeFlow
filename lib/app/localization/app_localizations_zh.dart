@@ -18,7 +18,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get upscaleQuality => '质量档';
 
   @override
-  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+  String get upscaleLowPower => '低功耗';
 
   @override
   String get pressBackAgainToExit => '再按一次返回键退出应用';
@@ -2803,7 +2803,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get upscaleQuality => '质量档';
 
   @override
-  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+  String get upscaleLowPower => '低功耗';
 
   @override
   String get pressBackAgainToExit => '再按一次返回键退出应用';
@@ -5587,7 +5587,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get upscaleQuality => '品質檔';
 
   @override
-  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+  String get upscaleLowPower => '低功耗';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';
@@ -8372,7 +8372,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get upscaleQuality => '品質檔';
 
   @override
-  String get upscaleLowPower => '低功耗 (FSR 1.0)';
+  String get upscaleLowPower => '低功耗';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵退出應用程式';

@@ -18,7 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upscaleQuality => 'Quality';
 
   @override
-  String get upscaleLowPower => 'Low power (FSR 1.0)';
+  String get upscaleLowPower => 'Low power';
 
   @override
   String get pressBackAgainToExit => 'Press back again to exit';

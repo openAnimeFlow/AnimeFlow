@@ -124,7 +124,7 @@ abstract class AppLocalizations {
   /// No description provided for @upscaleLowPower.
   ///
   /// In zh_Hans, this message translates to:
-  /// **'低功耗 (FSR 1.0)'**
+  /// **'低功耗'**
   String get upscaleLowPower;
 
   /// No description provided for @pressBackAgainToExit.

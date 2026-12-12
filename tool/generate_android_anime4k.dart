@@ -1,11 +1,10 @@
-// Converts the application MPV preset to GLES 3.
+// Converts the Anime4K and FSR MPV presets to GLES 3.
 // Run from the repository root; --check verifies the committed assets without writing.
 import 'dart:io';
 import 'dart:convert';
 
 void main(List<String> arguments) {
   final check = arguments.contains('--check');
-  const output = 'assets/shaders/video_player/android';
   // Read the MPV preset itself so its file order cannot silently diverge.
   final preset = File(
           'lib/features/play/infrastructure/player/media_kit/mpv_upscale_shaders.dart')
@@ -20,11 +19,20 @@ void main(List<String> arguments) {
   if (names.length != 7) {
     throw StateError('Review the changed MPV efficiency preset');
   }
+  generatePreset('efficiency', names, check,
+      sourceDirectory: 'assets/shaders/media_kit/common');
+  generatePreset('low_power', const ['FSR_1_0.glsl'], check,
+      sourceDirectory: 'assets/shaders/common',
+      assets: const ['fsr_easu.glsl', 'fsr_rcas.glsl']);
+}
+
+void generatePreset(String preset, List<String> names, bool check,
+    {required String sourceDirectory, List<String>? assets}) {
+  const output = 'assets/shaders/video_player/android';
   final passes = <Map<String, Object>>[];
   for (final name in names) {
-    final source = File('assets/shaders/media_kit/common/$name')
-        .readAsStringSync()
-        .replaceAll('\r\n', '\n');
+    final sourcePath = '$sourceDirectory/$name';
+    final source = File(sourcePath).readAsStringSync().replaceAll('\r\n', '\n');
     final sections = source.split('//!DESC ');
     final license = sections.first.trimRight();
     for (final section in sections.skip(1)) {
@@ -49,6 +57,10 @@ void main(List<String> arguments) {
           lines.skip(1).where((l) => !l.startsWith('//!')).join('\n');
       final bindings = <Map<String, Object>>[];
       final aliases = StringBuffer();
+      if (preset == 'low_power') {
+        aliases.writeln('precision highp int;');
+        aliases.writeln('precision highp sampler2D;');
+      }
       // MPV also exposes the hook point name when HOOKED is bound (e.g. MAIN_texOff).
       final allowed = {...?directives['BIND']};
       if (allowed.contains('HOOKED')) allowed.add(hook);
@@ -74,13 +86,13 @@ void main(List<String> arguments) {
 #define ${binding}_tex(pos) texture(u_$binding, pos)
 #define ${binding}_texOff(offset) texture(u_$binding, vTexCoord + (offset) / s_$binding)''');
       }
-      final asset = 'efficiency_${passes.length}.glsl';
+      final asset = assets?[passes.length] ?? '${preset}_${passes.length}.glsl';
       writeGenerated(
           '$output/$asset',
           '''#version 300 es
 $license
 
-// Generated from assets/shaders/media_kit/common/$name. Do not edit.
+// Generated from $sourcePath. Do not edit.
 // ${lines.first}
 precision highp float;
 in vec2 vTexCoord;
@@ -99,32 +111,38 @@ void main() { outColor = hook(); }
         'save': value('SAVE', 'HOOKED'),
         'width': value('WIDTH', 'HOOKED.w'),
         'height': value('HEIGHT', 'HOOKED.h'),
-        'when': value('WHEN', '1'),
+        // Android only sharpens frames that EASU enlarged. MAIN is the
+        // previous pass output, while NATIVE keeps the original dimensions.
+        'when': asset == 'fsr_rcas.glsl'
+            ? 'MAIN.w NATIVE.w > MAIN.h NATIVE.h > *'
+            : value('WHEN', '1'),
         'components': int.parse(value('COMPONENTS', '4')),
       });
     }
+  }
+  if (assets != null && passes.length != assets.length) {
+    throw StateError('Unexpected pass count for $preset');
   }
   // Hook scheduling, not textual file order: PREKERNEL runs after all MAIN passes.
   final ordered = [
     for (final hook in ['MAIN', 'PREKERNEL'])
       ...passes.where((p) => p['hook'] == hook)
   ];
-  writeGenerated('$output/efficiency.json',
+  writeGenerated('$output/$preset.json',
       '${const JsonEncoder.withIndent('  ').convert(ordered)}\n', check);
-  stdout.writeln(
-      'Anime4K efficiency: ${names.length} files, ${passes.length} passes verified.');
+  stdout.writeln('$preset: ${passes.length} passes verified.');
 }
 
 void writeGenerated(String path, String contents, bool check) {
   contents = contents.split('\n').map((line) => line.trimRight()).join('\n');
   final file = File(path);
-  if (check) {
-    if (!file.existsSync() ||
-        file.readAsStringSync().replaceAll('\r\n', '\n') != contents) {
-      throw StateError('$path is stale; rerun its shader asset generator');
-    }
-  } else {
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(contents);
+  if (file.existsSync() &&
+      file.readAsStringSync().replaceAll('\r\n', '\n') == contents) {
+    return;
   }
+  if (check) {
+    throw StateError('$path is stale; rerun its shader asset generator');
+  }
+  file.parent.createSync(recursive: true);
+  file.writeAsStringSync(contents);
 }

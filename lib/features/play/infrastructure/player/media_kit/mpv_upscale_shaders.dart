@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:path/path.dart' as path;
 
-/// MPV 的 Anime4K 资源与路径编码。
+/// MPV 的超分 资源与路径编码。
 class MpvUpscaleShaders {
   const MpvUpscaleShaders(this.loadDirectory);
 
@@ -14,7 +14,7 @@ class MpvUpscaleShaders {
       UpscalePreset.off => const <String>[],
       UpscalePreset.efficiency => _efficiencyShaders,
       UpscalePreset.quality => _qualityShaders,
-      UpscalePreset.lowPower => throw UnsupportedError('Unsupported MPV preset'),
+      UpscalePreset.lowPower => _fsr,
     };
     if (shaders.isEmpty) return '';
     final directory = await loadDirectory();
@@ -23,6 +23,10 @@ class MpvUpscaleShaders {
         .join(Platform.isWindows ? ';' : ':');
   }
 }
+
+const List<String> _fsr = [
+  'FSR_1_0.glsl'
+];
 
 /// 超分辨率滤镜
 const List<String> _qualityShaders = [

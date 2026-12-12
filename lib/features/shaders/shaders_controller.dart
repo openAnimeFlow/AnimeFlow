@@ -24,14 +24,18 @@ Future<Directory> shadersDirectory(Ref ref) async {
         .i('ShaderManager: Create GLSL Shader: ${shadersDirectory.path}');
   }
 
-  final shaderFiles = assets.where((String asset) =>
-      asset.startsWith('assets/shaders/media_kit/common/') &&
-      asset.endsWith('.glsl'));
+  const shaderDirectories = {
+    'assets/shaders/common',
+    'assets/shaders/media_kit/common',
+  };
+  final shaderFiles = assets.where((asset) =>
+      asset.endsWith('.glsl') &&
+      shaderDirectories.contains(path.posix.dirname(asset)));
 
   int copiedFilesCount = 0;
 
   for (var filePath in shaderFiles) {
-    final fileName = filePath.split('/').last;
+    final fileName = path.posix.basename(filePath);
     final targetFile = File(path.join(shadersDirectory.path, fileName));
     try {
       final data = await rootBundle.load(filePath);

@@ -59,7 +59,7 @@ jobs:
         run: dart pub get --enforce-lockfile
       - name: Check architecture formatting
         run: dart format --output=none --set-exit-if-changed test/architecture tool/architecture_guard
-      - name: Verify Android Anime4K shader assets
+      - name: Verify Android Anime4K and FSR shader assets
         # Use the isolated tool context to avoid app native build hooks.
         run: dart --packages=tool/architecture_guard/.dart_tool/package_config.json tool/generate_android_anime4k.dart --check
       - name: Verify iOS Anime4K shader assets

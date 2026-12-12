@@ -56,11 +56,10 @@ void main() {
     final passes = json['passes'] as List<dynamic>;
     expect(passes.map((pass) => pass['asset']),
         ['fsr_easu.glsl', 'fsr_rcas.glsl']);
-    // EASU needs significant enlargement. RCAS also runs at native resolution.
+    // RCAS only runs if EASU enlarged both dimensions.
     expect(passes.first['when'],
-        'OUTPUT.w NATIVE.w 1.15 * > OUTPUT.h NATIVE.h 1.15 * > *');
-    expect(passes.last['when'],
-        '1 OUTPUT.w NATIVE.w < - 1 OUTPUT.h NATIVE.h < - *');
+        'OUTPUT.w MAIN.w 1.15 * > OUTPUT.h MAIN.h 1.15 * > *');
+    expect(passes.last['when'], 'MAIN.w NATIVE.w > MAIN.h NATIVE.h > *');
     for (final pass in passes) {
       expect(json['shaders'][pass['asset']], startsWith('#version 300 es'));
     }

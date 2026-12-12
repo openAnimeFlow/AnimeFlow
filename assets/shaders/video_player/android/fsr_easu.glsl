@@ -1,4 +1,3 @@
-
 #version 300 es
 // MIT License
 
@@ -23,17 +22,31 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// GLES 3.0 fragment adaptation of AMD FidelityFX FSR 1.0:
+// mpv MAIN hook adaptation of AMD FidelityFX FSR 1.0:
 // https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/ffx-fsr/ffx_fsr1.h
+
+// Source for both mpv and Android. Run: dart tool/generate_android_anime4k.dart
+// Width and height use output - max(output - 2 * input, 0).
+
+// Generated from assets/shaders/common/FSR_1_0.glsl. Do not edit.
+// FSR 1.0 EASU
 precision highp float;
-precision highp int;
 in vec2 vTexCoord;
 out vec4 outColor;
-uniform highp sampler2D u_MAIN;
-uniform vec2 s_MAIN;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D u_HOOKED;
+uniform vec2 s_HOOKED;
+#define HOOKED_pos vTexCoord
+#define HOOKED_size s_HOOKED
+#define HOOKED_pt (vec2(1.0) / s_HOOKED)
+#define HOOKED_tex(pos) texture(u_HOOKED, pos)
+#define HOOKED_texOff(offset) texture(u_HOOKED, vTexCoord + (offset) / s_HOOKED)
+
 
 vec3 pixel(ivec2 p) {
-    return texelFetch(u_MAIN, clamp(p, ivec2(0), ivec2(s_MAIN) - 1), 0).rgb;
+    vec2 coord = clamp(vec2(p), vec2(0.0), HOOKED_size - 1.0);
+    return HOOKED_tex((coord + 0.5) * HOOKED_pt).rgb;
 }
 
 float luma(vec3 c) {
@@ -62,9 +75,9 @@ vec4 tap(vec2 offset, vec3 color, vec2 dir, vec2 axis, float lob, float limit) {
     return vec4(color, 1.0) * weight;
 }
 
-void main() {
+vec4 hook() {
     // Interpolated UV already includes the output pixel center and scale.
-    vec2 pos = vTexCoord * s_MAIN - 0.5;
+    vec2 pos = HOOKED_pos * HOOKED_size - 0.5;
     ivec2 p = ivec2(floor(pos));
     vec2 t = fract(pos);
     //   b c
@@ -79,8 +92,7 @@ void main() {
     vec3 high = max(max(f, g), max(j, k));
     // EASU clamps to this box. Skip the outer eight reads on flat fills.
     if (all(lessThanEqual(high - low, vec3(1.0 / 255.0)))) {
-        outColor = vec4(mix(mix(f, g, t.x), mix(j, k, t.x), t.y), 1.0);
-        return;
+        return vec4(mix(mix(f, g, t.x), mix(j, k, t.x), t.y), 1.0);
     }
 
     vec3 b = pixel(p + ivec2(0, -1));
@@ -119,5 +131,6 @@ void main() {
     sum += tap(vec2( 2.0,  1.0) - t, l, dir, axis, lob, limit);
     sum += tap(vec2( 0.0,  2.0) - t, n, dir, axis, lob, limit);
     sum += tap(vec2( 1.0,  2.0) - t, o, dir, axis, lob, limit);
-    outColor = vec4(clamp(sum.rgb / max(sum.a, 1e-6), low, high), 1.0);
+    return vec4(clamp(sum.rgb / max(sum.a, 1e-6), low, high), 1.0);
 }
+void main() { outColor = hook(); }

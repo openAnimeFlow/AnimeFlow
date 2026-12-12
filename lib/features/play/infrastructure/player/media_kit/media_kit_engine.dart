@@ -58,6 +58,7 @@ class MediaKitEngine
   PlayerCapabilities get capabilities => const PlayerCapabilities(
         supportsScreenshot: true,
         supportedUpscalePresets: {
+          UpscalePreset.lowPower,
           UpscalePreset.efficiency,
           UpscalePreset.quality,
         },

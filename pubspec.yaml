@@ -222,6 +222,7 @@ flutter:
     - LICENSE.txt
     - assets/icons/
     - assets/plugins/
+    - assets/shaders/common/
     - assets/shaders/media_kit/common/
     - assets/shaders/video_player/android/
     - assets/shaders/video_player/ios/

@@ -109,6 +109,12 @@ abstract class AppLocalizations {
   /// **'超分辨率'**
   String get upscaleTitle;
 
+  /// No description provided for @upscaleLightweight.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'轻量档'**
+  String get upscaleLightweight;
+
   /// No description provided for @upscaleEfficiency.
   ///
   /// In zh_Hans, this message translates to:

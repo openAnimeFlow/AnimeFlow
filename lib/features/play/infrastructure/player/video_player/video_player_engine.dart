@@ -59,6 +59,7 @@ class VideoPlayerEngine
   PlayerCapabilities get capabilities => PlayerCapabilities(
         supportedUpscalePresets: {
           if (VideoPlayerUpscaleShaders.isSupported) ...{
+            UpscalePreset.lightweight,
             UpscalePreset.efficiency,
             UpscalePreset.lowPower,
           },

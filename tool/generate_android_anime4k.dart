@@ -9,24 +9,36 @@ void main(List<String> arguments) {
   final preset = File(
           'lib/features/play/infrastructure/player/media_kit/mpv_upscale_shaders.dart')
       .readAsStringSync();
-  final list = RegExp(r'_efficiencyShaders = \[([\s\S]*?)\];')
-      .firstMatch(preset)!
-      .group(1)!;
-  final names = RegExp(r"'([^']+\.glsl)'")
-      .allMatches(list)
-      .map((m) => m.group(1)!)
-      .toList();
+  List<String> sources(String name) {
+    final list = RegExp('_${name}Shaders = ' r'\[([\s\S]*?)\];')
+        .firstMatch(preset)!
+        .group(1)!;
+    return RegExp(r"'([^']+\.glsl)'")
+        .allMatches(list)
+        .map((m) => m.group(1)!)
+        .toList();
+  }
+
+  final names = sources('efficiency');
   if (names.length != 7) {
     throw StateError('Review the changed MPV efficiency preset');
   }
-  generatePreset('efficiency', names, check,
+  final efficiency = generatePreset('efficiency', names, check,
       sourceDirectory: 'assets/shaders/media_kit/common');
+  // Reuse the existing compiled shader sources in MPV preset order.
+  final lightweight = <Map<String, Object>>[];
+  for (final source in sources('lightweight')) {
+    final passes = efficiency.where((pass) => pass['source'] == source);
+    if (passes.isEmpty) throw StateError('Missing efficiency shader: $source');
+    lightweight.addAll(passes);
+  }
+  writeManifest('lightweight', lightweight, check);
   generatePreset('low_power', const ['FSR_1_0.glsl'], check,
       sourceDirectory: 'assets/shaders/common',
       assets: const ['fsr_easu.glsl', 'fsr_rcas.glsl']);
 }
 
-void generatePreset(String preset, List<String> names, bool check,
+List<Map<String, Object>> generatePreset(String preset, List<String> names, bool check,
     {required String sourceDirectory, List<String>? assets}) {
   const output = 'assets/shaders/video_player/android';
   final passes = <Map<String, Object>>[];
@@ -128,9 +140,15 @@ void main() { outColor = hook(); }
     for (final hook in ['MAIN', 'PREKERNEL'])
       ...passes.where((p) => p['hook'] == hook)
   ];
-  writeGenerated('$output/$preset.json',
+  writeManifest(preset, ordered, check);
+  return ordered;
+}
+
+void writeManifest(
+    String preset, List<Map<String, Object>> ordered, bool check) {
+  writeGenerated('assets/shaders/video_player/android/$preset.json',
       '${const JsonEncoder.withIndent('  ').convert(ordered)}\n', check);
-  stdout.writeln('$preset: ${passes.length} passes verified.');
+  stdout.writeln('$preset: ${ordered.length} passes verified.');
 }
 
 void writeGenerated(String path, String contents, bool check) {

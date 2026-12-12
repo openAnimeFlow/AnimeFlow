@@ -48,6 +48,22 @@ void main() {
           same(bundle));
     });
 
+    test('$platform lightweight runs only CNN S restoration and upscaling',
+        () async {
+      debugDefaultTargetPlatformOverride = platform;
+      final bundle =
+          await VideoPlayerUpscaleShaders.load(UpscalePreset.lightweight);
+      final json = jsonDecode(bundle.encoded) as Map<String, dynamic>;
+      final passes = json['passes'] as List<dynamic>;
+      expect(passes.map((pass) => pass['source']), [
+        ...List.filled(4, 'Anime4K_Restore_CNN_S.glsl'),
+        ...List.filled(5, 'Anime4K_Upscale_CNN_x2_S.glsl'),
+      ]);
+      for (final pass in passes) {
+        expect(json['shaders'][pass['asset']], isNotEmpty);
+      }
+    });
+
     test('$platform caches FSR separately and runs EASU before RCAS', () async {
       debugDefaultTargetPlatformOverride = platform;
       final android = platform == TargetPlatform.android;

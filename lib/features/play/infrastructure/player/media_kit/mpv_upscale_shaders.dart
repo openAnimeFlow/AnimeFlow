@@ -12,6 +12,7 @@ class MpvUpscaleShaders {
   Future<String> resolve(UpscalePreset preset) async {
     final shaders = switch (preset) {
       UpscalePreset.off => const <String>[],
+      UpscalePreset.lightweight => _lightweightShaders,
       UpscalePreset.efficiency => _efficiencyShaders,
       UpscalePreset.quality => _qualityShaders,
       UpscalePreset.lowPower => _fsr,
@@ -38,7 +39,12 @@ const List<String> _qualityShaders = [
   'Anime4K_Upscale_CNN_x2_M.glsl'
 ];
 
-/// 超分辨率滤镜 (轻量)
+const List<String> _lightweightShaders = [
+  'Anime4K_Restore_CNN_S.glsl',
+  'Anime4K_Upscale_CNN_x2_S.glsl',
+];
+
+/// 超分辨率滤镜 (效率)
 const List<String> _efficiencyShaders = [
   'Anime4K_Clamp_Highlights.glsl',
   'Anime4K_Restore_CNN_M.glsl',

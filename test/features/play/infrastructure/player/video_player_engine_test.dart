@@ -161,6 +161,8 @@ void main() {
         expect(
             effect.shaderBundle!.encoded, isNot(contains('#version 300 es')));
       }
+      await engine.setUpscalePreset(UpscalePreset.lightweight);
+      expect(platform.effects.last, VideoEffectType.shaderBundle);
       await engine.setUpscalePreset(UpscalePreset.efficiency);
       expect(platform.effects.last, VideoEffectType.shaderBundle);
       await engine.setUpscalePreset(UpscalePreset.off);

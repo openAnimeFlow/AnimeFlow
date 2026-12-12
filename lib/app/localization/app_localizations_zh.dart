@@ -12,6 +12,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get upscaleTitle => '超分辨率';
 
   @override
+  String get upscaleLightweight => '轻量档';
+
+  @override
   String get upscaleEfficiency => '效率档';
 
   @override
@@ -2795,6 +2798,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get upscaleTitle => '超分辨率';
+
+  @override
+  String get upscaleLightweight => '轻量档';
 
   @override
   String get upscaleEfficiency => '效率档';
@@ -5581,6 +5587,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get upscaleTitle => '超解析度';
 
   @override
+  String get upscaleLightweight => '輕量檔';
+
+  @override
   String get upscaleEfficiency => '效率檔';
 
   @override
@@ -8364,6 +8373,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get upscaleTitle => '超解析度';
+
+  @override
+  String get upscaleLightweight => '輕量檔';
 
   @override
   String get upscaleEfficiency => '效率檔';

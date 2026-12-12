@@ -7,7 +7,7 @@ import 'generate_android_anime4k.dart' show writeGenerated;
 
 void main(List<String> arguments) {
   final check = arguments.contains('--check');
-  for (final preset in ['efficiency', 'low_power']) {
+  for (final preset in ['efficiency', 'lightweight', 'low_power']) {
     generatePreset(preset, check);
   }
 }

@@ -59,6 +59,7 @@ class MediaKitEngine
         supportsScreenshot: true,
         supportedUpscalePresets: {
           UpscalePreset.lowPower,
+          UpscalePreset.lightweight,
           UpscalePreset.efficiency,
           UpscalePreset.quality,
         },

@@ -28,6 +28,7 @@ class VideoPlayerUpscaleShaders {
       );
     }
     final manifest = switch (preset) {
+      UpscalePreset.lightweight => 'lightweight',
       UpscalePreset.efficiency => 'efficiency',
       UpscalePreset.lowPower => 'low_power',
       _ => null,

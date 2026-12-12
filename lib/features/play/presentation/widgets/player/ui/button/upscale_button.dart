@@ -35,6 +35,8 @@ List<MenuItemButton> buildUpscaleMenuItems(
     UpscalePreset.off: l10n.off,
     if (capabilities.supportsUpscalePreset(UpscalePreset.lowPower))
       UpscalePreset.lowPower: l10n.upscaleLowPower,
+    if (capabilities.supportsUpscalePreset(UpscalePreset.lightweight))
+      UpscalePreset.lightweight: l10n.upscaleLightweight,
     UpscalePreset.efficiency: l10n.upscaleEfficiency,
     UpscalePreset.quality: l10n.upscaleQuality,
   };
@@ -67,7 +69,6 @@ class UpscaleButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),

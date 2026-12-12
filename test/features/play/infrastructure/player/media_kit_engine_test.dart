@@ -26,6 +26,7 @@ void main() {
         isTrue);
     await engine.initialize();
     await engine.setUpscalePreset(UpscalePreset.lowPower);
+    await engine.setUpscalePreset(UpscalePreset.lightweight);
     await engine.setUpscalePreset(UpscalePreset.efficiency);
     await engine.setUpscalePreset(UpscalePreset.off);
   });

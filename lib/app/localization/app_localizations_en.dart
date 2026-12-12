@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upscaleTitle => 'Upscaling';
 
   @override
+  String get upscaleLightweight => 'Lightweight';
+
+  @override
   String get upscaleEfficiency => 'Efficiency';
 
   @override

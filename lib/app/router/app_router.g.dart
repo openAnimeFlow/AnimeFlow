@@ -16,6 +16,7 @@ List<RouteBase> get $appRoutes => [
       $playRoute,
       $searchRoute,
       $calendarRoute,
+      $producersRoute,
       $charactersRoute,
       $characterInfoRoute,
       $playRecordRoute,
@@ -392,6 +393,41 @@ mixin $CalendarRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
         '/calendar',
+      );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $producersRoute => GoRouteData.$route(
+      path: '/producers',
+      hasOverriddenOnExit: false,
+      factory: $ProducersRoute._fromState,
+    );
+
+mixin $ProducersRoute on GoRouteData {
+  static ProducersRoute _fromState(GoRouterState state) => ProducersRoute(
+        subjectId: int.parse(state.uri.queryParameters['subject-id']!),
+      );
+
+  ProducersRoute get _self => this as ProducersRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+        '/producers',
+        queryParams: {
+          'subject-id': _self.subjectId.toString(),
+        },
       );
 
   @override

@@ -6,15 +6,16 @@ import 'dart:typed_data';
 import 'package:anime_flow/shared/navigation/args/character_info_extra.dart';
 import 'package:anime_flow/shared/navigation/args/info_route_extra.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
-import 'package:anime_flow/features/characters/presentation/providers/characters_args_provider.dart';
+import 'package:anime_flow/features/anime_info/composition/characters_query.dart';
+import 'package:anime_flow/features/anime_info/presentation/providers/characters_args_provider.dart';
 import 'package:anime_flow/features/character_info/presentation/providers/character_info_args_provider.dart';
 import 'package:anime_flow/core/network/clients/flow_client.dart';
 import 'package:anime_flow/core/network/core/dio_factory.dart';
 import 'package:anime_flow/core/settings/storage.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_provider.dart';
 import 'package:anime_flow/features/character_info/presentation/providers/character_info_provider.dart';
-import 'package:anime_flow/features/characters/data/repositories/character_repository.dart';
-import 'package:anime_flow/features/characters/presentation/providers/characters_provider.dart';
+import 'package:anime_flow/features/character_info/data/repositories/character_repository.dart';
+import 'package:anime_flow/features/anime_info/presentation/providers/characters_provider.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -138,8 +139,8 @@ void main() {
     expect(preview.toJson(), charactersJson);
     expect(list.characters.toJson(), charactersJson);
     expect(adapter.requests, hasLength(1));
-    final cached =
-        await createRepository().getCharacters(42, limit: 10, offset: 0);
+    final cached = await repositoryContainer.read(charactersQueryProvider)(42,
+        limit: 10, offset: 0);
     expect(cached.toJson(), charactersJson);
     expect(adapter.requests, hasLength(1));
     await c.read(charactersListProvider.notifier).loadMore();
@@ -188,9 +189,9 @@ void main() {
       (id: 42, limit: 10, offset: 10, type: null),
       (id: 42, limit: 10, offset: 0, type: 1),
     ]) {
-      await repository.getCharacters(args.id,
+      await repositoryContainer.read(charactersQueryProvider)(args.id,
           limit: args.limit, offset: args.offset, type: args.type);
-      await repository.getCharacters(args.id,
+      await repositoryContainer.read(charactersQueryProvider)(args.id,
           limit: args.limit, offset: args.offset, type: args.type);
     }
     expect(adapter.requests, hasLength(5));

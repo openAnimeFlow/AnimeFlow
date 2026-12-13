@@ -37,7 +37,7 @@ final class CharactersListProvider
   CharactersList create() => CharactersList();
 }
 
-String _$charactersListHash() => r'2dad35c90ef59bdf45d4461cc6cd670aa266eab9';
+String _$charactersListHash() => r'45500f5485706c736927c3ce60446f7eeef9b7d1';
 
 abstract class _$CharactersList extends $AsyncNotifier<CharactersViewState> {
   FutureOr<CharactersViewState> build();

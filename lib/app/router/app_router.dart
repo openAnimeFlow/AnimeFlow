@@ -4,11 +4,12 @@ import 'package:anime_flow/features/shell/presentation/widgets/android_exit_scop
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/startup_page.dart';
 import 'package:anime_flow/features/anime_info/presentation/pages/anime_info_page.dart';
+import 'package:anime_flow/features/anime_info/presentation/pages/producers_page.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_provider.dart';
 import 'package:anime_flow/features/anime_preview/presentation/pages/anime_preview.dart';
 import 'package:anime_flow/features/calendar/presentation/pages/calendar_page.dart';
 import 'package:anime_flow/features/character_info/presentation/pages/character_info_page.dart';
-import 'package:anime_flow/features/characters/presentation/pages/characters_page.dart';
+import 'package:anime_flow/features/anime_info/presentation/pages/characters_page.dart';
 import 'package:anime_flow/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:anime_flow/features/auth/presentation/pages/login_page.dart';
 import 'package:anime_flow/features/download/presentation/pages/download_page.dart';
@@ -30,7 +31,7 @@ import 'package:anime_flow/shared/widgets/image_preview.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/shared/navigation/args/info_route_extra.dart';
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
-import 'package:anime_flow/features/characters/presentation/providers/characters_args_provider.dart';
+import 'package:anime_flow/features/anime_info/presentation/providers/characters_args_provider.dart';
 import 'package:anime_flow/features/character_info/presentation/providers/character_info_args_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/shared/navigation/app_route_observer.dart';
@@ -269,6 +270,17 @@ class CalendarRoute extends GoRouteData with $CalendarRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const CalendarPage();
+}
+
+@TypedGoRoute<ProducersRoute>(path: '/producers')
+class ProducersRoute extends GoRouteData with $ProducersRoute {
+  const ProducersRoute({required this.subjectId});
+
+  final int subjectId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ProducersPage(subjectId: subjectId);
 }
 
 @TypedGoRoute<CharactersRoute>(path: '/characters')

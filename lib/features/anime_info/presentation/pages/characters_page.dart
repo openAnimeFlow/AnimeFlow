@@ -1,9 +1,11 @@
+import 'package:anime_flow/features/anime_info/presentation/widgets/portrait_card_skeleton.dart';
 import 'package:anime_flow/shared/models/bangumi/actor_item.dart';
-import 'package:anime_flow/features/characters/presentation/providers/characters_provider.dart';
+import 'package:anime_flow/features/anime_info/presentation/providers/characters_provider.dart';
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:anime_flow/shared/navigation/args/character_info_extra.dart';
 import 'package:anime_flow/core/utils/bgm_utils.dart';
 import 'package:anime_flow/shared/widgets/animation_network_image.dart';
+import 'package:anime_flow/shared/widgets/no_more_indicator.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +95,7 @@ class _CharacterPageState extends State<CharacterPage> {
                       ),
                       data: (viewState) {
                         final charactersData = viewState.characters;
+                        final skeletonCount = viewState.isLoadingMore ? 3 : 0;
                         if (charactersData.data.isEmpty) {
                           return Center(
                             child: Text(l10n.noCharacters),
@@ -112,48 +115,53 @@ class _CharacterPageState extends State<CharacterPage> {
                               );
                         });
 
-                        return GridView.builder(
+                        return CustomScrollView(
                           controller: _scrollController,
-                          padding: EdgeInsets.fromLTRB(
-                            sidePadding + safePadding.left,
-                            10,
-                            sidePadding + safePadding.right,
-                            10 + safePadding.bottom,
-                          ),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            mainAxisExtent: itemHeight,
-                          ),
-                          itemCount: charactersData.data.length + 1,
-                          itemBuilder: (context, index) {
-                            if (index == charactersData.data.length) {
-                              return SizedBox(
-                                height: itemHeight,
-                                child: viewState.hasMore
-                                    ? viewState.isLoadingMore
-                                        ? const Center(
-                                            child: CircularProgressIndicator(),
-                                          )
-                                        : const SizedBox.shrink()
-                                    : Center(
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Text(l10n.noMore),
-                                        ),
-                                      ),
-                              );
-                            }
-
-                            final characterData = charactersData.data[index];
-                            return _buildCharacterCard(
-                              context,
-                              characterData,
-                              itemHeight,
-                            );
-                          },
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                sidePadding + safePadding.left,
+                                10,
+                                sidePadding + safePadding.right,
+                                10 + safePadding.bottom,
+                              ),
+                              sliver: SliverMainAxisGroup(slivers: [
+                                SliverGrid.builder(
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                    mainAxisExtent: itemHeight,
+                                  ),
+                                  itemCount: charactersData.data.length +
+                                      skeletonCount,
+                                  itemBuilder: (context, index) {
+                                    if (index >= charactersData.data.length) {
+                                      final offset =
+                                          index - charactersData.data.length;
+                                      return Semantics(
+                                        label:
+                                            offset == 0 ? l10n.loading : null,
+                                        child:
+                                            PortraitCardSkeleton(index: offset),
+                                      );
+                                    }
+                                    final characterData =
+                                        charactersData.data[index];
+                                    return _buildCharacterCard(
+                                      context,
+                                      characterData,
+                                      itemHeight,
+                                    );
+                                  },
+                                ),
+                                if (!viewState.hasMore)
+                                  const SliverToBoxAdapter(
+                                      child: NoMoreIndicator()),
+                              ]),
+                            ),
+                          ],
                         );
                       },
                     );

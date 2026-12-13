@@ -37,7 +37,7 @@ final class AnimeInfoProvider
   AnimeInfo create() => AnimeInfo();
 }
 
-String _$animeInfoHash() => r'ee212d46069c87b1071eaede8ecb86a1b5f99ee9';
+String _$animeInfoHash() => r'cb7e5593f35c4d8655d95e8ae46ad503f2016d09';
 
 abstract class _$AnimeInfo extends $StreamNotifier<SubjectsInfoItem> {
   Stream<SubjectsInfoItem> build();
@@ -128,7 +128,7 @@ final class SubjectCommentsProvider
   SubjectComments create() => SubjectComments();
 }
 
-String _$subjectCommentsHash() => r'8f088ac01170663a21ddebce5915306bb6f8bd42';
+String _$subjectCommentsHash() => r'39cd0a89e816ff3e15eac7defce62cf59a452133';
 
 abstract class _$SubjectComments
     extends $AsyncNotifier<SubjectCommentsViewState> {
@@ -180,7 +180,7 @@ final class SubjectRelatedProvider
   SubjectRelated create() => SubjectRelated();
 }
 
-String _$subjectRelatedHash() => r'eaaa843c7af504c9c4b9271db75acc06a1b1aa75';
+String _$subjectRelatedHash() => r'1a3058bb7a31ea4510f3acebc31e208c37e8f980';
 
 ///相关条目
 
@@ -232,7 +232,7 @@ final class SubjectCharactersProvider
   SubjectCharacters create() => SubjectCharacters();
 }
 
-String _$subjectCharactersHash() => r'219f71dc0d49953304a59cd5c3a672ab3a5d49dd';
+String _$subjectCharactersHash() => r'cc27ad3d7978f2c65ac870ffcf0113e264c55745';
 
 ///条目角色信息
 
@@ -283,7 +283,7 @@ final class SubjectProducersProvider
   SubjectProducers create() => SubjectProducers();
 }
 
-String _$subjectProducersHash() => r'5511e9e4dfdc35111578a175fc1535c6cb8b11aa';
+String _$subjectProducersHash() => r'87f970969ac2d750a7c9d04ac5f6d6890afdb75c';
 
 ///番剧制作人信息
 

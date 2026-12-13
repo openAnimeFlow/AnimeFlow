@@ -5,6 +5,7 @@ import 'package:anime_flow/core/settings/storage.dart';
 import 'package:anime_flow/features/anime_info/data/datasources/anime_info_local_data_source.dart';
 import 'package:anime_flow/features/anime_info/data/datasources/anime_info_remote_data_source.dart';
 import 'package:anime_flow/features/user/user_events.dart';
+import 'package:anime_flow/shared/models/bangumi/actor_item.dart';
 import 'package:anime_flow/shared/models/bangumi/producers_item.dart';
 import 'package:anime_flow/shared/models/bangumi/related_subjects_item.dart';
 import 'package:anime_flow/shared/models/bangumi/subject_comments_item.dart';
@@ -231,6 +232,25 @@ class AnimeInfoRepository extends _$AnimeInfoRepository {
         load: () => _remote.getRelated(subjectId,
             limit: limit, offset: offset, type: type, cancelToken: cancelToken),
         fromJson: SubjectRelationItem.fromJson,
+        toJson: (item) => item.toJson(),
+        cancelToken: cancelToken,
+        forceRefresh: forceRefresh,
+      );
+
+  Future<CharactersItem> getCharacters(
+    int subjectId, {
+    required int limit,
+    required int offset,
+    int? type,
+    CancelToken? cancelToken,
+    bool forceRefresh = false,
+  }) =>
+      JsonResponseCache.get(
+        Storage.characterDataCache,
+        jsonEncode(['subjectCharacters', subjectId, limit, offset, type]),
+        load: () => _remote.getCharacters(subjectId,
+            limit: limit, offset: offset, type: type, cancelToken: cancelToken),
+        fromJson: CharactersItem.fromJson,
         toJson: (item) => item.toJson(),
         cancelToken: cancelToken,
         forceRefresh: forceRefresh,

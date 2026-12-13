@@ -4,7 +4,7 @@ import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/core/network/api/api.dart';
 
 import 'package:anime_flow/features/anime_info/data/repositories/anime_info_repository.dart';
-import 'package:anime_flow/features/characters/data/repositories/character_repository.dart';
+import 'package:anime_flow/features/anime_info/composition/characters_query.dart';
 import 'package:anime_flow/features/user/user_events.dart';
 import 'package:anime_flow/shared/models/flow/collection_update_result.dart';
 import 'package:anime_flow/shared/models/bangumi/actor_item.dart';
@@ -330,10 +330,10 @@ class SubjectCharacters extends _$SubjectCharacters {
   @override
   Future<CharactersItem> build() async {
     final subjectId = ref.watch(animeInfoArgsProvider.select((e) => e.id));
-    final repository = ref.watch(characterRepositoryProvider.notifier);
+    final query = ref.watch(charactersQueryProvider);
     final cancelToken = _requestCancelToken(ref);
     return _loadSection(
-      () => repository.getCharacters(
+      () => query(
         subjectId,
         limit: 10,
         offset: 0,

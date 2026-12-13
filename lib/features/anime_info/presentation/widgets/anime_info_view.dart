@@ -572,14 +572,21 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
                             ),
                           ),
                           if (images.length > 10)
-                            IconButton(
+                            TextButton(
                               onPressed: () => appNavigatorOf(context)
                                   .openAnimePreview<void>(
                                 images: images,
                                 title: subjectName,
                               ),
-                              icon: const Icon(
-                                Icons.keyboard_double_arrow_right_outlined,
+                              child: Row(
+                                children: [
+                                  Text(
+                                    l10n.viewMore,
+                                  ),
+                                  const Icon(
+                                    Icons.keyboard_double_arrow_right_outlined,
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -640,7 +647,6 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
             return characters.maybeWhen(
               data: (result) {
                 if (result.total <= 0) return const SizedBox.shrink();
-                final detailsColor = Theme.of(context).disabledColor;
                 return _buildContainer(
                   context,
                   Column(
@@ -657,26 +663,15 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          InkWell(
-                            onTap: () => appNavigatorOf(context)
+                          TextButton(
+                            onPressed: () => appNavigatorOf(context)
                                 .openCharacters<void>(subjectsId: subjectId),
                             child: Row(
                               children: [
-                                Text(
-                                  l10n.viewDetails,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: detailsColor,
-                                  ),
-                                ),
-                                RotatedBox(
-                                  quarterTurns: 3,
-                                  child: Icon(
-                                    Icons.keyboard_double_arrow_down_rounded,
-                                    color: detailsColor,
-                                    size: 25,
-                                  ),
+                                Text(l10n.viewMore),
+                                const Icon(
+                                  Icons.keyboard_double_arrow_right_outlined,
+                                  size: 25,
                                 ),
                               ],
                             ),
@@ -697,15 +692,19 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
       // 制作人
       SliverToBoxAdapter(
         child: Consumer(
-          builder: (context, ref, _) =>
-              ref.watch(subjectProducersProvider).maybeWhen(
-                    data: (result) {
-                      if (result.total <= 0) return const SizedBox.shrink();
-                      return _buildContainer(
-                        context,
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 10,
+          builder: (context, ref, _) => ref
+              .watch(subjectProducersProvider)
+              .maybeWhen(
+                data: (result) {
+                  if (result.total <= 0) return const SizedBox.shrink();
+                  return _buildContainer(
+                    context,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 10,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               l10n.producersTitle,
@@ -714,13 +713,31 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
                                 fontWeight: fontWeightTitle,
                               ),
                             ),
-                            ProducersView(producers: result.data),
+                            if (result.total > 10)
+                              TextButton(
+                                onPressed: () =>
+                                    appNavigatorOf(context).openProducers<void>(
+                                  subjectId: ref.read(animeInfoArgsProvider).id,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(l10n.viewMore),
+                                    const Icon(
+                                        Icons
+                                            .keyboard_double_arrow_right_outlined,
+                                        size: 25)
+                                  ],
+                                ),
+                              ),
                           ],
                         ),
-                      );
-                    },
-                    orElse: () => const SizedBox.shrink(),
-                  ),
+                        ProducersView(producers: result.data),
+                      ],
+                    ),
+                  );
+                },
+                orElse: () => const SizedBox.shrink(),
+              ),
         ),
       ),
       // 相关条目

@@ -1,7 +1,7 @@
-import 'package:anime_flow/features/characters/data/repositories/character_repository.dart';
+import 'package:anime_flow/features/anime_info/composition/characters_query.dart';
 import 'package:dio/dio.dart';
 import 'package:anime_flow/shared/models/bangumi/actor_item.dart';
-import 'package:anime_flow/features/characters/presentation/providers/characters_args_provider.dart';
+import 'package:anime_flow/features/anime_info/presentation/providers/characters_args_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'characters_provider.g.dart';
@@ -39,14 +39,13 @@ class CharactersList extends _$CharactersList {
     _loadMoreScheduled = false;
     _autoFillScheduled = false;
     _forceRefresh = !ref.isFirstBuild;
-    final characters =
-        await ref.watch(characterRepositoryProvider.notifier).getCharacters(
-              subjectId,
-              limit: _pageSize,
-              offset: 0,
-              cancelToken: token,
-              forceRefresh: _forceRefresh,
-            );
+    final characters = await ref.watch(charactersQueryProvider)(
+      subjectId,
+      limit: _pageSize,
+      offset: 0,
+      cancelToken: token,
+      forceRefresh: _forceRefresh,
+    );
     return CharactersViewState(characters: characters);
   }
 
@@ -112,14 +111,13 @@ class CharactersList extends _$CharactersList {
     try {
       final prev = current.characters;
       final subjectId = ref.read(charactersArgsProvider);
-      final result =
-          await ref.read(characterRepositoryProvider.notifier).getCharacters(
-                subjectId,
-                limit: _pageSize,
-                offset: prev.data.length,
-                cancelToken: token,
-                forceRefresh: _forceRefresh,
-              );
+      final result = await ref.read(charactersQueryProvider)(
+        subjectId,
+        limit: _pageSize,
+        offset: prev.data.length,
+        cancelToken: token,
+        forceRefresh: _forceRefresh,
+      );
       if (!ref.mounted || token.isCancelled) return;
       final merged = CharactersItem(
         data: [...prev.data, ...result.data],

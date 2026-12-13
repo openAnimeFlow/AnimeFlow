@@ -45,7 +45,7 @@ final class CharacterRepositoryProvider
 }
 
 String _$characterRepositoryHash() =>
-    r'43d42203f521c15e7db5d5c28e5f659ca6ba7cf9';
+    r'088aca34bf8b70e1eed1a54bbae53bc81675c8b2';
 
 /// 角色公开资料
 

@@ -68,6 +68,10 @@ class GoAppNavigator implements AppNavigator {
       _router.push<T>(CharactersRoute(subjectsId: subjectsId).location);
 
   @override
+  Future<T?> openProducers<T>({required int subjectId}) =>
+      _router.push<T>(ProducersRoute(subjectId: subjectId).location);
+
+  @override
   Future<T?> openCharacterInfo<T>({
     required int id,
     required String name,

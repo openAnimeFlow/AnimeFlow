@@ -34,6 +34,7 @@ abstract interface class AppNavigator {
   Future<T?> openAnimeInfoFromExtra<T>(InfoRouteExtra extra);
   Future<T?> openPlay<T>(PlayRouteExtra args);
   Future<T?> openCharacters<T>({required int subjectsId});
+  Future<T?> openProducers<T>({required int subjectId});
   Future<T?> openCharacterInfo<T>({
     required int id,
     required String name,

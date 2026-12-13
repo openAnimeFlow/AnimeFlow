@@ -505,12 +505,6 @@ abstract class AppLocalizations {
   /// **'搜索动漫番剧...'**
   String get searchAnimeHint;
 
-  /// No description provided for @playHistorySection.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'播放记录'**
-  String get playHistorySection;
-
   /// No description provided for @viewMore.
   ///
   /// In zh_Hans, this message translates to:
@@ -980,11 +974,11 @@ abstract class AppLocalizations {
   /// **'筛选壁纸'**
   String get filterWallpapers;
 
-  /// No description provided for @wallpaperSortLabel.
+  /// No description provided for @sortLabel.
   ///
   /// In zh_Hans, this message translates to:
   /// **'排序方式'**
-  String get wallpaperSortLabel;
+  String get sortLabel;
 
   /// No description provided for @wallpaperKeywordHint.
   ///
@@ -1261,12 +1255,6 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'默认'**
   String get defaultSort;
-
-  /// No description provided for @newestSort.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'最新'**
-  String get newestSort;
 
   /// No description provided for @commentsAction.
   ///
@@ -1574,11 +1562,11 @@ abstract class AppLocalizations {
   /// **'播放中'**
   String get playbackInfoPlaying;
 
-  /// No description provided for @playbackInfoPaused.
+  /// No description provided for @paused.
   ///
   /// In zh_Hans, this message translates to:
   /// **'已暂停'**
-  String get playbackInfoPaused;
+  String get paused;
 
   /// No description provided for @playbackInfoCompleted.
   ///
@@ -1772,23 +1760,11 @@ abstract class AppLocalizations {
   /// **'筛选收藏'**
   String get filterCollection;
 
-  /// No description provided for @collectionSortLabel.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'排序方式'**
-  String get collectionSortLabel;
-
   /// No description provided for @collectionSortWatch.
   ///
   /// In zh_Hans, this message translates to:
   /// **'最近'**
   String get collectionSortWatch;
-
-  /// No description provided for @resetCollectionFilters.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'重置'**
-  String get resetCollectionFilters;
 
   /// No description provided for @collectionKeywordHint.
   ///
@@ -2588,11 +2564,11 @@ abstract class AppLocalizations {
   /// **'下载模型'**
   String get danmakuFaceModelDownload;
 
-  /// No description provided for @danmakuFaceModelActive.
+  /// No description provided for @inUse.
   ///
   /// In zh_Hans, this message translates to:
   /// **'使用中'**
-  String get danmakuFaceModelActive;
+  String get inUse;
 
   /// No description provided for @danmakuFaceModelSelect.
   ///
@@ -3415,12 +3391,6 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'暂无已下载字体'**
   String get noDownloadedFonts;
-
-  /// No description provided for @fontInUse.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'使用中'**
-  String get fontInUse;
 
   /// No description provided for @applyFontAction.
   ///
@@ -4508,11 +4478,11 @@ abstract class AppLocalizations {
   /// **'已完成 {completed}/{total}'**
   String downloadTaskProgress(Object completed, Object total);
 
-  /// No description provided for @downloadQueued.
+  /// No description provided for @queued.
   ///
   /// In zh_Hans, this message translates to:
   /// **'排队中'**
-  String get downloadQueued;
+  String get queued;
 
   /// No description provided for @downloadResolving.
   ///
@@ -4537,12 +4507,6 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'已失败'**
   String get downloadFailedStatus;
-
-  /// No description provided for @downloadPausedStatus.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'已暂停'**
-  String get downloadPausedStatus;
 
   /// No description provided for @resetPassword.
   ///
@@ -4808,12 +4772,6 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'刷新后继续处理'**
   String get syncRefreshRequired;
-
-  /// No description provided for @syncQueued.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'排队中'**
-  String get syncQueued;
 
   /// No description provided for @syncWaitingConflict.
   ///
@@ -5301,12 +5259,6 @@ abstract class AppLocalizations {
   /// **'您可以在下方选择下载线路'**
   String get updateDownloadRouteHint;
 
-  /// No description provided for @startUpdateDownload.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'开始下载'**
-  String get startUpdateDownload;
-
   /// No description provided for @updatesHeroTitle.
   ///
   /// In zh_Hans, this message translates to:
@@ -5319,11 +5271,11 @@ abstract class AppLocalizations {
   /// **'查看 AnimeFlow 的版本记录与改进'**
   String get updatesHeroSubtitle;
 
-  /// No description provided for @updatesLatest.
+  /// No description provided for @latest.
   ///
   /// In zh_Hans, this message translates to:
   /// **'最新'**
-  String get updatesLatest;
+  String get latest;
 
   /// No description provided for @updatesHistory.
   ///
@@ -5360,12 +5312,6 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'有新版本时，更新信息会显示在这里'**
   String get updatesEmptyHint;
-
-  /// No description provided for @updatesReload.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'重新加载'**
-  String get updatesReload;
 
   /// No description provided for @updatesNoNotes.
   ///

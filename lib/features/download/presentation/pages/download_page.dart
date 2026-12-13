@@ -504,13 +504,13 @@ class _DownloadEpisodeTileState extends ConsumerState<_DownloadEpisodeTile> {
     double speed,
   ) {
     final status = switch (episode.status) {
-      DownloadStatus.pending => l10n.downloadQueued,
+      DownloadStatus.pending => l10n.queued,
       DownloadStatus.resolving => l10n.downloadResolving,
       DownloadStatus.downloading => l10n.downloadDownloadingStatus,
       DownloadStatus.completed => l10n.downloadCompletedStatus,
       DownloadStatus.failed => l10n.downloadFailedStatus,
-      DownloadStatus.paused => l10n.downloadPausedStatus,
-      _ => l10n.downloadQueued,
+      DownloadStatus.paused => l10n.paused,
+      _ => l10n.queued,
     };
     if (episode.status == DownloadStatus.completed) {
       final details = <String>[];

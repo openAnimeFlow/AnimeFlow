@@ -228,9 +228,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchAnimeHint => 'Search anime...';
 
   @override
-  String get playHistorySection => 'Play History';
-
-  @override
   String get viewMore => 'View More';
 
   @override
@@ -491,7 +488,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterWallpapers => 'Filter wallpapers';
 
   @override
-  String get wallpaperSortLabel => 'Sort by';
+  String get sortLabel => 'Sort by';
 
   @override
   String get wallpaperKeywordHint => 'Enter anime keywords';
@@ -650,9 +647,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get defaultSort => 'Default';
-
-  @override
-  String get newestSort => 'Newest';
 
   @override
   String get commentsAction => 'Comments';
@@ -819,7 +813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackInfoPlaying => 'Playing';
 
   @override
-  String get playbackInfoPaused => 'Paused';
+  String get paused => 'Paused';
 
   @override
   String get playbackInfoCompleted => 'Completed';
@@ -928,13 +922,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterCollection => 'Filter collections';
 
   @override
-  String get collectionSortLabel => 'Sort by';
-
-  @override
   String get collectionSortWatch => 'Recently watched';
-
-  @override
-  String get resetCollectionFilters => 'Reset';
 
   @override
   String get collectionKeywordHint => 'Enter collection keywords';
@@ -1357,7 +1345,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuFaceModelDownload => 'Download model';
 
   @override
-  String get danmakuFaceModelActive => 'In use';
+  String get inUse => 'In use';
 
   @override
   String get danmakuFaceModelSelect => 'Use this model';
@@ -1806,9 +1794,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noDownloadedFonts => 'No downloaded fonts';
-
-  @override
-  String get fontInUse => 'In use';
 
   @override
   String get applyFontAction => 'Apply';
@@ -2453,7 +2438,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get downloadQueued => 'Queued';
+  String get queued => 'Queued';
 
   @override
   String get downloadResolving => 'Resolving';
@@ -2466,9 +2451,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadFailedStatus => 'Failed';
-
-  @override
-  String get downloadPausedStatus => 'Paused';
 
   @override
   String get resetPassword => 'Reset password';
@@ -2622,9 +2604,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncRefreshRequired => 'Refresh to continue';
-
-  @override
-  String get syncQueued => 'Queued';
 
   @override
   String get syncWaitingConflict => 'Awaiting conflict resolution';
@@ -2886,9 +2865,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can choose a download route below.';
 
   @override
-  String get startUpdateDownload => 'Start download';
-
-  @override
   String get updatesHeroTitle => 'Every update makes\nthe experience better.';
 
   @override
@@ -2896,7 +2872,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Explore AnimeFlow releases and improvements';
 
   @override
-  String get updatesLatest => 'Latest';
+  String get latest => 'Latest';
 
   @override
   String get updatesHistory => 'Previous releases';
@@ -2915,9 +2891,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatesEmptyHint => 'New release notes will appear here';
-
-  @override
-  String get updatesReload => 'Reload';
 
   @override
   String get updatesNoNotes => 'No release notes';

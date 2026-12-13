@@ -82,7 +82,7 @@ class _PlayRecordViewState extends ConsumerState<PlayRecordView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  l10n.playHistorySection,
+                  l10n.playbackHistory,
                   style: const TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.bold,

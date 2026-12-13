@@ -332,7 +332,7 @@ class _EpisodeDownloadButtonState
       DownloadStatus.resolving => '${l10n.downloadResolving} · ${l10n.pause}',
       DownloadStatus.downloading =>
         '${l10n.downloadDownloadingStatus} · ${l10n.pause}',
-      DownloadStatus.pending => '${l10n.downloadQueued} · ${l10n.pause}',
+      DownloadStatus.pending => '${l10n.queued} · ${l10n.pause}',
       DownloadStatus.paused => l10n.resumeDownload,
       _ => l10n.downloadResources,
     };
@@ -365,7 +365,7 @@ class _EpisodeDownloadButtonState
                       backgroundColor:
                           Theme.of(context).colorScheme.surfaceContainerHighest,
                       semanticsLabel: paused
-                          ? l10n.downloadPausedStatus
+                          ? l10n.paused
                           : l10n.downloadDownloadingStatus,
                     ),
                   ),

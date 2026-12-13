@@ -474,7 +474,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
               Utils.formatBytes(installation.size),
               if (installation.apiVersion case final version?) 'API $version',
               if (entry.isActive)
-                l10n.danmakuFaceModelActive
+                l10n.inUse
               else if (installation.digest != null)
                 l10n.downloaded,
               if (installation.digest != null && !entry.canUseInstallation)

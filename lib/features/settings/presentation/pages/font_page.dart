@@ -526,7 +526,7 @@ class _FontListTile extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Text(
-              l10n.fontInUse,
+              l10n.inUse,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: colors.onSecondaryContainer,
               ),

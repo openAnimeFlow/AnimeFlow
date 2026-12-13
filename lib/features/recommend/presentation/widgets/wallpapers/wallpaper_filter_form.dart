@@ -136,7 +136,7 @@ class _WallpaperFilterFormState extends State<WallpaperFilterForm> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(l10n.wallpaperSortLabel, style: textTheme.labelLarge),
+            Text(l10n.sortLabel, style: textTheme.labelLarge),
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,

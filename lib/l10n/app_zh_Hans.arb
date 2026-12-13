@@ -84,7 +84,6 @@
   "anime": "动漫",
   "community": "社区",
   "searchAnimeHint": "搜索动漫番剧...",
-  "playHistorySection": "播放记录",
   "viewMore": "查看更多",
   "watchedProgress": "看到{episode}话 {progress}",
   "@watchedProgress": {"placeholders": {"episode": {}, "progress": {}}},
@@ -174,7 +173,7 @@
   "filter": "筛选",
   "resetFilters": "重置",
   "filterWallpapers": "筛选壁纸",
-  "wallpaperSortLabel": "排序方式",
+  "sortLabel": "排序方式",
   "wallpaperKeywordHint": "输入番剧关键词",
   "rankingEnd": "到底了",
   "rankingLoadFailed": "加载失败: {error}",
@@ -222,7 +221,6 @@
   "commentCount": "评论数 {count}",
   "commentLoadFailed": "评论加载失败",
   "defaultSort": "默认",
-  "newestSort": "最新",
   "commentsAction": "评论",
   "danmakuSource": "弹幕源:",
   "totalDanmaku": "总装填({count})条弹幕",
@@ -274,7 +272,7 @@
   "playbackInfoInputRate": "实时输入",
   "playbackInfoIdle": "空闲",
   "playbackInfoPlaying": "播放中",
-  "playbackInfoPaused": "已暂停",
+  "paused": "已暂停",
   "playbackInfoCompleted": "已播完",
   "playbackInfoSwitchingKernel": "正在切换内核",
   "playbackInfoSoftwareDecoding": "软件解码",
@@ -307,9 +305,7 @@
   "cancelCollection": "取消收藏",
   "searchCollection": "搜索收藏",
   "filterCollection": "筛选收藏",
-  "collectionSortLabel": "排序方式",
   "collectionSortWatch": "最近",
-  "resetCollectionFilters": "重置",
   "collectionKeywordHint": "输入收藏关键词",
   "search": "搜索",
   "imageSearch": "图片搜索",
@@ -453,7 +449,7 @@
   "danmakuChineseConversion": "简繁转换",
   "danmakuFaceAnalysis": "弹幕避让",
   "danmakuFaceModelDownload": "下载模型",
-  "danmakuFaceModelActive": "使用中",
+  "inUse": "使用中",
   "danmakuFaceModelSelect": "使用此模型",
   "danmakuModelApiUnknown": "暂无法确认模型的 API 版本",
   "danmakuModelApiUnsupported": "此模型版本需要更新应用",
@@ -594,7 +590,6 @@
   "currentFontPreview": "当前效果",
   "onlineFonts": "在线字体",
   "noDownloadedFonts": "暂无已下载字体",
-  "fontInUse": "使用中",
   "applyFontAction": "应用",
   "fontMirrorLabel": "字体下载线路",
   "fontMirrorSubtitle": "用于字体列表、预览与下载",
@@ -785,12 +780,11 @@
   ,"@deleteDownloadTaskConfirmation": {"placeholders": {"episode": {}}}
   ,"downloadTaskProgress": "已完成 {completed}/{total}"
   ,"@downloadTaskProgress": {"placeholders": {"completed": {}, "total": {}}}
-  ,"downloadQueued": "排队中"
+  ,"queued": "排队中"
   ,"downloadResolving": "解析中"
   ,"downloadDownloadingStatus": "下载中"
   ,"downloadCompletedStatus": "已完成"
   ,"downloadFailedStatus": "已失败"
-  ,"downloadPausedStatus": "已暂停"
   ,"resetPassword": "重置密码"
   ,"newPassword": "新密码"
   ,"backToLogin": "返回登录"
@@ -864,7 +858,6 @@
   "syncAccepted": "选择已接收，后台正在处理。可关闭此窗口，稍后查看结果。",
   "syncResolveFailed": "部分选择可能已接收。请刷新核对；变化的条目需重新选择。",
   "syncRefreshRequired": "刷新后继续处理",
-  "syncQueued": "排队中",
   "syncWaitingConflict": "等待处理冲突",
   "syncPartialFailed": "部分失败",
   "syncCancelled": "已取消",
@@ -956,17 +949,15 @@
   "rulesMirrorSubtitle": "用于规则列表、下载与更新",
   "updateDownloadRoute": "下载线路",
   "updateDownloadRouteHint": "您可以在下方选择下载线路",
-  "startUpdateDownload": "开始下载",
   "updatesHeroTitle": "每一次更新，\n都让体验更进一步。",
   "updatesHeroSubtitle": "查看 AnimeFlow 的版本记录与改进",
-  "updatesLatest": "最新",
+  "latest": "最新",
   "updatesHistory": "历史版本",
   "updatesScrollHint": "向下滚动查看更多",
   "updatesErrorTitle": "暂时无法获取更新",
   "updatesErrorHint": "请检查网络连接，然后重试",
   "updatesEmptyTitle": "还没有更新记录",
   "updatesEmptyHint": "有新版本时，更新信息会显示在这里",
-  "updatesReload": "重新加载",
   "updatesNoNotes": "暂无更新说明",
   "updatesViewGithub": "查看 GitHub 版本"
 }

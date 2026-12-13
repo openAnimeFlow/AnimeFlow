@@ -229,7 +229,7 @@ class _CommentsViewState extends ConsumerState<CommentsView>
                         Text(
                           switch (order) {
                             _CommentSort.oldest => l10n.defaultSort,
-                            _CommentSort.newest => l10n.newestSort,
+                            _CommentSort.newest => l10n.latest,
                           },
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

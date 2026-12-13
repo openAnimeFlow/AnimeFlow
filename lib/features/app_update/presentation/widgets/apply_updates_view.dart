@@ -246,7 +246,7 @@ class _ApplyUpdatesViewState extends State<ApplyUpdatesView> {
                         },
                         child: Text(widget.supportsDownloadRoutes &&
                                 _showDownloadRouteHint
-                            ? l10n.startUpdateDownload
+                            ? l10n.startDownload
                             : l10n.updateNow),
                       ),
                   ],

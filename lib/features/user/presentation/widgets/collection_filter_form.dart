@@ -98,7 +98,7 @@ class _CollectionFilterFormState extends State<CollectionFilterForm> {
                   onSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),
-                Text(l10n.collectionSortLabel, style: textTheme.labelLarge),
+                Text(l10n.sortLabel, style: textTheme.labelLarge),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 8,
@@ -121,7 +121,7 @@ class _CollectionFilterFormState extends State<CollectionFilterForm> {
                   children: [
                     TextButton(
                       onPressed: _reset,
-                      child: Text(l10n.resetCollectionFilters),
+                      child: Text(l10n.resetFilters),
                     ),
                     TextButton(
                       onPressed: () {

@@ -220,7 +220,7 @@ class _PlaybackInfoPage extends ConsumerWidget {
       ) =>
         l10n.loading,
       (_, _, PlaybackPhase.playing) => l10n.playbackInfoPlaying,
-      (_, _, PlaybackPhase.paused) => l10n.playbackInfoPaused,
+      (_, _, PlaybackPhase.paused) => l10n.paused,
       (_, _, PlaybackPhase.completed) => l10n.playbackInfoCompleted,
     };
     final episodeTitle = info.episodeTitle?.trim();

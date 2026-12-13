@@ -278,7 +278,7 @@ class _BangumiCollectionSyncSectionState
       case BgmCollectionSyncStatus.idle:
         return l10n.syncStatusIdle;
       case BgmCollectionSyncStatus.queued:
-        return l10n.syncQueued;
+        return l10n.queued;
       case BgmCollectionSyncStatus.waitingConflict:
         return l10n.syncWaitingConflict;
       case BgmCollectionSyncStatus.partialFailed:

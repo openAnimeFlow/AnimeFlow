@@ -82,7 +82,6 @@
   "anime": "動畫",
   "community": "社區",
   "searchAnimeHint": "搜尋動畫番組...",
-  "playHistorySection": "播放記錄",
   "viewMore": "查看更多",
   "watchedProgress": "看到{episode}話 {progress}",
   "@watchedProgress": {"placeholders": {"episode": {}, "progress": {}}},
@@ -172,7 +171,7 @@
   "filter": "篩選",
   "resetFilters": "重設",
   "filterWallpapers": "篩選壁紙",
-  "wallpaperSortLabel": "排序方式",
+  "sortLabel": "排序方式",
   "wallpaperKeywordHint": "輸入番劇關鍵詞",
   "rankingEnd": "到底了",
   "rankingLoadFailed": "載入失敗: {error}",
@@ -220,7 +219,6 @@
   "commentCount": "評論數 {count}",
   "commentLoadFailed": "評論載入失敗",
   "defaultSort": "預設",
-  "newestSort": "最新",
   "commentsAction": "評論",
   "danmakuSource": "彈幕來源:",
   "totalDanmaku": "總載入({count})條彈幕",
@@ -272,7 +270,7 @@
   "playbackInfoInputRate": "即時輸入",
   "playbackInfoIdle": "閒置",
   "playbackInfoPlaying": "播放中",
-  "playbackInfoPaused": "已暫停",
+  "paused": "已暫停",
   "playbackInfoCompleted": "已播畢",
   "playbackInfoSwitchingKernel": "正在切換內核",
   "playbackInfoSoftwareDecoding": "軟件解碼",
@@ -305,9 +303,7 @@
   "cancelCollection": "取消收藏",
   "searchCollection": "搜尋收藏",
   "filterCollection": "篩選收藏",
-  "collectionSortLabel": "排序方式",
   "collectionSortWatch": "最近",
-  "resetCollectionFilters": "重設",
   "collectionKeywordHint": "輸入收藏關鍵字",
   "search": "搜尋",
   "imageSearch": "圖片搜尋",
@@ -451,7 +447,7 @@
   "danmakuChineseConversion": "簡繁轉換",
   "danmakuFaceAnalysis": "彈幕避讓",
   "danmakuFaceModelDownload": "下載模型",
-  "danmakuFaceModelActive": "使用中",
+  "inUse": "使用中",
   "danmakuFaceModelSelect": "使用此模型",
   "danmakuModelApiUnknown": "暫時無法確認模型的 API 版本",
   "danmakuModelApiUnsupported": "此模型版本需要更新應用程式",
@@ -590,7 +586,6 @@
   "currentFontPreview": "目前效果",
   "onlineFonts": "線上字型",
   "noDownloadedFonts": "尚未下載任何字型",
-  "fontInUse": "使用中",
   "applyFontAction": "套用",
   "fontMirrorLabel": "字型下載線路",
   "fontMirrorSubtitle": "用於字型列表、預覽與下載",
@@ -755,12 +750,11 @@
   ,"@deleteDownloadTaskConfirmation": {"placeholders": {"episode": {}}}
   ,"downloadTaskProgress": "已完成 {completed}/{total}"
   ,"@downloadTaskProgress": {"placeholders": {"completed": {}, "total": {}}}
-  ,"downloadQueued": "排隊中"
+  ,"queued": "排隊中"
   ,"downloadResolving": "解析中"
   ,"downloadDownloadingStatus": "下載中"
   ,"downloadCompletedStatus": "已完成"
   ,"downloadFailedStatus": "已失敗"
-  ,"downloadPausedStatus": "已暫停"
   ,"downloadNotificationTitle": "AnimeFlow 下載"
   ,"downloadNotificationStatus": "正在下載 {active} 個任務 · 已完成 {completed}/{total} · {speed}"
   ,"@downloadNotificationStatus": {"placeholders": {"active": {}, "completed": {}, "total": {}, "speed": {}}}
@@ -855,7 +849,6 @@
   "syncAccepted": "選擇已接收，背景正在處理。可關閉此視窗，稍後查看結果。",
   "syncResolveFailed": "部分選擇可能已接收。請重新整理核對；變更的項目需重新選擇。",
   "syncRefreshRequired": "重新整理後繼續處理",
-  "syncQueued": "排隊中",
   "syncWaitingConflict": "等待處理衝突",
   "syncPartialFailed": "部分失敗",
   "syncCancelled": "已取消",
@@ -946,17 +939,15 @@
   "rulesMirrorSubtitle": "用於規則列表、下載與更新",
   "updateDownloadRoute": "下載線路",
   "updateDownloadRouteHint": "您可以在下方選擇下載線路",
-  "startUpdateDownload": "開始下載",
   "updatesHeroTitle": "每一次更新，\n都讓體驗更進一步。",
   "updatesHeroSubtitle": "查看 AnimeFlow 的版本記錄與改進",
-  "updatesLatest": "最新",
+  "latest": "最新",
   "updatesHistory": "歷史版本",
   "updatesScrollHint": "向下捲動查看更多",
   "updatesErrorTitle": "暫時無法取得更新",
   "updatesErrorHint": "請檢查網絡連線，然後重試",
   "updatesEmptyTitle": "還沒有更新記錄",
   "updatesEmptyHint": "有新版本時，更新資訊會顯示在這裡",
-  "updatesReload": "重新載入",
   "updatesNoNotes": "暫無更新說明",
   "updatesViewGithub": "查看 GitHub 版本"
 }

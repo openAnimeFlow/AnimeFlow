@@ -350,7 +350,7 @@ class _ReleaseCard extends StatelessWidget {
                                   decoration: BoxDecoration(
                                       color: colors.primaryContainer,
                                       borderRadius: BorderRadius.circular(20)),
-                                  child: Text(l10n.updatesLatest,
+                                  child: Text(l10n.latest,
                                       style: TextStyle(
                                           color: colors.onPrimaryContainer,
                                           fontSize: 11,
@@ -463,7 +463,7 @@ class _StatusView extends StatelessWidget {
           FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 18),
-              label: Text(AppLocalizations.of(context).updatesReload)),
+              label: Text(AppLocalizations.of(context).reload)),
         ]),
       ))),
     );

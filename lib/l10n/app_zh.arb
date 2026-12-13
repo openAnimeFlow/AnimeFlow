@@ -10,27 +10,27 @@
   "pageSettings": "页面设置",
   "startupPage": "启动默认页面",
   "startupPageDescription": "选择应用启动时默认展示的页面，下次启动时生效。",
-  "wallpaperImageSize": "圖片尺寸",
-  "wallpaperBackdrop": "橫向劇照",
-  "wallpaperPoster": "直向海報",
-  "wallpaperImageCount": "共 {count} 張圖片",
-  "favoriteWallpapers": "收藏桌布",
-  "favoriteWallpapersSubtitle": "把喜歡的畫面，留在這裡。",
-  "favoriteWallpapersCount": "{count} 個番劇",
-  "favoriteWallpapersEmpty": "還沒有收藏的桌布",
-  "favoriteWallpapersRemoveConfirm": "確定取消收藏「{name}」嗎？",
-  "favoriteWallpapersEmptyHint": "在桌布詳情中收藏喜歡的畫面",
-  "favoriteWallpapersExplore": "去探索",
-  "favoriteWallpapersLoadMore": "載入更多",
-  "wallpaperDownload": "下載桌布",
+  "wallpaperImageSize": "图片尺寸",
+  "wallpaperBackdrop": "横向剧照",
+  "wallpaperPoster": "竖向海报",
+  "wallpaperImageCount": "共 {count} 张图片",
+  "favoriteWallpapers": "收藏壁纸",
+  "favoriteWallpapersSubtitle": "把喜欢的画面，留在这里。",
+  "favoriteWallpapersCount": "{count} 个番剧",
+  "favoriteWallpapersEmpty": "还没有收藏的壁纸",
+  "favoriteWallpapersRemoveConfirm": "确定取消收藏「{name}」吗？",
+  "favoriteWallpapersEmptyHint": "在壁纸详情中收藏喜欢的画面",
+  "favoriteWallpapersExplore": "去发现",
+  "favoriteWallpapersLoadMore": "加载更多",
+  "wallpaperDownload": "下载壁纸",
   "wallpaperShare": "分享",
-  "wallpaperCopyLink": "複製連結",
-  "wallpaperMore": "更多桌布",
-  "wallpaperViewAnime": "查看動畫",
-  "wallpaperPrevious": "上一張",
-  "wallpaperNext": "下一張",
-  "wallpaperThumbnail": "第 {index} 張圖片",
-  "wallpaperActionFailed": "操作失敗，請重試",
+  "wallpaperCopyLink": "复制链接",
+  "wallpaperMore": "更多壁纸",
+  "wallpaperViewAnime": "查看番剧",
+  "wallpaperPrevious": "上一张",
+  "wallpaperNext": "下一张",
+  "wallpaperThumbnail": "第 {index} 张图片",
+  "wallpaperActionFailed": "操作失败，请重试",
   "@wallpaperImageCount": {
     "placeholders": {
       "count": {
@@ -46,13 +46,13 @@
     }
   }
 ,
-  "wallpapers": "壁紙",
-  "changePassword": "修改密碼",
-  "oldPassword": "舊密碼",
-  "enterOldPassword": "請輸入舊密碼",
-  "changePasswordDescription": "修改成功後，所有裝置的登入工作階段都會失效，請使用新密碼重新登入。",
-  "passwordChangeSuccess": "密碼修改成功，請使用新密碼重新登入",
-  "passwordChangeFailed": "修改密碼失敗，請重試",
+  "wallpapers": "壁纸",
+  "changePassword": "修改密码",
+  "oldPassword": "旧密码",
+  "enterOldPassword": "请输入旧密码",
+  "changePasswordDescription": "修改成功后，所有设备的登录会话都会失效，请使用新密码重新登录。",
+  "passwordChangeSuccess": "密码修改成功，请使用新密码重新登录",
+  "passwordChangeFailed": "修改密码失败，请重试",
   "@@locale": "zh",
   "generalSettingsTitle": "通用设置",
   "languageLabel": "语言",
@@ -82,78 +82,77 @@
   "anime": "动漫",
   "community": "社区",
   "searchAnimeHint": "搜索动漫番剧...",
-  "playHistorySection": "播放记录",
   "viewMore": "查看更多",
   "watchedProgress": "看到{episode}话 {progress}",
   "@watchedProgress": {"placeholders": {"episode": {}, "progress": {}}},
   "popularAnimeTitle": "热门动画",
-  "fitAuto": "自動填充",
-  "fitCrop": "裁切填充",
+  "fitAuto": "自动填充",
+  "fitCrop": "裁剪填充",
   "fitStretch": "拉伸填充",
-  "buffering": "正在緩衝...",
+  "buffering": "正在缓冲...",
   "loadFailed": "加载失败",
   "updateAvailable": "有版本更新",
-  "disableAutoUpdate": "取消自動更新",
-  "updateLater": "稍後更新",
-  "cancelDownload": "取消下載",
+  "disableAutoUpdate": "取消自动更新",
+  "updateLater": "稍后更新",
+  "cancelDownload": "取消下载",
   "updateNow": "立即更新",
-  "updateDownloadHint": "安裝包會在 GitHub 儲存庫中下載，部分地區網路速度較慢，請使用代理改善網路",
-  "downloading": "正在下載...",
-  "selectDownloadSource": "請選擇下載地址:",
-  "checkForUpdates": "檢查更新",
-  "checkingForUpdates": "正在檢查更新…",
-  "latestVersion": "目前已是最新版本",
-  "downloadFailed": "下載失敗",
-  "updateDownloadFailed": "更新下載失敗: {error}",
+  "updateDownloadHint": "安装包会在 GitHub 仓库中下载，国内网络速度较慢，请使用代理改善网络",
+  "downloading": "正在下载...",
+  "selectDownloadSource": "请选择下载地址:",
+  "checkForUpdates": "检查更新",
+  "checkingForUpdates": "正在检查更新…",
+  "latestVersion": "当前为最新版本",
+  "downloadFailed": "下载失败",
+  "updateDownloadFailed": "更新下载失败: {error}",
   "@updateDownloadFailed": {"placeholders": {"error": {}}},
-  "downloadCancelled": "下載已取消",
-  "downloadCancelledMessage": "已取消下載",
-  "downloadComplete": "下載完成",
-  "packageDownloaded": "安裝包已下載完成",
-  "openFailed": "開啟失敗",
-  "openFileManagerFailed": "無法開啟檔案管理器: {error}",
+  "downloadCancelled": "下载已取消",
+  "downloadCancelledMessage": "已取消下载",
+  "downloadComplete": "下载完成",
+  "packageDownloaded": "安装包已下载完成",
+  "openFailed": "打开失败",
+  "openFileManagerFailed": "无法打开文件管理器: {error}",
   "@openFileManagerFailed": {"placeholders": {"error": {}}},
-  "openPackageFolder": "開啟安裝包資料夾",
-  "openSourceLicense": "開源協議",
-  "noLicenseInfo": "暫無授權資訊",
+  "openPackageFolder": "打开安装包文件夹",
+  "openSourceLicense": "开源协议",
+  "noLicenseInfo": "暂无许可证信息",
   "reload": "重新加载",
   "todayBroadcast": "今日放送",
-  "animeScheduleTitle": "新番時間表",
+  "animeScheduleTitle": "新番时间表",
   "back": "返回",
-  "monday": "週一",
-  "tuesday": "週二",
-  "wednesday": "週三",
-  "thursday": "週四",
-  "friday": "週五",
-  "saturday": "週六",
-  "sunday": "週日",
-  "releaseCount": "{count} 部",
+  "monday": "周一",
+  "tuesday": "周二",
+  "wednesday": "周三",
+  "thursday": "周四",
+  "friday": "周五",
+  "saturday": "周六",
+  "sunday": "周日",
+  "releaseCount": "{count}部",
   "@releaseCount": {"placeholders": {"count": {}}},
-  "noUpdatesOnWeekday": "{weekday}無番劇更新",
+  "noUpdatesOnWeekday": "{weekday}无番剧更新",
   "@noUpdatesOnWeekday": {"placeholders": {"weekday": {}}},
-  "animeCount": "番劇數量",
-  "totalWatchers": "總觀看人數",
-  "communityOnlineTitle": "社區在線",
-  "communityOnlineSubtitle": "因為熱愛而相聚 · 與更多同好一起看番",
-  "communityOnlineVersionNotice": "社區在線僅展示 2.6.0+版本 的在線使用者",
-  "communityConnectionConnected": "已連接 · 即時更新",
-  "communityConnectionConnecting": "連接中",
-  "communityConnectionReconnecting": "重連中",
-  "communityConnectionError": "連接失敗",
-  "communityConnectionDisconnected": "未連接",
-  "communityConnectionRetry": "重試連接",
-  "watchingAnimeTitle": "正在觀看的番劇",
-  "watchingAnimeSummary": "共 {count} 部 · {viewers} 人正在觀看",
-  "communityOnlineSummary": "總在線 {total} 人 · 匿名 {anonymous} · 登入 {loggedIn}",
-  "totalOnlineUsers": "總人數",
+  "animeCount": "番剧数量",
+  "totalWatchers": "总观看人数",
+  "communityOnlineTitle": "社区在线",
+  "communityOnlineSubtitle": "因为热爱而相聚 · 与更多同好一起看番",
+  "communityOnlineVersionNotice": "社区在线仅展示 2.6.0+版本 的在线用户",
+  "communityConnectionConnected": "已连接 · 实时更新",
+  "communityConnectionConnecting": "连接中",
+  "communityConnectionReconnecting": "重连中",
+  "communityConnectionError": "连接失败",
+  "communityConnectionDisconnected": "未连接",
+  "communityConnectionRetry": "重试连接",
+  "watchingAnimeTitle": "正在观看的番剧",
+  "watchingAnimeSummary": "共 {count} 部 · {viewers} 人正在观看",
+  "communityOnlineSummary": "总在线 {total} 人 · 匿名 {anonymous} · 登录 {loggedIn}",
+  "totalOnlineUsers": "总人数",
   "anonymousUsers": "匿名",
-  "loggedInUsers": "登入",
+  "loggedInUsers": "登录",
   "watchingPeople": "{count} 人在看",
-  "noUsersWatchingAnime": "目前還沒有使用者正在觀看番劇",
+  "noUsersWatchingAnime": "当前还没有用户在观看番剧",
   "@watchingAnimeSummary": {"placeholders": {"count": {}, "viewers": {}}},
   "@communityOnlineSummary": {"placeholders": {"total": {}, "anonymous": {}, "loggedIn": {}}},
   "@watchingPeople": {"placeholders": {"count": {}}},
-  "averageRating": "平均評分",
+  "averageRating": "平均评分",
   "calendarSummary": "周{weekday}上映{releases}部,总{viewers}人收看",
   "@calendarSummary": {"placeholders": {"weekday": {}, "releases": {}, "viewers": {}}},
   "noUpdatesToday": "今日无番剧更新",
@@ -172,7 +171,7 @@
   "filter": "筛选",
   "resetFilters": "重置",
   "filterWallpapers": "筛选壁纸",
-  "wallpaperSortLabel": "排序方式",
+  "sortLabel": "排序方式",
   "wallpaperKeywordHint": "输入番剧关键词",
   "rankingEnd": "到底了",
   "rankingLoadFailed": "加载失败: {error}",
@@ -181,23 +180,23 @@
   "tagsTitle": "标签",
   "detailsTitle": "详情",
   "charactersTitle": "角色",
-  "charactersLoadFailed": "載入角色資訊失敗",
-  "noCharacters": "暫無角色資訊",
-  "characterWorks": "出演作品",
-  "backToTop": "返回頂部",
-  "noComments": "暫無吐槽",
-  "characterWorksLoadFailed": "載入出演作品失敗",
-  "noCharacterWorks": "暫無出演作品",
+  "charactersLoadFailed": "加载角色信息失败",
+  "noCharacters": "暂无角色信息",
+  "characterWorks": "出演",
+  "backToTop": "返回顶部",
+  "noComments": "暂无吐槽",
+  "characterWorksLoadFailed": "加载出演作品失败",
+  "noCharacterWorks": "暂无出演作品",
   "viewDetails": "查看详情",
   "producersTitle": "制作人",
   "relatedTitle": "关联条目",
   "commentsTitle": "吐槽",
   "episodeCount": "全{count}话",
-  "confirmAllWatched": "確認全部看過",
-  "confirmAllWatchedMessage": "確定要將此番劇的全部劇集標記為看過嗎？",
-  "markAllWatchedSuccess": "已將全部劇集標記為看過",
-  "loadedEpisodes": "已載入 {count} 集",
-  "allWatched": "全部看過",
+  "confirmAllWatched": "确认全部已看",
+  "confirmAllWatchedMessage": "确定将该番剧的全部剧集标记为已看吗？",
+  "markAllWatchedSuccess": "已将全部剧集标记为已看",
+  "loadedEpisodes": "已加载 {count} 集",
+  "allWatched": "全部已看",
   "yourRating": "你的评分:{rating}",
   "ratingCount": "({count})人评分",
   "collectionCount": "{count}收藏/",
@@ -220,7 +219,6 @@
   "commentCount": "评论数 {count}",
   "commentLoadFailed": "评论加载失败",
   "defaultSort": "默认",
-  "newestSort": "最新",
   "commentsAction": "评论",
   "danmakuSource": "弹幕源:",
   "totalDanmaku": "总装填({count})条弹幕",
@@ -237,16 +235,16 @@
   "chooseLocalVideo": "选择本地视频",
   "preparingLocalVideo": "正在准备本地视频",
   "localVideoSource": "本地视频",
-  "videoSourceResolving": "正在解析影片來源…",
-  "videoSourceReady": "來源解析完成，正在準備播放…",
-  "openingLocalVideo": "正在開啟本機影片…",
-  "videoSourceResolutionTimedOut": "影片解析逾時，請重試。",
-  "videoSourceResolutionFailed": "影片解析失敗，請切換影片來源後重試。",
-  "localVideoNoTrack": "所選檔案沒有可播放的視訊軌，請選擇影片檔案。",
-  "localVideoValidationTimedOut": "檢查影片逾時。檔案可能已損毀，或目前的播放器核心不支援該格式或編碼。請重試或切換核心。",
-  "localVideoOpenFailed": "無法開啟本機影片。檔案可能無法讀取、已損毀，或目前的播放器核心不支援。請選擇其他檔案或切換核心。",
-  "localVideoPlaybackFailed": "本機影片播放失敗，請選擇其他檔案或切換播放器核心。",
-  "onlineVideoPlaybackFailed": "影片播放失敗，請切換影片來源後重試。",
+  "videoSourceResolving": "正在解析视频源…",
+  "videoSourceReady": "资源解析成功，准备播放…",
+  "openingLocalVideo": "正在打开本地视频…",
+  "videoSourceResolutionTimedOut": "视频解析超时，请重试。",
+  "videoSourceResolutionFailed": "视频解析失败，请切换视频源重试。",
+  "localVideoNoTrack": "所选文件没有可播放的视频轨道，请选择视频文件。",
+  "localVideoValidationTimedOut": "视频校验超时。文件可能已损坏，或当前内核不支持该格式或编码。请重试或切换内核。",
+  "localVideoOpenFailed": "无法打开本地视频。文件可能无法读取、已损坏或不受当前内核支持。请选择其他文件或切换内核。",
+  "localVideoPlaybackFailed": "本地视频播放失败，请选择其他文件或切换内核。",
+  "onlineVideoPlaybackFailed": "视频播放失败，请切换视频源重试。",
   "sourceActions": "数据源操作",
   "openPlaybackPage": "浏览器播放页面",
   "copySourceLink": "复制数据源链接",
@@ -272,7 +270,7 @@
   "playbackInfoInputRate": "实时输入",
   "playbackInfoIdle": "空闲",
   "playbackInfoPlaying": "播放中",
-  "playbackInfoPaused": "已暂停",
+  "paused": "已暂停",
   "playbackInfoCompleted": "已播完",
   "playbackInfoSwitchingKernel": "正在切换内核",
   "playbackInfoSoftwareDecoding": "软件解码",
@@ -282,8 +280,8 @@
   "hoursMinutesUnit": "{hours}小时{minutes}分钟",
   "confirm": "确定",
   "moreSettingsBuilding": "更多设置正在施工中...",
-  "lockPlayerControls": "鎖定播放控制項",
-  "unlockPlayerControls": "解鎖播放控制項",
+  "lockPlayerControls": "锁定播放控件",
+  "unlockPlayerControls": "解锁播放控件",
   "exitFullscreen": "退出全屏",
   "skipSeconds": "跳过{seconds}秒",
   "settings": "设置",
@@ -305,45 +303,43 @@
   "cancelCollection": "取消收藏",
   "searchCollection": "搜索收藏",
   "filterCollection": "筛选收藏",
-  "collectionSortLabel": "排序方式",
   "collectionSortWatch": "最近",
-  "resetCollectionFilters": "重置",
   "collectionKeywordHint": "输入收藏关键词",
   "search": "搜索",
-  "imageSearch": "圖片搜尋",
-  "switchToUploadImage": "改為上傳圖片檔案",
-  "switchToImageUrl": "改為輸入圖片 URL",
-  "searching": "搜尋中...",
-  "startSearch": "開始搜尋",
-  "tapToSelectImage": "點選選擇圖片",
-  "supportedImageFormats": "支援 JPG、PNG、WEBP 格式",
-  "imagePreviewFailed": "圖片預覽失敗",
-  "imageSelected": "已選擇圖片",
-  "tapToReselectImage": "點選可重新選擇圖片",
-  "reselect": "重新選擇",
-  "enterImageUrl": "請輸入圖片連結",
+  "imageSearch": "图片搜索",
+  "switchToUploadImage": "改为上传图片文件",
+  "switchToImageUrl": "改为输入图片 URL",
+  "searching": "搜索中...",
+  "startSearch": "开始搜索",
+  "tapToSelectImage": "点击选择图片",
+  "supportedImageFormats": "支持 JPG、PNG、WEBP 格式",
+  "imagePreviewFailed": "图片预览失败",
+  "imageSelected": "已选择图片",
+  "tapToReselectImage": "点击可重新选择图片",
+  "reselect": "重新选择",
+  "enterImageUrl": "请输入图片链接",
   "clear": "清除",
-  "enterImageUrlToPreview": "輸入圖片連結後預覽",
-  "imageLoadFailed": "圖片載入失敗",
-  "checkImageUrl": "請檢查連結是否有效",
-  "recognizingImage": "正在辨識圖片",
-  "matchingAnimeFromImage": "請稍候，正在從截圖中匹配番劇資訊",
-  "imageSearchResultPlaceholder": "搜尋結果將在這裡顯示",
-  "noImageSearchResults": "未取得搜尋結果",
-  "startImageSearchHint": "選擇圖片檔案或輸入圖片連結後開始搜尋",
-  "recognitionResults": "辨識結果",
-  "originalAspectRatioTip": "僅支援使用原始比例番劇截圖搜尋結果",
-  "clearScreenshotTip": "截圖應清晰，避免過度壓縮或新增浮水印",
-  "searchEnginePoweredBy": "搜尋引擎由 ",
-  "providesSupport": " 提供支援",
-  "searchAnimeByImage": "以圖搜番",
-  "searchSuggestions": "搜尋建議",
-  "searchResultCount": "搜尋到 {count} 筆內容",
+  "enterImageUrlToPreview": "输入图片链接后预览",
+  "imageLoadFailed": "图片加载失败",
+  "checkImageUrl": "请检查链接是否有效",
+  "recognizingImage": "正在识别图片",
+  "matchingAnimeFromImage": "请稍候，正在从截图中匹配番剧信息",
+  "imageSearchResultPlaceholder": "搜索结果将在这里展示",
+  "noImageSearchResults": "未获取到搜索结果",
+  "startImageSearchHint": "选择图片文件或输入图片链接后开始搜索",
+  "recognitionResults": "识别结果",
+  "originalAspectRatioTip": "仅支持使用原始比例番剧截图搜索结果",
+  "clearScreenshotTip": "截图应清晰，避免过度压缩或添加水印",
+  "searchEnginePoweredBy": "搜索引擎由 ",
+  "providesSupport": " 提供支持",
+  "searchAnimeByImage": "以图搜番",
+  "searchSuggestions": "搜索建议",
+  "searchResultCount": "搜索到 {count} 条内容",
   "@searchResultCount": {"placeholders": {"count": {}}},
-  "enterKeywordToSearch": "輸入關鍵字開始搜尋",
-  "searchHistory": "搜尋記錄",
-  "clearAll": "全部清除",
-  "delete": "刪除",
+  "enterKeywordToSearch": "输入关键词开始搜索",
+  "searchHistory": "搜索历史",
+  "clearAll": "清除全部",
+  "delete": "删除",
   "refreshFailedRetry": "刷新失败，请稍后重试",
   "noData": "暂无数据",
   "noMore": "没有更多了",
@@ -367,7 +363,7 @@
   "accountSettings": "账户设置",
   "appAppearance": "应用与外观",
   "themeStyle": "主题样式",
-  "playbackResources": "播放資源",
+  "playbackResources": "播放资源",
   "sourceManagement": "数据源管理",
   "playerSettings": "播放器设置",
   "playerShortcuts": "播放器快捷键",
@@ -451,7 +447,7 @@
   "danmakuChineseConversion": "简繁转换",
   "danmakuFaceAnalysis": "弹幕避让",
   "danmakuFaceModelDownload": "下载模型",
-  "danmakuFaceModelActive": "使用中",
+  "inUse": "使用中",
   "danmakuFaceModelSelect": "使用此模型",
   "danmakuModelApiUnknown": "暂无法确认模型的 API 版本",
   "danmakuModelApiUnsupported": "此模型版本需要更新应用",
@@ -481,49 +477,49 @@
   "notLoggedIn": "尚未登录",
   "loginToManageAccount": "登录后可管理账户信息、绑定 Bangumi 账号",
   "login": "登录",
-  "error": "錯誤",
+  "error": "错误",
   "moreActions": "更多操作",
-  "unableOpenLink": "無法開啟連結",
-  "websiteLinkCopied": "網站連結已複製到剪貼簿",
-  "saveImageFailed": "儲存圖片失敗: {error}",
+  "unableOpenLink": "无法打开链接",
+  "websiteLinkCopied": "网站链接已复制到剪贴板",
+  "saveImageFailed": "保存图片失败: {error}",
   "@saveImageFailed": {"placeholders": {"error": {}}},
-  "openInBrowser": "在瀏覽器中查看",
-  "downloadCover": "下載封面",
-  "copyWebsite": "複製網站連結",
-  "loginSuccess": "登入成功",
-  "welcomeTo": "歡迎來到 ",
-  "loginToManageCollection": "登入後管理收藏",
-  "email": "電子郵件",
-  "password": "密碼",
-  "enterEmail": "請輸入電子郵件",
-  "invalidEmail": "請輸入有效的電子郵件",
-  "enterPassword": "請輸入密碼",
-  "passwordMinLength": "密碼至少需要 6 位",
-  "showPassword": "顯示密碼",
-  "hidePassword": "隱藏密碼",
-  "forgotPassword": "忘記密碼",
-  "loggingIn": "登入中...",
-  "bangumiAuthorizeLogin": "Bangumi 授權登入",
+  "openInBrowser": "浏览器查看",
+  "downloadCover": "下载封面",
+  "copyWebsite": "复制网站",
+  "loginSuccess": "登录成功",
+  "welcomeTo": "欢迎来到 ",
+  "loginToManageCollection": "登录后进行收藏管理",
+  "email": "邮箱",
+  "password": "密码",
+  "enterEmail": "请输入邮箱",
+  "invalidEmail": "请输入有效邮箱",
+  "enterPassword": "请输入密码",
+  "passwordMinLength": "密码至少需要 6 位",
+  "showPassword": "显示密码",
+  "hidePassword": "隐藏密码",
+  "forgotPassword": "忘记密码",
+  "loggingIn": "登录中...",
+  "bangumiAuthorizeLogin": "Bangumi 授权登录",
   "bangumi": "Bangumi",
-  "noAccount": "還沒有帳號？",
-  "registerNow": "立即註冊",
+  "noAccount": "还没有账号？",
+  "registerNow": "立即注册",
   "authorizeLogin": "授权登录",
   "registerAccount": "注册账号",
-  "registerSuccess": "註冊成功",
-  "registerTitle": "註冊",
-  "createAccount": "建立帳號",
-  "registerSubtitle": "加入 AnimeFlow，同步你的追番體驗",
-  "enterGraphicCaptcha": "請先填寫圖形驗證碼",
-  "emailCodeSent": "驗證碼已寄出，請查收電子郵件",
-  "invalidEmailFormat": "電子郵件格式不正確",
-  "confirmPassword": "確認密碼",
-  "passwordLengthRange": "密碼長度需在 6-30 位之間",
-  "enterConfirmPassword": "請再次輸入密碼",
-  "passwordMismatch": "兩次輸入的密碼不一致",
-  "emailVerificationCode": "電子郵件驗證碼",
-  "enterEmailCode": "請輸入電子郵件驗證碼",
-  "emailCodeLength": "驗證碼必須為 6 位數字",
-  "haveAccountBackToLogin": "已有帳號？返回登入",
+  "registerSuccess": "注册成功",
+  "registerTitle": "注册",
+  "createAccount": "创建账号",
+  "registerSubtitle": "加入 AnimeFlow，同步你的追番体验",
+  "enterGraphicCaptcha": "请先填写图形验证码",
+  "emailCodeSent": "验证码已发送，请查收邮件",
+  "invalidEmailFormat": "邮箱格式不正确",
+  "confirmPassword": "确认密码",
+  "passwordLengthRange": "密码长度需在 6-30 位之间",
+  "enterConfirmPassword": "请再次输入密码",
+  "passwordMismatch": "两次输入的密码不一致",
+  "emailVerificationCode": "邮箱验证码",
+  "enterEmailCode": "请输入邮箱验证码",
+  "emailCodeLength": "验证码为 6 位数字",
+  "haveAccountBackToLogin": "已有账号？返回登录",
   "accountInfo": "账户信息",
   "thirdPartyAccounts": "第三方账号",
   "accountActions": "账户操作",
@@ -559,23 +555,23 @@
   "bangumiDescription": "提供番剧信息和用户数据同步服务",
   "anime4kDescription": "超分辨率技术，提升视频画质",
   "traceMoeDescription": "提供以图识别番功能",
-  "sponsor": "贊助",
+  "sponsor": "赞助",
   "sponsorHeroTitle": "支持 AnimeFlow",
-  "sponsorHeroDescription": "AnimeFlow 始終堅持免費、開源、無廣告。你的每一份支持，都會用於伺服器與頻寬開銷、持續開發與維護，讓這個專案走得更遠。",
-  "sponsorReasonsTitle": "你的支持用在哪裡",
-  "sponsorReasonsDescription": "伺服器與頻寬：番劇資料、外掛與版本更新都依賴伺服器與 CDN，贊助用於分擔這些持續開銷。\n持續開發與維護：修復問題、適配新平台，打磨播放器、彈幕與外掛體驗。\n保持純粹：拒絕開屏與貼片廣告、不販售使用者資料，贊助是讓專案健康運轉的最好方式。",
-  "sponsorMethodsTitle": "贊助方式",
-  "sponsorAfdian": "愛發電",
-  "sponsorAfdianDescription": "適合長期支持，可按月贊助，也能留下你的暱稱。",
-  "sponsorAlipay": "支付寶",
-  "sponsorAlipayDescription": "掃碼或轉帳，一次性支持，方便快速。",
-  "sponsorWechat": "微信讚賞",
-  "sponsorWechatDescription": "掃碼讚賞，金額隨心。",
+  "sponsorHeroDescription": "AnimeFlow 始终坚持免费、开源、无广告。你的每一份支持，都会用于服务器与带宽开销、持续开发与维护，让这个项目走得更远。",
+  "sponsorReasonsTitle": "你的支持用在哪里",
+  "sponsorReasonsDescription": "服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏与贴片广告、不售卖用户数据，赞助是让项目健康运转的最好方式。",
+  "sponsorMethodsTitle": "赞助方式",
+  "sponsorAfdian": "爱发电",
+  "sponsorAfdianDescription": "适合长期支持，可按月赞助，也能留下你的昵称。",
+  "sponsorAlipay": "支付宝",
+  "sponsorAlipayDescription": "扫码或转账，一次性支持，方便快捷。",
+  "sponsorWechat": "微信赞赏",
+  "sponsorWechatDescription": "扫码赞赏，金额随心。",
   "sponsorGithub": "GitHub Sponsors",
-  "sponsorGithubDescription": "面向開發者，支持按月贊助並展示在個人主頁。",
-  "sponsorUnavailable": "該贊助管道即將開放，敬請期待",
-  "sponsorFooterTitle": "感謝每一份支持",
-  "sponsorFooterDescription": "無論金額多少，都謝謝你願意支持 AnimeFlow ❤️ 點個 Star、幫忙宣傳或回報問題，同樣是最好的支持。",
+  "sponsorGithubDescription": "面向开发者，支持按月赞助并展示在个人主页。",
+  "sponsorUnavailable": "该赞助渠道即将开放，敬请期待",
+  "sponsorFooterTitle": "感谢每一份支持",
+  "sponsorFooterDescription": "无论金额多少，都谢谢你愿意支持 AnimeFlow ❤️ 点个 Star、帮忙宣传或反馈问题，同样是最好的支持。",
   "fontRefreshFailed": "刷新失败：{error}",
   "refreshFontList": "刷新字体列表",
   "localFonts": "本地字体",
@@ -586,12 +582,11 @@
   "invalidFontFile": "请选择有效的 TTF、OTF 或 TTC 字体文件",
   "fontImportFailed": "导入失败，请检查文件是否可读及存储空间是否充足",
   "fontLibrary": "字体库",
-  "currentFont": "目前字型",
-  "currentFontPreview": "目前效果",
-  "onlineFonts": "線上字型",
-  "noDownloadedFonts": "尚未下載任何字型",
-  "fontInUse": "使用中",
-  "applyFontAction": "套用",
+  "currentFont": "当前字体",
+  "currentFontPreview": "当前效果",
+  "onlineFonts": "在线字体",
+  "noDownloadedFonts": "暂无已下载字体",
+  "applyFontAction": "应用",
   "fontMirrorLabel": "字体下载线路",
   "fontMirrorSubtitle": "用于字体列表、预览与下载",
   "fontDelayHint": "新上架的字体可能会延迟显示",
@@ -617,196 +612,195 @@
   "collectionSyncTitle": "收藏同步",
   "collectionSyncDescription": "绑定后，AnimeFlow 与 Bangumi 的收藏会双向同步",
   "collectionSyncHint": "你发现 Bangumi 和 AnimeFlow 收藏不同步时，可以点击“同步 Bangumi 收藏”进行双向同步",
-  "collectionSyncStarted": "收藏同步已開始",
-  "syncStartFailed": "啟動同步失敗",
-  "refreshStatus": "重新整理狀態",
-  "refreshStatusFailed": "重新整理狀態失敗",
-  "syncedItems": "已同步 {count} 條",
+  "collectionSyncStarted": "收藏同步已开始",
+  "syncStartFailed": "启动同步失败",
+  "refreshStatus": "刷新状态",
+  "refreshStatusFailed": "刷新状态失败",
+  "syncedItems": "已同步 {count} 条",
   "@syncedItems": {"placeholders": {"count": {}}},
-  "syncInProgress": "同步進行中…",
-  "manualSync": "手動同步",
+  "syncInProgress": "同步进行中…",
+  "manualSync": "手动同步",
   "syncBangumiCollection": "同步收藏",
-  "syncStatusLoadFailed": "取得同步狀態失敗",
+  "syncStatusLoadFailed": "获取同步状态失败",
   "syncStatusIdle": "未同步",
   "syncStatusRunning": "同步中",
   "syncStatusSuccess": "同步完成",
-  "syncStatusFailed": "同步失敗",
+  "syncStatusFailed": "同步失败",
    "introduction": "简介",
   "collection": "收藏",
-  "timeline": "時間軸",
-  "userInfoUnavailable": "無法取得使用者資訊",
-  "timelineComingSoon": "時間軸功能即將推出",
-  "statistics": "統計",
-  "bio": "個人簡介",
+  "timeline": "时间线",
+  "userInfoUnavailable": "无法查询到用户信息",
+  "timelineComingSoon": "时间线功能待实现",
+  "statistics": "统计",
+  "bio": "个人简介",
   "location": "所在地",
-  "website": "網站",
-  "mysteriousUser": "這位使用者很神秘",
-  "manualSearchResource": "手動搜尋資源",
-  "searchByAlias": "使用別名搜尋",
-  "restoreDefaultSearchKeyword": "恢復預設關鍵字",
-  "fetchingResource": "正在取得 {website} 的資源",
-  "reSearchingResource": "目前網站正在重新搜尋，請稍候片刻。",
-  "resourceRequestFailed": "{website} 請求失敗",
-  "resourceNotFoundForSite": "{website} 暫未搜尋到資源",
-  "noPlayableSourceHint": "沒有搜尋到可用播放來源。你可以稍後重試，或切換其他網站。",
-  "searchAgain": "重新搜尋",
-  "unnamedLine": "未命名線路",
-  "descending": "降冪",
-  "ascending": "升冪",
-  "lineFilter": "線路篩選",
-  "allLines": "全部線路",
-  "currentEpisodeCount": "目前集數({count})",
+  "website": "网站",
+  "mysteriousUser": "该用户很神秘",
+  "manualSearchResource": "手动搜索资源",
+  "searchByAlias": "使用别名搜索",
+  "restoreDefaultSearchKeyword": "恢复默认关键词",
+  "fetchingResource": "正在获取 {website} 的资源",
+  "reSearchingResource": "当前站点正在重新检索，请稍候片刻。",
+  "resourceRequestFailed": "{website} 请求失败",
+  "resourceNotFoundForSite": "{website} 暂未搜到资源",
+  "noPlayableSourceHint": "没有检索到可用播放源。你可以稍后重试，或切换其他站点。",
+  "searchAgain": "重新搜索",
+  "unnamedLine": "未命名线路",
+  "descending": "倒序",
+  "ascending": "升序",
+  "lineFilter": "线路筛选",
+  "allLines": "全部线路",
+  "currentEpisodeCount": "当前集({count})",
   "allEpisodesCount": "全集({count})",
-  "noPlayableSourceForEpisode": "目前劇集沒有可用播放來源",
-  "episodeNotInResultsHint": "目前選取的劇集不在這些結果中。你可以切換到「全部集數」手動指定資源網站集數。",
-  "episodeNoSourceHint": "目前劇集沒有找到相符的播放來源。",
-  "noSelectableEpisodes": "沒有可選集數",
-  "siteNoEpisodes": "目前網站沒有回傳可用播放集數。",
-  "videoSourceLoadFailed": "取得影片來源失敗：{error}",
-  "matchLabel": "相符度：",
-  "verificationSuccess": "驗證成功",
-  "verificationRetrying": "正在重新搜尋，請稍候…",
-  "enterCaptcha": "請輸入驗證碼",
-  "captchaMayBeWrong": "驗證碼可能有誤，請重新輸入",
-  "siteRequiresCaptcha": "{website} 需要驗證碼驗證",
-  "verify": "進行驗證",
-  "siteAutoVerifying": "{website} 正在自動完成驗證，請稍候",
-  "captchaVerification": "{website} 驗證碼驗證",
-  "loadingCaptchaImage": "正在載入驗證碼圖片…",
-  "imageDecodeFailed": "圖片解碼失敗",
+  "noPlayableSourceForEpisode": "当前剧集暂无可用播放源",
+  "episodeNotInResultsHint": "当前选中剧集不在这些结果里。你可以切到“全部集数”手动指定资源站集数。",
+  "episodeNoSourceHint": "当前剧集没有匹配到对应播放源。",
+  "noSelectableEpisodes": "暂无可选集数",
+  "siteNoEpisodes": "当前站点没有返回可用播放集数。",
+  "videoSourceLoadFailed": "获取视频源失败: {error}",
+  "matchLabel": "匹配度:",
+  "verificationSuccess": "验证成功",
+  "verificationRetrying": "正在重新检索，请稍候…",
+  "enterCaptcha": "请输入验证码",
+  "captchaMayBeWrong": "验证码可能有误，请重新输入",
+  "siteRequiresCaptcha": "{website} 需要验证码验证",
+  "verify": "进行验证",
+  "siteAutoVerifying": "{website} 正在自动完成验证，请稍候",
+  "captchaVerification": "{website} 验证码验证",
+  "loadingCaptchaImage": "正在加载验证码图片...",
+  "imageDecodeFailed": "图片解码失败",
   "episodeNumber": "第{episode}集",
-  "watchedLabel": "觀看{progress}",
+  "watchedLabel": "观看{progress}",
   "playEpisode": "{episode}"
-  ,"resetPassword": "重設密碼"
-  ,"newPassword": "新密碼"
-  ,"backToLogin": "返回登入"
-  ,"resetPasswordDescription": "透過電子郵件驗證碼重設登入密碼，每個電子郵件每天只能重設一次"
-  ,"passwordResetSuccess": "密碼重設成功，請使用新密碼登入"
-  ,"enterNewPassword": "請輸入新密碼"
-  ,"confirmNewPassword": "確認新密碼"
-  ,"enterConfirmNewPassword": "請再次輸入新密碼"
-  ,"sendEmailCode": "傳送驗證碼"
-  ,"enterGraphicCaptchaCode": "輸入6位驗證碼"
-  ,"addSource": "新增資料來源"
-  ,"editSource": "編輯資料來源"
-  ,"saveFailed": "儲存失敗"
-  ,"dataSaveFailed": "資料儲存失敗：{error}"
-  ,"fieldRequired": "此欄位不能為空"
-  ,"versionNumber": "版本號"
-  ,"versionExample": "例如（1.0.0）"
-  ,"sourceName": "名稱"
-  ,"sourceNameHint": "網站名稱，請使用唯一值以避免覆蓋其他設定。"
-  ,"iconLink": "圖示連結"
-  ,"websiteLink": "網站連結"
-  ,"websiteLinkHint": "網站主連結，避免以 / 結尾。"
-  ,"searchLink": "搜尋連結"
-  ,"searchLinkHint": "使用 {keyword} 搜尋關鍵字，例如：https://dm.xifanacg.com/search.html?wd={keyword}"
-  ,"searchContentList": "搜尋內容列表"
-  ,"searchListName": "搜尋列表名稱"
-  ,"searchListLink": "搜尋列表連結"
-  ,"lineName": "線路名稱"
-  ,"episodeList": "劇集列表"
-  ,"episode": "劇集"
-  ,"episodeHint": "從劇集列表資料中取得劇集連結的 XPath"
-  ,"antiCrawlerOptional": "反爬蟲／驗證碼（可選）"
-  ,"enableWebViewCaptcha": "啟用 WebView 驗證碼處理"
-  ,"webViewCaptchaSubtitle": "搜尋觸發驗證碼時，使用 WebView 完成驗證並儲存 Cookie"
-  ,"captchaType": "驗證類型"
-  ,"imageCaptchaManual": "圖片驗證碼（手動輸入）"
-  ,"autoClickCaptcha": "自動點擊驗證按鈕"
-  ,"captchaImageXPath": "驗證碼圖片 XPath"
-  ,"captchaImageXPathHint": "在 WebView 中定位驗證碼圖片元素"
-  ,"captchaInputXPath": "驗證碼輸入框 XPath"
-  ,"captchaInputXPathHint": "供使用者在 WebView 中輸入驗證碼的 input 元素"
-  ,"submitCaptchaXPath": "提交驗證碼按鈕 XPath"
-  ,"verifyButtonXPath": "驗證按鈕 XPath"
-  ,"submitCaptchaHint": "輸入驗證碼後要點擊的按鈕"
-  ,"autoClickCaptchaHint": "偵測到後自動點擊的驗證按鈕（例如「我不是機器人」）"
-  ,"downloadsTitle": "下載管理"
-  ,"downloadTasksEmpty": "暫無下載任務"
-  ,"downloadSelectionTitle": "下載選集"
-  ,"downloadResources": "下載資源"
-  ,"downloadSettings": "下載設定"
-  ,"downloadLocation": "資源下載位置"
-  ,"downloadLocationUnavailable": "無法取得下載位置"
-  ,"downloadLocationSelect": "選擇下載位置"
-  ,"downloadLocationUnsupported": "目前裝置不支援自訂下載位置"
-  ,"downloadLocationPermissionDenied": "請授予儲存空間存取權限後再修改下載位置"
-  ,"downloadLocationNotWritable": "無法寫入所選目錄，請選擇其他下載位置"
-  ,"downloadLocationSelectFailed": "修改下載位置失敗，請重試"
-  ,"downloadDirectoryAccessLost": "下載目錄存取權限已失效，請在下載設定中重新選擇目錄並授予權限"
-  ,"downloadDirectoryWriteFailed": "下載目錄無法使用或寫入，請檢查儲存裝置、剩餘空間和寫入權限，或在下載設定中重新選擇目錄"
-  ,"downloadDanmaku": "同時下載彈幕"
-  ,"downloadDanmakuDescription": "下載完成後保存本地彈幕，失敗不影響影片"
-  ,"downloadParallelEpisodes": "同時下載劇集數"
-  ,"downloadParallelEpisodesDescription": "同時下載的劇集數量"
-  ,"downloadParallelSegments": "分片並發數"
-  ,"downloadParallelSegmentsDescription": "單集同時下載的影片分片數量"
-  ,"downloadWithDanmaku": "含彈幕"
-  ,"downloadWithoutDanmaku": "無彈幕"
-  ,"expandDownloadEpisodes": "展開劇集"
-  ,"collapseDownloadEpisodes": "收起劇集"
-  ,"selectedEpisodesCount": "已選 {count} 集"
+  ,"resetPassword": "重置密码"
+  ,"newPassword": "新密码"
+  ,"backToLogin": "返回登录"
+  ,"resetPasswordDescription": "通过邮箱验证码重置登录密码，每个邮箱每天仅可重置一次"
+  ,"passwordResetSuccess": "密码重置成功，请使用新密码登录"
+  ,"enterNewPassword": "请输入新密码"
+  ,"confirmNewPassword": "确认新密码"
+  ,"enterConfirmNewPassword": "请再次输入新密码"
+  ,"sendEmailCode": "发送验证码"
+  ,"enterGraphicCaptchaCode": "输入6位验证码"
+  ,"addSource": "添加数据源"
+  ,"editSource": "编辑数据源"
+  ,"saveFailed": "保存失败"
+  ,"dataSaveFailed": "数据保存失败：{error}"
+  ,"fieldRequired": "此字段不能为空"
+  ,"versionNumber": "版本号"
+  ,"versionExample": "如（1.0.0）"
+  ,"sourceName": "名称"
+  ,"sourceNameHint": "网站名称，唯一值避免与其他配置名称重复，否则将被覆盖"
+  ,"iconLink": "图标链接"
+  ,"websiteLink": "网站链接"
+  ,"websiteLinkHint": "网站主链接，避免以 / 结尾"
+  ,"searchLink": "搜索链接"
+  ,"searchLinkHint": "用{keyword}搜索关键字，示例：https://dm.xifanacg.com/search.html?wd={keyword}"
+  ,"searchContentList": "搜索内容列表"
+  ,"searchListName": "搜索列表名称"
+  ,"searchListLink": "搜索列表链接"
+  ,"lineName": "线路名称"
+  ,"episodeList": "剧集列表"
+  ,"episode": "剧集"
+  ,"episodeHint": "剧集链接，从剧集列表中获取的数据的 XPath"
+  ,"antiCrawlerOptional": "反爬 / 验证码（可选）"
+  ,"enableWebViewCaptcha": "启用 WebView 验证码处理"
+  ,"webViewCaptchaSubtitle": "搜索触发验证码时，用 WebView 完成验证并保存 Cookie"
+  ,"captchaType": "验证类型"
+  ,"imageCaptchaManual": "图片验证码（手动输入）"
+  ,"autoClickCaptcha": "自动点击验证按钮"
+  ,"captchaImageXPath": "验证码图片 XPath"
+  ,"captchaImageXPathHint": "WebView 内定位验证码图片元素"
+  ,"captchaInputXPath": "验证码输入框 XPath"
+  ,"captchaInputXPathHint": "供用户输入验证码的 input 元素"
+  ,"submitCaptchaXPath": "提交验证码按钮 XPath"
+  ,"verifyButtonXPath": "验证按钮 XPath"
+  ,"submitCaptchaHint": "点击后提交验证码的按钮"
+  ,"autoClickCaptchaHint": "检测到后自动点击的验证按钮（如「我不是机器人」）"
+  ,"downloadsTitle": "下载管理"
+  ,"downloadTasksEmpty": "暂无下载任务"
+  ,"downloadSelectionTitle": "下载选集"
+  ,"downloadResources": "下载资源"
+  ,"downloadSettings": "下载设置"
+  ,"downloadLocation": "资源下载位置"
+  ,"downloadLocationUnavailable": "无法获取下载位置"
+  ,"downloadLocationSelect": "选择下载位置"
+  ,"downloadLocationUnsupported": "当前设备不支持自定义下载位置"
+  ,"downloadLocationPermissionDenied": "请授予存储访问权限后再修改下载位置"
+  ,"downloadLocationNotWritable": "无法写入所选目录，请选择其他下载位置"
+  ,"downloadLocationSelectFailed": "修改下载位置失败，请重试"
+  ,"downloadDirectoryAccessLost": "下载目录访问权限已失效，请在下载设置中重新选择目录并授予权限"
+  ,"downloadDirectoryWriteFailed": "下载目录不可用或无法写入，请检查存储设备、剩余空间和写入权限，或在下载设置中重新选择目录"
+  ,"downloadDanmaku": "同时下载弹幕"
+  ,"downloadDanmakuDescription": "下载完成后保存本地弹幕，失败不影响视频"
+  ,"downloadParallelEpisodes": "同时下载剧集数"
+  ,"downloadParallelEpisodesDescription": "同时下载的剧集数量"
+  ,"downloadParallelSegments": "分片并发数"
+  ,"downloadParallelSegmentsDescription": "单集同时下载的视频分片数量"
+  ,"downloadWithDanmaku": "含弹幕"
+  ,"downloadWithoutDanmaku": "无弹幕"
+  ,"expandDownloadEpisodes": "展开剧集"
+  ,"collapseDownloadEpisodes": "收起剧集"
+  ,"selectedEpisodesCount": "已选 {count} 集"
   ,"@selectedEpisodesCount": {"placeholders": {"count": {}}}
-  ,"startDownload": "開始下載"
-  ,"resumeDownload": "繼續下載"
-  ,"deleteDownloadTask": "刪除下載任務"
-  ,"deleteDownloadTaskConfirmation": "確定刪除「{episode}」的下載資源嗎？"
+  ,"startDownload": "开始下载"
+  ,"resumeDownload": "继续下载"
+  ,"deleteDownloadTask": "删除下载任务"
+  ,"deleteDownloadTaskConfirmation": "确定删除「{episode}」的下载资源吗？"
   ,"@deleteDownloadTaskConfirmation": {"placeholders": {"episode": {}}}
   ,"downloadTaskProgress": "已完成 {completed}/{total}"
   ,"@downloadTaskProgress": {"placeholders": {"completed": {}, "total": {}}}
-  ,"downloadQueued": "排隊中"
+  ,"queued": "排队中"
   ,"downloadResolving": "解析中"
-  ,"downloadDownloadingStatus": "下載中"
+  ,"downloadDownloadingStatus": "下载中"
   ,"downloadCompletedStatus": "已完成"
-  ,"downloadFailedStatus": "已失敗"
-  ,"downloadPausedStatus": "已暫停"
-  ,"downloadNotificationTitle": "AnimeFlow 下載"
-  ,"downloadNotificationStatus": "正在下載 {active} 個任務 · 已完成 {completed}/{total} · {speed}"
+  ,"downloadFailedStatus": "已失败"
+  ,"downloadNotificationTitle": "AnimeFlow 下载"
+  ,"downloadNotificationStatus": "正在下载 {active} 个任务 · 已完成 {completed}/{total} · {speed}"
   ,"@downloadNotificationStatus": {"placeholders": {"active": {}, "completed": {}, "total": {}, "speed": {}}}
-  ,"downloadPauseAll": "暫停全部"
+  ,"downloadPauseAll": "暂停全部"
   ,"downloadSizeProgress": "{downloaded} / {total}"
   ,"@downloadSizeProgress": {"placeholders": {"downloaded": {}, "total": {}}}
-  ,"playerKernel": "播放器內核"
-  ,"selectPlayerKernel": "選擇播放器內核"
-  ,"playerKernelTroubleshootingHint": "播放頁無法播放或發生閃退時，可嘗試切換播放器內核"
-  ,"playerKernelSwitchFailed": "播放器內核切換失敗"
+  ,"playerKernel": "播放器内核"
+  ,"selectPlayerKernel": "选择播放器内核"
+  ,"playerKernelTroubleshootingHint": "播放页无法播放或发生闪退时，可尝试切换播放器内核"
+  ,"playerKernelSwitchFailed": "播放器内核切换失败"
   ,"playerKernelMpv": "mpv"
   ,"playerKernelMdk": "MDK"
-  ,"hardwareDecoding": "硬體解碼"
-  ,"hardwareDecodingHint": "優先使用硬體解碼；切換後會重新載入目前影片。"
-  ,"hardwareDecodingFailed": "切換解碼模式失敗",
-  "danmakuWaitingForVideo": "等待影片載入完畢...",
-  "danmakuLoading": "彈幕載入中…",
-  "danmakuSwitching": "正在切換彈幕…"
-  ,"confirmDelete": "確認刪除"
-  ,"deleteSourceConfirmation": "確定要刪除資料來源 \"{name}\" 嗎？此操作不可恢復。"
-  ,"deleteSuccess": "刪除成功"
-  ,"deleteFailed": "刪除失敗"
-  ,"sourceDeleted": "資料來源 \"{name}\" 已被刪除"
-  ,"sourceDeleteFailed": "刪除資料來源 \"{name}\" 時發生錯誤：{error}"
-  ,"downloadConfig": "下載設定"
-  ,"downloadSuccess": "下載成功"
-  ,"pluginDownloaded": "外掛 \"{name}\" 已下載"
-  ,"pluginDownloadFailed": "下載外掛 \"{name}\" 時發生錯誤：{error}"
+  ,"hardwareDecoding": "硬件解码"
+  ,"hardwareDecodingHint": "优先使用硬件解码；切换后会重新加载当前视频。"
+  ,"hardwareDecodingFailed": "切换解码模式失败",
+  "danmakuWaitingForVideo": "等待视频加载完毕...",
+  "danmakuLoading": "弹幕加载中…",
+  "danmakuSwitching": "正在切换弹幕…"
+  ,"confirmDelete": "确认删除"
+  ,"deleteSourceConfirmation": "确定要删除数据源 \"{name}\" 吗？此操作不可恢复。"
+  ,"deleteSuccess": "删除成功"
+  ,"deleteFailed": "删除失败"
+  ,"sourceDeleted": "数据源 \"{name}\" 已被删除"
+  ,"sourceDeleteFailed": "删除数据源 \"{name}\" 时发生错误：{error}"
+  ,"downloadConfig": "下载配置"
+  ,"downloadSuccess": "下载成功"
+  ,"pluginDownloaded": "插件 \"{name}\" 已下载"
+  ,"pluginDownloadFailed": "下载插件 \"{name}\" 时发生错误：{error}"
   ,"updateSuccess": "更新成功"
-  ,"pluginUpdated": "外掛 \"{name}\" 已更新至版本 {version}"
-  ,"pluginUpdateFailed": "更新外掛 \"{name}\" 時發生錯誤：{error}",
+  ,"pluginUpdated": "插件 \"{name}\" 已更新到版本 {version}"
+  ,"pluginUpdateFailed": "更新插件 \"{name}\" 时发生错误：{error}",
   "sharePlugin": "分享插件",
-  "importPlugin": "匯入插件",
-  "pluginShareFailed": "分享插件 \"{name}\" 失敗：{error}",
-  "pluginImported": "插件 \"{name}\" 已匯入",
-  "pluginImportFailed": "匯入插件失敗：{error}"
-  ,"copyPlugin": "複製插件"
-  ,"pastePlugin": "從剪貼簿匯入插件"
-  ,"pluginCopied": "插件 \"{name}\" 已複製到剪貼簿"
-  ,"pluginCopyFailed": "複製插件 \"{name}\" 失敗：{error}"
-  ,"downloadSources": "下載資料來源"
-  ,"downloadSourcesSubtitle": "目前會從 GitHub 儲存庫下載資料來源，請注意網路環境，下拉刷新資料"
-  ,"useMirror": "使用鏡像"
-  ,"useMirrorSubtitle": "無法直接連接 GitHub 時開啟，通過鏡像取得外掛列表"
-  ,"noDataRefresh": "找不到資料，請刷新"
-  ,"downloaded": "已下載"
+  "importPlugin": "导入插件",
+  "pluginShareFailed": "分享插件 \"{name}\" 失败：{error}",
+  "pluginImported": "插件 \"{name}\" 已导入",
+  "pluginImportFailed": "导入插件失败：{error}"
+  ,"copyPlugin": "复制插件"
+  ,"pastePlugin": "从剪切板导入插件"
+  ,"pluginCopied": "插件 \"{name}\" 已复制到剪切板"
+  ,"pluginCopyFailed": "复制插件 \"{name}\" 失败：{error}"
+  ,"downloadSources": "下载数据源"
+  ,"downloadSourcesSubtitle": "当前会从 GitHub 仓库中下载数据源，注意网络环境，下拉刷新数据"
+  ,"useMirror": "使用镜像"
+  ,"useMirrorSubtitle": "无法直连 GitHub 时开启，通过镜像拉取插件列表"
+  ,"noDataRefresh": "没有找到数据，请刷新"
+  ,"downloaded": "已下载"
   ,"updating": "更新中…"
   ,"update": "更新"
   ,"pluginVersionDate": "版本：{version} - {date}",
@@ -855,7 +849,6 @@
   "syncAccepted": "选择已接收，后台正在处理。可关闭此窗口，稍后查看结果。",
   "syncResolveFailed": "部分选择可能已接收。请刷新核对；变化的条目需重新选择。",
   "syncRefreshRequired": "刷新后继续处理",
-  "syncQueued": "排队中",
   "syncWaitingConflict": "等待处理冲突",
   "syncPartialFailed": "部分失败",
   "syncCancelled": "已取消",
@@ -872,48 +865,48 @@
     }
   },
 
-  "sectionBasic": "基礎資訊",
-  "sectionSearch": "搜尋設定",
-  "sectionChapter": "劇集設定",
-  "searchModeLabel": "搜尋模式",
-  "chapterModeLabel": "劇集模式",
-  "requestMethod": "請求方法",
-  "requestUrl": "請求位址",
-  "requestHeaders": "請求標頭（JSON）",
-  "requestQuery": "查詢參數（JSON）",
-  "requestBodyType": "請求主體類型",
-  "requestBody": "請求主體（JSON）",
-  "bodyTypeNone": "無",
+  "sectionBasic": "基础信息",
+  "sectionSearch": "搜索配置",
+  "sectionChapter": "章节配置",
+  "searchModeLabel": "搜索模式",
+  "chapterModeLabel": "章节模式",
+  "requestMethod": "请求方法",
+  "requestUrl": "请求地址",
+  "requestHeaders": "请求头（JSON）",
+  "requestQuery": "查询参数（JSON）",
+  "requestBodyType": "请求体类型",
+  "requestBody": "请求体（JSON）",
+  "bodyTypeNone": "无",
   "bodyTypeJson": "JSON",
-  "bodyTypeForm": "表單",
-  "apiListPath": "搜尋結果列表 JSONPath",
-  "apiNamePath": "名稱 JSONPath",
-  "apiSourcePath": "連結 JSONPath",
-  "chapterFormat": "回應格式",
-  "chapterFormatNested": "嵌套結構",
-  "chapterFormatDelimited": "分隔符字串",
-  "apiRoadsPath": "線路列表 JSONPath",
-  "apiRoadNamePath": "線路名稱 JSONPath",
-  "apiEpisodesPath": "劇集列表 JSONPath",
-  "apiEpisodeNamePath": "劇集名稱 JSONPath",
-  "apiEpisodeUrlPath": "劇集網址 JSONPath",
-  "apiRoadNamesPath": "線路名稱欄位 JSONPath",
-  "apiRoadEpisodesPath": "劇集內容欄位 JSONPath",
-  "apiRoadSeparator": "線路分隔符",
-  "apiEpisodeSeparator": "劇集分隔符",
-  "apiFieldSeparator": "欄位分隔符",
-  "apiVariables": "變數（JSON）",
-  "apiEpisodePage": "啟用播放頁模板",
-  "apiEpisodePageUrl": "播放頁網址模板",
-  "apiEpisodePageQuery": "播放頁查詢參數（JSON）",
-  "captchaDetectType": "驗證頁偵測方式",
-  "captchaDetectValue": "驗證頁偵測內容",
-  "captchaPageUrl": "驗證頁位址",
-  "captchaDetectText": "文字",
-  "captchaDetectRegex": "正規表達式",
-  "invalidJsonFormat": "JSON 格式不正確",
-  "pluginRequiresNewerClient": "外掛 \"{name}\" 需要更新 AnimeFlow 後才能使用",
-  "pluginNeedsNewerClient": "需要更新用戶端",
+  "bodyTypeForm": "表单",
+  "apiListPath": "搜索结果列表 JSONPath",
+  "apiNamePath": "名称 JSONPath",
+  "apiSourcePath": "链接 JSONPath",
+  "chapterFormat": "响应格式",
+  "chapterFormatNested": "嵌套结构",
+  "chapterFormatDelimited": "分隔符字符串",
+  "apiRoadsPath": "线路列表 JSONPath",
+  "apiRoadNamePath": "线路名称 JSONPath",
+  "apiEpisodesPath": "剧集列表 JSONPath",
+  "apiEpisodeNamePath": "剧集名称 JSONPath",
+  "apiEpisodeUrlPath": "剧集地址 JSONPath",
+  "apiRoadNamesPath": "线路名称字段 JSONPath",
+  "apiRoadEpisodesPath": "剧集内容字段 JSONPath",
+  "apiRoadSeparator": "线路分隔符",
+  "apiEpisodeSeparator": "剧集分隔符",
+  "apiFieldSeparator": "字段分隔符",
+  "apiVariables": "变量（JSON）",
+  "apiEpisodePage": "启用播放页模板",
+  "apiEpisodePageUrl": "播放页地址模板",
+  "apiEpisodePageQuery": "播放页查询参数（JSON）",
+  "captchaDetectType": "验证页检测方式",
+  "captchaDetectValue": "验证页检测内容",
+  "captchaPageUrl": "验证页地址",
+  "captchaDetectText": "文本",
+  "captchaDetectRegex": "正则",
+  "invalidJsonFormat": "JSON 格式不正确",
+  "pluginRequiresNewerClient": "插件 \"{name}\" 需要更新 AnimeFlow 后才能使用",
+  "pluginNeedsNewerClient": "需要更新客户端",
   "voiceActorsTitle": "声优",
   "noVoiceActors": "暂无声优信息",
   "voiceActorCareers": "职业：{careers}",
@@ -946,17 +939,15 @@
   "rulesMirrorSubtitle": "用于规则列表、下载与更新",
   "updateDownloadRoute": "下载线路",
   "updateDownloadRouteHint": "您可以在下方选择下载线路",
-  "startUpdateDownload": "开始下载",
-  "updatesHeroTitle": "每一次更新，\n都讓體驗更進一步。",
-  "updatesHeroSubtitle": "查看 AnimeFlow 的版本記錄與改進",
-  "updatesLatest": "最新",
-  "updatesHistory": "歷史版本",
-  "updatesScrollHint": "向下捲動查看更多",
-  "updatesErrorTitle": "暫時無法取得更新",
-  "updatesErrorHint": "請檢查網路連線，然後重試",
-  "updatesEmptyTitle": "還沒有更新記錄",
-  "updatesEmptyHint": "有新版本時，更新資訊會顯示在這裡",
-  "updatesReload": "重新載入",
-  "updatesNoNotes": "暫無更新說明",
+  "updatesHeroTitle": "每一次更新，\n都让体验更进一步。",
+  "updatesHeroSubtitle": "查看 AnimeFlow 的版本记录与改进",
+  "latest": "最新",
+  "updatesHistory": "历史版本",
+  "updatesScrollHint": "向下滚动查看更多",
+  "updatesErrorTitle": "暂时无法获取更新",
+  "updatesErrorHint": "请检查网络连接，然后重试",
+  "updatesEmptyTitle": "还没有更新记录",
+  "updatesEmptyHint": "有新版本时，更新信息会显示在这里",
+  "updatesNoNotes": "暂无更新说明",
   "updatesViewGithub": "查看 GitHub 版本"
 }

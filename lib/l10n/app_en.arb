@@ -82,7 +82,6 @@
   "anime": "Anime",
   "community": "Community",
   "searchAnimeHint": "Search anime...",
-  "playHistorySection": "Play History",
   "viewMore": "View More",
   "watchedProgress": "Episode {episode} {progress}",
   "@watchedProgress": {"placeholders": {"episode": {}, "progress": {}}},
@@ -172,7 +171,7 @@
   "filter": "Filter",
   "resetFilters": "Reset",
   "filterWallpapers": "Filter wallpapers",
-  "wallpaperSortLabel": "Sort by",
+  "sortLabel": "Sort by",
   "wallpaperKeywordHint": "Enter anime keywords",
   "rankingEnd": "End of list",
   "rankingLoadFailed": "Failed to load: {error}",
@@ -220,7 +219,6 @@
   "commentCount": "Comments {count}",
   "commentLoadFailed": "Failed to load comments",
   "defaultSort": "Default",
-  "newestSort": "Newest",
   "commentsAction": "Comments",
   "danmakuSource": "Danmaku sources:",
   "totalDanmaku": "{count} danmaku loaded",
@@ -272,7 +270,7 @@
   "playbackInfoInputRate": "Input rate",
   "playbackInfoIdle": "Idle",
   "playbackInfoPlaying": "Playing",
-  "playbackInfoPaused": "Paused",
+  "paused": "Paused",
   "playbackInfoCompleted": "Completed",
   "playbackInfoSwitchingKernel": "Switching kernel",
   "playbackInfoSoftwareDecoding": "Software decoding",
@@ -305,9 +303,7 @@
   "cancelCollection": "Remove from collection",
   "searchCollection": "Search collection",
   "filterCollection": "Filter collections",
-  "collectionSortLabel": "Sort by",
   "collectionSortWatch": "Recently watched",
-  "resetCollectionFilters": "Reset",
   "collectionKeywordHint": "Enter collection keywords",
   "search": "Search",
   "imageSearch": "Image search",
@@ -451,7 +447,7 @@
   "danmakuChineseConversion": "Chinese conversion",
   "danmakuFaceAnalysis": "Danmaku avoidance",
   "danmakuFaceModelDownload": "Download model",
-  "danmakuFaceModelActive": "In use",
+  "inUse": "In use",
   "danmakuFaceModelSelect": "Use this model",
   "danmakuModelApiUnknown": "The model API version could not be verified",
   "danmakuModelApiUnsupported": "This model version requires a newer app",
@@ -590,7 +586,6 @@
   "currentFontPreview": "Current preview",
   "onlineFonts": "Online fonts",
   "noDownloadedFonts": "No downloaded fonts",
-  "fontInUse": "In use",
   "applyFontAction": "Apply",
   "fontMirrorLabel": "Font download route",
   "fontMirrorSubtitle": "Used for the font list, previews, and downloads",
@@ -734,12 +729,11 @@
   ,"@deleteDownloadTaskConfirmation": {"placeholders": {"episode": {}}}
   ,"downloadTaskProgress": "{completed}/{total} completed"
   ,"@downloadTaskProgress": {"placeholders": {"completed": {}, "total": {}}}
-  ,"downloadQueued": "Queued"
+  ,"queued": "Queued"
   ,"downloadResolving": "Resolving"
   ,"downloadDownloadingStatus": "Downloading"
   ,"downloadCompletedStatus": "Completed"
   ,"downloadFailedStatus": "Failed"
-  ,"downloadPausedStatus": "Paused"
   ,"resetPassword": "Reset password"
   ,"newPassword": "New password"
   ,"backToLogin": "Back to login"
@@ -855,7 +849,6 @@
   "syncAccepted": "Choices received and queued for processing. You can close this window and check the result later.",
   "syncResolveFailed": "Some choices may have been received. Refresh to check; changed items need a new choice.",
   "syncRefreshRequired": "Refresh to continue",
-  "syncQueued": "Queued",
   "syncWaitingConflict": "Awaiting conflict resolution",
   "syncPartialFailed": "Partially failed",
   "syncCancelled": "Cancelled",
@@ -946,17 +939,15 @@
   "rulesMirrorSubtitle": "Used for rule lists, downloads and updates",
   "updateDownloadRoute": "Download route",
   "updateDownloadRouteHint": "You can choose a download route below.",
-  "startUpdateDownload": "Start download",
   "updatesHeroTitle": "Every update makes\nthe experience better.",
   "updatesHeroSubtitle": "Explore AnimeFlow releases and improvements",
-  "updatesLatest": "Latest",
+  "latest": "Latest",
   "updatesHistory": "Previous releases",
   "updatesScrollHint": "Scroll to see more",
   "updatesErrorTitle": "Unable to load updates",
   "updatesErrorHint": "Check your connection and try again",
   "updatesEmptyTitle": "No releases yet",
   "updatesEmptyHint": "New release notes will appear here",
-  "updatesReload": "Reload",
   "updatesNoNotes": "No release notes",
   "updatesViewGithub": "View on GitHub"
 }

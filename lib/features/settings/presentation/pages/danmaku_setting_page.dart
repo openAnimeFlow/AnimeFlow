@@ -274,7 +274,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                                 divisions: 6,
                                 labelBuilder: (value) =>
                                     '${value.toStringAsFixed(1)}px',
-                                onChanged: (value) =>
+                                onChangeEnd: (value) =>
                                     AppSettings.setDanmakuValue(
                                   DanmakuKey.danmakuBorder,
                                   value,
@@ -300,9 +300,10 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                                 initialValue: AppSettings.danmakuOpacity,
                                 min: 0.1,
                                 max: 1.0,
+                                divisions: 90,
                                 labelBuilder: (value) =>
                                     '${(value * 100).round()}%',
-                                onChanged: (value) =>
+                                onChangeEnd: (value) =>
                                     AppSettings.setDanmakuValue(
                                         DanmakuKey.danmakuOpacity, value),
                               ),
@@ -320,7 +321,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                                 max: 30.0,
                                 divisions: 18,
                                 labelBuilder: (value) => '${value.toInt()}px',
-                                onChanged: (value) =>
+                                onChangeEnd: (value) =>
                                     AppSettings.setDanmakuValue(
                                         DanmakuKey.danmakuFontSize, value),
                               ),
@@ -340,7 +341,7 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
                                 divisions: 8,
                                 labelBuilder: (value) =>
                                     '${(value.round() + 1) * 100}',
-                                onChanged: (value) =>
+                                onChangeEnd: (value) =>
                                     AppSettings.setDanmakuValue(
                                         DanmakuKey.danmakuFontWeight,
                                         value.round()),
@@ -647,27 +648,22 @@ class _DanmakuSettingPageState extends ConsumerState<DanmakuSettingPage> {
       max: speed.max,
       divisions: speed.divisions,
       labelBuilder: (value) => l10n.danmakuSpeed(value.round()),
-      onChanged: (value) => AppSettings.setDanmakuDuration(
+      onChangeEnd: (value) => AppSettings.setDanmakuDuration(
         AppSettings.danmakuDurationForSpeed(value),
       ),
     );
   }
 
   Widget _buildAreaSlider() {
-    const fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];
-    var initialIndex = fixedValues.indexWhere(
-      (value) => (AppSettings.danmakuArea - value).abs() < 0.01,
-    );
-    if (initialIndex < 0) initialIndex = 0;
     return _DanmakuSlider(
-      initialValue: initialIndex.toDouble(),
-      min: 0,
-      max: 4,
-      divisions: 4,
-      labelBuilder: (value) => '${(fixedValues[value.round()] * 100).toInt()}%',
-      onChanged: (value) => AppSettings.setDanmakuValue(
+      initialValue: AppSettings.danmakuArea * 100,
+      min: 10,
+      max: 100,
+      divisions: 18,
+      labelBuilder: (value) => '${value.round()}%',
+      onChangeEnd: (value) => AppSettings.setDanmakuValue(
         DanmakuKey.danmakuArea,
-        fixedValues[value.round()],
+        value.round() / 100,
       ),
     );
   }
@@ -784,7 +780,7 @@ class _DanmakuSlider extends StatefulWidget {
     required this.min,
     required this.max,
     required this.labelBuilder,
-    required this.onChanged,
+    required this.onChangeEnd,
     this.divisions,
   });
 
@@ -793,7 +789,7 @@ class _DanmakuSlider extends StatefulWidget {
   final double max;
   final int? divisions;
   final String Function(double value) labelBuilder;
-  final Future<void> Function(double value) onChanged;
+  final Future<void> Function(double value) onChangeEnd;
 
   @override
   State<_DanmakuSlider> createState() => _DanmakuSliderState();
@@ -826,10 +822,8 @@ class _DanmakuSliderState extends State<_DanmakuSlider> {
               max: widget.max,
               divisions: widget.divisions,
               label: label,
-              onChanged: (value) {
-                setState(() => _value = value);
-                widget.onChanged(value);
-              },
+              onChanged: (value) => setState(() => _value = value),
+              onChangeEnd: widget.onChangeEnd,
             ),
           ),
         ),

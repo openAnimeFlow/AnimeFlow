@@ -36,6 +36,7 @@ class _DanmakuOptionSlider extends StatefulWidget {
     required this.max,
     required this.labelBuilder,
     required this.onChanged,
+    required this.onChangeEnd,
     this.divisions,
   });
 
@@ -45,6 +46,7 @@ class _DanmakuOptionSlider extends StatefulWidget {
   final int? divisions;
   final String Function(double value) labelBuilder;
   final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChangeEnd;
 
   @override
   State<_DanmakuOptionSlider> createState() => _DanmakuOptionSliderState();
@@ -59,6 +61,7 @@ class _DanmakuOptionSliderState extends State<_DanmakuOptionSlider> {
     final label = widget.labelBuilder(_value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 5,
       children: [
         Text(
           label,
@@ -81,6 +84,7 @@ class _DanmakuOptionSliderState extends State<_DanmakuOptionSlider> {
               setState(() => _value = value);
               widget.onChanged(value);
             },
+            onChangeEnd: widget.onChangeEnd,
           ),
         ),
       ],
@@ -194,14 +198,6 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
         playController.playbackCoordinator.supportsVideoFrameReadback;
     final preferences = ref.read(playPreferencesProvider);
     final speed = preferences.danmakuSpeed;
-    final fixedValues = [0.1, 0.25, 0.5, 0.75, 1.0];
-    int currentIndex = 0;
-    for (int i = 0; i < fixedValues.length; i++) {
-      if ((danmakuController.option.area - fixedValues[i]).abs() < 0.01) {
-        currentIndex = i;
-        break;
-      }
-    }
     return PlayerSheet(
       child: Column(
         children: [
@@ -233,6 +229,7 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
+                spacing: 8,
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -283,15 +280,12 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                     ],
                   ),
                   // 弹幕显示类型
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      l10n.danmakuDisplayType,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).textTheme.titleLarge?.color,
-                      ),
+                  Text(
+                    l10n.danmakuDisplayType,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).textTheme.titleLarge?.color,
                     ),
                   ),
                   Wrap(
@@ -383,12 +377,25 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                       danmakuController.updateOption(
                         danmakuController.option.copyWith(fontSize: value),
                       );
-                      ref
-                          .read(playPreferencesProvider)
-                          .setDanmakuFontSize(value);
                     },
+                    onChangeEnd: preferences.setDanmakuFontSize,
                   ),
-                  const SizedBox(height: 8),
+                  _DanmakuOptionSlider(
+                    initialValue: danmakuController.option.area * 100,
+                    min: 10,
+                    max: 100,
+                    divisions: 18,
+                    labelBuilder: (value) =>
+                    '${l10n.displayArea}: ${value.round()}%',
+                    onChanged: (value) {
+                      final area = value.round() / 100;
+                      danmakuController.updateOption(
+                        danmakuController.option.copyWith(area: area),
+                      );
+                    },
+                    onChangeEnd: (value) =>
+                        preferences.setDanmakuArea(value.round() / 100),
+                  ),
                   _DanmakuOptionSlider(
                     initialValue: danmakuController.option.strokeWidth,
                     min: 0,
@@ -400,10 +407,9 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                       danmakuController.updateOption(
                         danmakuController.option.copyWith(strokeWidth: value),
                       );
-                      ref.read(playPreferencesProvider).setDanmakuBorder(value);
                     },
+                    onChangeEnd: preferences.setDanmakuBorder,
                   ),
-                  const SizedBox(height: 16),
                   _DanmakuOptionSlider(
                     initialValue: speed.percent,
                     min: speed.min,
@@ -419,26 +425,25 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                           duration: duration / rate,
                         ),
                       );
-                      preferences.setDanmakuDuration(duration);
                     },
+                    onChangeEnd: (value) => preferences.setDanmakuDuration(
+                      preferences.danmakuDurationForSpeed(value),
+                    ),
                   ),
-                  const SizedBox(height: 16),
                   _DanmakuOptionSlider(
                     initialValue: danmakuController.option.opacity,
                     min: 0.1,
                     max: 1,
+                    divisions: 90,
                     labelBuilder: (value) =>
                         '${l10n.opacity}: ${(value * 100).round()}%',
                     onChanged: (value) {
                       danmakuController.updateOption(
                         danmakuController.option.copyWith(opacity: value),
                       );
-                      ref
-                          .read(playPreferencesProvider)
-                          .setDanmakuOpacity(value);
                     },
+                    onChangeEnd: preferences.setDanmakuOpacity,
                   ),
-                  const SizedBox(height: 8),
                   _DanmakuOptionSlider(
                     initialValue:
                         danmakuController.option.fontWeight.toDouble(),
@@ -453,29 +458,9 @@ class _DanmakuSettingState extends ConsumerState<DanmakuSettingDialog> {
                         danmakuController.option
                             .copyWith(fontWeight: fontWeight),
                       );
-                      ref
-                          .read(playPreferencesProvider)
-                          .setDanmakuFontWeight(fontWeight);
                     },
-                  ),
-                  const SizedBox(height: 8),
-                  _DanmakuOptionSlider(
-                    initialValue: currentIndex.toDouble(),
-                    min: 0,
-                    max: 4,
-                    divisions: 4,
-                    labelBuilder: (value) =>
-                        '${l10n.displayArea}: ${(fixedValues[value.round()] * 100).toInt()}%',
-                    onChanged: (value) {
-                      final index = value.round().clamp(0, 4);
-                      danmakuController.updateOption(
-                        danmakuController.option
-                            .copyWith(area: fixedValues[index]),
-                      );
-                      ref
-                          .read(playPreferencesProvider)
-                          .setDanmakuArea(fixedValues[index]);
-                    },
+                    onChangeEnd: (value) =>
+                        preferences.setDanmakuFontWeight(value.round()),
                   ),
                 ],
               ),

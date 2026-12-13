@@ -45,6 +45,16 @@ class RulesRepoClient {
           ResponseType.plain, cancelToken) ??
       '';
 
+  Stream<List<int>> streamBytes(
+    String url, {
+    required RulesMirror mirror,
+    CancelToken? cancelToken,
+  }) async* {
+    final body =
+        await _get<ResponseBody>(url, mirror, ResponseType.stream, cancelToken);
+    if (body != null) yield* body.stream;
+  }
+
   Future<List<int>> getBytes(
     String url, {
     required RulesMirror mirror,

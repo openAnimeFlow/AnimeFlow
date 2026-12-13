@@ -50,6 +50,13 @@ class GithubApi {
     throw FormatException('Unexpected GitHub file format, expected $T');
   }
 
+  static Stream<List<int>> streamFontPreview(
+    String url, {
+    required RulesMirror mirror,
+    CancelToken? cancelToken,
+  }) =>
+      _client.streamBytes(url, mirror: mirror, cancelToken: cancelToken);
+
   /// 下载字体文件到指定路径
   static Future<void> downloadFontToFile(
     String fontUrl,

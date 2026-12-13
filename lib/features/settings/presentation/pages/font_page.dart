@@ -1,6 +1,8 @@
-import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
 import 'dart:math' as math;
 
+import 'package:anime_flow/features/settings/domain/font_file_size.dart';
+import 'package:anime_flow/features/settings/domain/font_import_repository.dart';
+import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
 import 'package:anime_flow/shared/models/font_item.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/rules_mirror.dart';
@@ -24,6 +26,21 @@ class FontSettingsPage extends ConsumerStatefulWidget {
 class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
   late RulesMirror _mirror = AppSettings.fontRepoMirror;
   bool _savingMirror = false;
+
+  Future<void> _importFont() async {
+    final l10n = AppLocalizations.of(context);
+    final result =
+        await ref.read(fontImportProvider.notifier).importFont(l10n.importFont);
+    if (!mounted) return;
+    final message = switch (result) {
+      FontImportResult.imported => l10n.fontImported,
+      FontImportResult.tooLarge => l10n.fontTooLarge(FontFileSize.maxMiB),
+      FontImportResult.invalid => l10n.invalidFontFile,
+      FontImportResult.failed => l10n.fontImportFailed,
+      FontImportResult.cancelled => null,
+    };
+    if (message != null) NotificationToast.show(message);
+  }
 
   late final FontNetworkTasks _fontNetworkTasks;
 
@@ -77,6 +94,7 @@ class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final mirror = _mirror;
+    final importing = ref.watch(fontImportProvider);
     final fontsAsync = ref.watch(fontProvider);
     final selectedFamily = ref.watch(selectedFontProvider);
     final downloadedMetas = ref.watch(downloadedFontMetasProvider);
@@ -88,6 +106,9 @@ class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
         fontsAsync.hasValue && !fontsAsync.isLoading && !fontsAsync.hasError;
     final catalog = catalogReady ? fontsAsync.requireValue : <FontItem>[];
     final orphans = metas.orphansFor(catalog.map((font) => font.id).toSet());
+    final local =
+        orphans.where((font) => LocalFontId.matches(font.id)).toList();
+    orphans.removeWhere((font) => LocalFontId.matches(font.id));
     final installed = <FontItem>[];
     final online = <FontItem>[];
 
@@ -106,6 +127,7 @@ class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
     }
 
     final currentFont = [
+      ...local,
       ...installed,
       ...orphans,
       ...catalog,
@@ -113,8 +135,9 @@ class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
 
     // Keep previews subscribed while their rows are outside the viewport.
     final previews = <String, AsyncValue<String>>{};
-    for (final font in [...installed, ...online]) {
+    for (final font in [...local, ...installed, ...online]) {
       final path = ref.watch(fontDownloadProvider(font.id)).filePath;
+      if (path == null && LocalFontId.matches(font.id)) continue;
       previews[font.id] = ref.watch(fontPreviewProvider((
         fontId: font.id,
         source: path ?? font.preview,
@@ -167,6 +190,24 @@ class _FontSettingsPageState extends ConsumerState<FontSettingsPage> {
                     family: selectedFamily,
                     onRestore: () =>
                         ref.read(selectedFontProvider.notifier).clearFont(),
+                  ),
+                  const SizedBox(height: 24),
+                  _FontGroup(
+                    title: l10n.localFonts,
+                    count: local.length,
+                    action: TextButton.icon(
+                      onPressed: importing ? null : _importFont,
+                      icon: importing
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.file_upload_outlined),
+                      label: Text(l10n.importFont),
+                    ),
+                    description: l10n.fontFormats(FontFileSize.maxMiB),
+                    children: [
+                      for (final font in local) fontRow(font, orphan: true),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   _FontGroup(
@@ -411,9 +452,8 @@ class _FontGroup extends StatelessWidget {
                 ),
               ),
             ),
-          Divider(height: 1, color: colors.outlineVariant),
-          for (final (index, child) in children.indexed) ...[
-            if (index > 0) Divider(height: 1, color: colors.outlineVariant),
+          for (final child in children) ...[
+            Divider(height: 1, color: colors.outlineVariant),
             child,
           ],
         ],
@@ -512,6 +552,10 @@ class _FontListTile extends ConsumerWidget {
         ),
         child: Text(l10n.delete),
       ));
+    } else if (state.status == FontDownloadStatus.tooLarge ||
+        font.size > FontFileSize.maxBytes) {
+      actions.add(Text(l10n.fontTooLarge(FontFileSize.maxMiB),
+          style: theme.textTheme.labelMedium?.copyWith(color: colors.error)));
     } else if (state.status == FontDownloadStatus.downloading) {
       final percent = (state.progress * 100).toInt();
       actions.add(Row(
@@ -549,7 +593,9 @@ class _FontListTile extends ConsumerWidget {
         Text(font.name, style: theme.textTheme.titleSmall),
         const SizedBox(height: 3),
         Text(
-          l10n.fontAuthorInfo(font.author, Utils.formatBytes(font.size)),
+          LocalFontId.matches(font.id)
+              ? Utils.formatBytes(font.size)
+              : l10n.fontAuthorInfo(font.author, Utils.formatBytes(font.size)),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: colors.onSurfaceVariant),
         ),

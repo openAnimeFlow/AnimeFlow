@@ -1761,6 +1761,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshFontList => 'Refresh font list';
 
   @override
+  String get localFonts => 'Local fonts';
+
+  @override
+  String get importFont => 'Import font';
+
+  @override
+  String fontFormats(int limit) {
+    return 'Supports TTF, OTF and TTC files up to $limit MiB each';
+  }
+
+  @override
+  String fontTooLarge(int limit) {
+    return 'Font files cannot exceed $limit MiB';
+  }
+
+  @override
+  String get fontImported => 'Font imported';
+
+  @override
+  String get invalidFontFile => 'Choose a valid TTF, OTF or TTC font file';
+
+  @override
+  String get fontImportFailed =>
+      'Import failed. Check file access and available storage.';
+
+  @override
   String get fontLibrary => 'Font library';
 
   @override

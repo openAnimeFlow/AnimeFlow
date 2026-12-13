@@ -9,6 +9,51 @@ part of 'font_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(FontImport)
+final fontImportProvider = FontImportProvider._();
+
+final class FontImportProvider extends $NotifierProvider<FontImport, bool> {
+  FontImportProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'fontImportProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$fontImportHash();
+
+  @$internal
+  @override
+  FontImport create() => FontImport();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$fontImportHash() => r'd735bcbae1fa4773b0dbecd58cf7d3d4bf388cbf';
+
+abstract class _$FontImport extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element = ref.element as $ClassProviderElement<
+        AnyNotifier<bool, bool>, bool, Object?, Object?>;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(Font)
 final fontProvider = FontProvider._();
 
@@ -32,7 +77,7 @@ final class FontProvider extends $AsyncNotifierProvider<Font, List<FontItem>> {
   Font create() => Font();
 }
 
-String _$fontHash() => r'95ee29b2ad5a2c7c630e88cf4e85bf0e97c5702f';
+String _$fontHash() => r'0c3ae67e32dad2c271c79e5f1d39b4d39fb70c92';
 
 abstract class _$Font extends $AsyncNotifier<List<FontItem>> {
   FutureOr<List<FontItem>> build();
@@ -193,7 +238,7 @@ final class FontDownloadProvider
   }
 }
 
-String _$fontDownloadHash() => r'403d91723ef729ca0e0908b41f6c9d8d950c9631';
+String _$fontDownloadHash() => r'617632782d91455a827f7a6d123889c168128824';
 
 final class FontDownloadFamily extends $Family
     with

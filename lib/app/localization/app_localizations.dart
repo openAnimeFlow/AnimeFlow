@@ -3332,6 +3332,48 @@ abstract class AppLocalizations {
   /// **'刷新字体列表'**
   String get refreshFontList;
 
+  /// No description provided for @localFonts.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'本地字体'**
+  String get localFonts;
+
+  /// No description provided for @importFont.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'导入字体'**
+  String get importFont;
+
+  /// No description provided for @fontFormats.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'支持 TTF、OTF 和 TTC 文件，单个文件最大 {limit} MiB'**
+  String fontFormats(int limit);
+
+  /// No description provided for @fontTooLarge.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'字体文件不能超过 {limit} MiB'**
+  String fontTooLarge(int limit);
+
+  /// No description provided for @fontImported.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'字体已导入'**
+  String get fontImported;
+
+  /// No description provided for @invalidFontFile.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'请选择有效的 TTF、OTF 或 TTC 字体文件'**
+  String get invalidFontFile;
+
+  /// No description provided for @fontImportFailed.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'导入失败，请检查文件是否可读及存储空间是否充足'**
+  String get fontImportFailed;
+
   /// No description provided for @fontLibrary.
   ///
   /// In zh_Hans, this message translates to:

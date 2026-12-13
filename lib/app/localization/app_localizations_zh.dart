@@ -1710,6 +1710,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshFontList => '刷新字体列表';
 
   @override
+  String get localFonts => '本地字体';
+
+  @override
+  String get importFont => '导入字体';
+
+  @override
+  String fontFormats(int limit) {
+    return '支持 TTF、OTF 和 TTC 文件，单个文件最大 $limit MiB';
+  }
+
+  @override
+  String fontTooLarge(int limit) {
+    return '字体文件不能超过 $limit MiB';
+  }
+
+  @override
+  String get fontImported => '字体已导入';
+
+  @override
+  String get invalidFontFile => '请选择有效的 TTF、OTF 或 TTC 字体文件';
+
+  @override
+  String get fontImportFailed => '导入失败，请检查文件是否可读及存储空间是否充足';
+
+  @override
   String get fontLibrary => '字体库';
 
   @override
@@ -4499,6 +4524,31 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get refreshFontList => '刷新字体列表';
+
+  @override
+  String get localFonts => '本地字体';
+
+  @override
+  String get importFont => '导入字体';
+
+  @override
+  String fontFormats(int limit) {
+    return '支持 TTF、OTF 和 TTC 文件，单个文件最大 $limit MiB';
+  }
+
+  @override
+  String fontTooLarge(int limit) {
+    return '字体文件不能超过 $limit MiB';
+  }
+
+  @override
+  String get fontImported => '字体已导入';
+
+  @override
+  String get invalidFontFile => '请选择有效的 TTF、OTF 或 TTC 字体文件';
+
+  @override
+  String get fontImportFailed => '导入失败，请检查文件是否可读及存储空间是否充足';
 
   @override
   String get fontLibrary => '字体库';
@@ -7291,6 +7341,31 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get refreshFontList => '重新整理字型列表';
 
   @override
+  String get localFonts => '本機字型';
+
+  @override
+  String get importFont => '匯入字型';
+
+  @override
+  String fontFormats(int limit) {
+    return '支援 TTF、OTF 和 TTC 檔案，單一檔案最大 $limit MiB';
+  }
+
+  @override
+  String fontTooLarge(int limit) {
+    return '字型檔案不能超過 $limit MiB';
+  }
+
+  @override
+  String get fontImported => '字型已匯入';
+
+  @override
+  String get invalidFontFile => '請選擇有效的 TTF、OTF 或 TTC 字型檔案';
+
+  @override
+  String get fontImportFailed => '匯入失敗，請檢查檔案是否可讀及儲存空間是否足夠';
+
+  @override
   String get fontLibrary => '字型庫';
 
   @override
@@ -10080,6 +10155,31 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get refreshFontList => '重新整理字型列表';
+
+  @override
+  String get localFonts => '本機字型';
+
+  @override
+  String get importFont => '匯入字型';
+
+  @override
+  String fontFormats(int limit) {
+    return '支援 TTF、OTF 和 TTC 檔案，單一檔案最大 $limit MiB';
+  }
+
+  @override
+  String fontTooLarge(int limit) {
+    return '字型檔案不能超過 $limit MiB';
+  }
+
+  @override
+  String get fontImported => '字型已匯入';
+
+  @override
+  String get invalidFontFile => '請選擇有效的 TTF、OTF 或 TTC 字型檔案';
+
+  @override
+  String get fontImportFailed => '匯入失敗，請檢查檔案是否可讀及儲存空間是否足夠';
 
   @override
   String get fontLibrary => '字型庫';

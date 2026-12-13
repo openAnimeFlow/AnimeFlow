@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:anime_flow/features/settings/domain/font_file_size.dart';
+import 'package:anime_flow/core/logger/logger.dart';
+import 'package:anime_flow/features/settings/composition/font_bindings.dart';
+
 import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:anime_flow/core/network/api/github_api.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
@@ -15,10 +19,43 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'font_provider.g.dart';
 
+enum FontImportResult { imported, cancelled, invalid, tooLarge, failed }
+
+@riverpod
+class FontImport extends _$FontImport {
+  @override
+  bool build() => false;
+
+  Future<FontImportResult> importFont(String dialogTitle) async {
+    if (state) return FontImportResult.cancelled;
+    final keepAlive = ref.keepAlive();
+    state = true;
+    try {
+      final id = await ref
+          .read(fontImportRepositoryProvider)
+          .pickAndImport(dialogTitle);
+      if (id == null || !ref.mounted) return FontImportResult.cancelled;
+      ref.invalidate(fontDownloadProvider(id));
+      ref.invalidate(downloadedFontMetasProvider);
+      return FontImportResult.imported;
+    } on FontTooLarge {
+      return FontImportResult.tooLarge;
+    } on FormatException {
+      return FontImportResult.invalid;
+    } catch (error) {
+      LiggLogger().e(error);
+      return FontImportResult.failed;
+    } finally {
+      if (ref.mounted) state = false;
+      keepAlive.close();
+    }
+  }
+}
+
 // ──────────────────────────────────────────
 // 下载状态
 // ──────────────────────────────────────────
-enum FontDownloadStatus { idle, downloading, done, error }
+enum FontDownloadStatus { idle, downloading, done, error, tooLarge }
 
 class FontDownloadState {
   const FontDownloadState({
@@ -111,11 +148,11 @@ class Font extends _$Font {
     required RulesMirror mirror,
     CancelToken? cancelToken,
   }) async {
-    return GithubApi.fetchFile<List<int>>(
+    return FontFileSize.read(GithubApi.streamFontPreview(
       fontUrl,
       mirror: mirror,
       cancelToken: cancelToken,
-    );
+    ));
   }
 }
 
@@ -338,6 +375,7 @@ class FontDownload extends _$FontDownload {
 
     String? filePath;
     try {
+      FontFileSize.check(font.size);
       final dir = await getApplicationDocumentsDirectory();
       final fontsDir = Directory('${dir.path}/animeflow_fonts');
       await fontsDir.create(recursive: true);
@@ -349,6 +387,8 @@ class FontDownload extends _$FontDownload {
         mirror: mirror,
         cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
+          FontFileSize.check(total);
+          FontFileSize.check(received);
           if (cancelToken.isCancelled || total <= 0) return;
           state = state.copyWith(
             status: FontDownloadStatus.downloading,
@@ -377,7 +417,9 @@ class FontDownload extends _$FontDownload {
         return;
       }
       state = FontDownloadState(
-        status: FontDownloadStatus.error,
+        status: e is FontTooLarge
+            ? FontDownloadStatus.tooLarge
+            : FontDownloadStatus.error,
         errorMessage: e.toString(),
       );
     } finally {

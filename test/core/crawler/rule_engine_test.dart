@@ -35,20 +35,57 @@ CrawlConfigItem _apiRule({
   );
 }
 
-/// 传输层被替换成假实现，因此这里只验证引擎自身的编排与异常分类；
-/// 真实的 HTTP、重试与挑战页识别由 `rule_request_e2e_test.dart` 覆盖。
+/// 使用假传输验证请求编排、重试和异常分类，真实 HTTP 由端到端测试覆盖。
 RuleEngine _engine(RuleRequestTransport transport) {
   return RuleEngine(transport: transport);
 }
 
 void main() {
   test('搜索无结果抛出 NoResultException', () async {
-    final engine = _engine((request, config) async => '{"data":[]}');
+    var attempts = 0;
+    final engine = _engine((request, config) async {
+      attempts++;
+      return '{"data":[]}';
+    });
 
     await expectLater(
       engine.search(keyword: '巨人', config: _apiRule()),
       throwsA(isA<NoResultException>()),
     );
+    expect(attempts, 1);
+  });
+
+  test('第二次搜索成功后不再尝试去空格关键词', () async {
+    final terms = <String?>[];
+    final engine = _engine((request, config) async {
+      terms.add(Uri.parse(request.url).queryParameters['wd']);
+      return terms.length == 1
+          ? '{"data":[]}'
+          : '{"data":[{"name":"巨人 第二季","url":"/d/2"}]}';
+    });
+    final items = await engine.search(
+      keyword: '巨人 第二季',
+      config: _apiRule(searchRequestUrl: 'https://api.site.com/?wd={keyword}'),
+    );
+
+    expect(items.single.name, '巨人 第二季');
+    expect(terms, ['巨人 第二季', '巨人 第二季']);
+  });
+
+  test('去空格后仍无结果时以第三次为限', () async {
+    final terms = <String?>[];
+    final engine = _engine((request, config) async {
+      terms.add(Uri.parse(request.url).queryParameters['wd']);
+      return '{"data":[]}';
+    });
+    await expectLater(
+      engine.search(
+        keyword: '巨人 第二季',
+        config: _apiRule(searchRequestUrl: 'https://api.site.com/?wd={keyword}'),
+      ),
+      throwsA(isA<NoResultException>()),
+    );
+    expect(terms, ['巨人 第二季', '巨人 第二季', '巨人第二季']);
   });
 
   test('请求准备失败抛出 SearchErrorException', () async {

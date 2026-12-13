@@ -145,11 +145,11 @@ class RuleEngine {
     RuleRequestTransport? transport,
     XPathRuleStrategy xpathStrategy = const XPathRuleStrategy(),
     ApiRuleStrategy apiStrategy = const ApiRuleStrategy(),
-  })  : _transport = transport ?? sendRuleRequest,
+  })  : _transport = transport,
         _xpath = xpathStrategy,
         _api = apiStrategy;
 
-  final RuleRequestTransport _transport;
+  final RuleRequestTransport? _transport;
   final XPathRuleStrategy _xpath;
   final ApiRuleStrategy _api;
 
@@ -158,25 +158,30 @@ class RuleEngine {
     required String keyword,
     required CrawlConfigItem config,
     CancelToken? cancelToken,
-  }) async {
+  }) {
     final usesApi = config.usesApiSearch;
-    final items = await _execute<List<SearchResourcesItem>>(
+    PreparedRuleRequest prepare(String term) => usesApi
+        ? _api.prepareSearchRequest(config, term)
+        : _xpath.prepareSearchRequest(config, term);
+
+    // 重新渲染模板，避免误改请求中与关键词无关的空白。
+    final compact = keyword.replaceAll(RegExp(r'\s+'), '');
+    final canRetry = compact.isNotEmpty && compact != keyword;
+    return _execute<List<SearchResourcesItem>>(
       config: config,
       phase: 'search',
       cancelToken: cancelToken,
-      prepare: () => usesApi
-          ? _api.prepareSearchRequest(config, keyword)
-          : _xpath.prepareSearchRequest(config, keyword),
-      parse: usesApi
-          ? (raw) async => _api.parseSearch(raw, config)
-          : (raw) => _xpath.parseSearch(raw, config),
+      prepare: () => prepare(keyword),
+      finalRequest: canRetry ? () => prepare(compact) : null,
+      parse: (raw) async {
+        final items = usesApi
+            ? _api.parseSearch(raw, config)
+            : await _xpath.parseSearch(raw, config);
+        if (items.isEmpty) throw NoResultException(config.name);
+        return items;
+      },
       wrapError: (cause) => SearchErrorException(config.name, cause: cause),
     );
-
-    if (items.isEmpty) {
-      throw NoResultException(config.name);
-    }
-    return items;
   }
 
   /// 剧集资源列表。
@@ -207,6 +212,7 @@ class RuleEngine {
     required String phase,
     required PreparedRuleRequest Function() prepare,
     required Future<T> Function(String raw) parse,
+    PreparedRuleRequest Function()? finalRequest,
     required Object Function(Object cause) wrapError,
     CancelToken? cancelToken,
   }) async {
@@ -217,40 +223,39 @@ class RuleEngine {
     }
 
     checkCancellation();
-    final PreparedRuleRequest request;
-    try {
-      request = prepare().withCancelToken(cancelToken);
-    } catch (error, stackTrace) {
-      _logFailure(config, '$phase request preparation', error, stackTrace);
-      throw wrapError(error);
+    var stage = 'request';
+    PreparedRuleRequest buildRequest(PreparedRuleRequest Function() build) {
+      stage = 'request preparation';
+      final request = build().withCancelToken(cancelToken);
+      stage = 'request';
+      return request;
     }
 
-    final String response;
     try {
-      response = await _transport(request, config);
-      checkCancellation();
+      return await executeRuleRequest<T>(
+        buildRequest(prepare),
+        config,
+        transport: _transport,
+        finalRequest:
+            finalRequest == null ? null : () => buildRequest(finalRequest),
+        parse: (raw) async {
+          try {
+            return await parse(raw);
+          } catch (error) {
+            if (error is! NoResultException) stage = 'response parsing';
+            rethrow;
+          }
+        },
+      );
     } on RuleRequestCancelledException {
       rethrow;
     } on CaptchaRequiredException {
       rethrow;
-    } catch (error, stackTrace) {
-      checkCancellation();
-      _logFailure(config, '$phase request', error, stackTrace);
-      throw wrapError(error);
-    }
-
-    try {
-      checkCancellation();
-      final result = await parse(response);
-      checkCancellation();
-      return result;
-    } on RuleRequestCancelledException {
-      rethrow;
-    } on CaptchaRequiredException {
+    } on NoResultException {
       rethrow;
     } catch (error, stackTrace) {
       checkCancellation();
-      _logFailure(config, '$phase response parsing', error, stackTrace);
+      _logFailure(config, '$phase $stage', error, stackTrace);
       throw wrapError(error);
     }
   }

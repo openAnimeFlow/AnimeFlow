@@ -41,6 +41,7 @@ class _FakeRuleSite {
 
   /// 剩余需要返回 500 的次数，用于验证重试。
   int failFirstAttempts = 0;
+  int emptyFirstAttempts = 0;
 
   String get origin => 'http://127.0.0.1:${_server.port}';
 
@@ -71,6 +72,18 @@ class _FakeRuleSite {
 
     final response = request.response;
     final path = request.uri.path;
+
+    if (emptyFirstAttempts > 0) {
+      emptyFirstAttempts--;
+      if (emptyFirstAttempts > 0) {
+        await response.close();
+      } else if (path == '/xpath/search') {
+        await _html(response, '<html><body></body></html>');
+      } else {
+        await _json(response, {'data': []});
+      }
+      return;
+    }
 
     if (failFirstAttempts > 0 && path == '/api/search') {
       failFirstAttempts--;
@@ -272,6 +285,7 @@ void main() {
   setUp(() async {
     site.requests.clear();
     site.failFirstAttempts = 0;
+    site.emptyFirstAttempts = 0;
     CookieManager.instance.clearCookies(_pluginName);
     // 模拟 WebView 验证后写入的 Cookie，用于验证真实请求头。
     await CookieManager.instance.saveFromWebView(
@@ -322,6 +336,30 @@ void main() {
   });
 
   for (final mode in ['apiGet', 'apiPost', 'xpath']) {
+    test('$mode 前两次无数据时仅第三次去除关键词中的空白', () async {
+      const keyword = '进击 的　巨人 第 二季';
+      final config = mode == 'xpath' ? _xpathRule(site) : _apiRule(site);
+      if (mode == 'apiPost') {
+        config.searchApiConfig.request
+          ..method = 'POST'
+          ..query = {}
+          ..bodyType = ApiBodyType.json
+          ..body = {'search_term': '{keyword}', 'label': 'keep spaces'};
+      }
+
+      site.emptyFirstAttempts = 2;
+      final items = await RuleEngine().search(keyword: keyword, config: config);
+
+      expect(items, isNotEmpty);
+      final terms = site.requests.map((request) => mode == 'apiPost'
+          ? request.jsonBody['search_term']
+          : request.query['wd']);
+      expect(terms, [keyword, keyword, '进击的巨人第二季']);
+      if (mode == 'apiPost') {
+        expect(site.requests.last.jsonBody['label'], 'keep spaces');
+      }
+    });
+
     test('$mode 搜索保留关键词中的空格、制表符、全角空格和换行', () async {
       const keyword = ' \tJOJO的奇妙冒险\u3000 石之海\r\n';
       final config = mode == 'xpath' ? _xpathRule(site) : _apiRule(site);

@@ -73,35 +73,49 @@ class PreparedRuleRequest {
 
 /// 规则请求的传输实现。
 ///
-/// 默认是 [sendRuleRequest]；测试可把它换成假实现，从而在不发真实请求的
-/// 前提下验证引擎的准备与解析逻辑（见 `RuleEngine`）。
+/// 每次调用只发一次请求，测试可以替换为假实现。
 typedef RuleRequestTransport = Future<String> Function(
   PreparedRuleRequest request,
   CrawlConfigItem config,
 );
 
-/// 默认传输：真实 HTTP 请求，带重试与反爬检测。
+/// 只需要原始响应时沿用默认的传输重试。
 Future<String> sendRuleRequest(
   PreparedRuleRequest request,
   CrawlConfigItem crawlConfig,
-) async {
-  Object? lastError;
-  StackTrace? lastStackTrace;
+) =>
+    executeRuleRequest(request, crawlConfig, parse: (raw) async => raw);
 
-  for (var attempt = 1; attempt <= _maxAttempts; attempt++) {
+/// 传输失败和空搜索结果共用同一重试次数，解析异常直接交给引擎处理。
+Future<T> executeRuleRequest<T>(
+  PreparedRuleRequest request,
+  CrawlConfigItem crawlConfig, {
+  required Future<T> Function(String) parse,
+  RuleRequestTransport? transport,
+  PreparedRuleRequest Function()? finalRequest,
+}) async {
+  for (var attempt = 1; ; attempt++) {
+    if (attempt > 1) {
+      await _waitForRetry(
+        Duration(milliseconds: 300 * (attempt - 1)),
+        request.cancelToken,
+      );
+    }
     _checkCancellation(request.cancelToken);
+    final last = attempt == _maxAttempts;
+    final current = last && finalRequest != null ? finalRequest() : request;
+    final String response;
     try {
-      final response = await _send(request, crawlConfig);
+      response = await (transport ?? _send)(current, crawlConfig);
       _checkCancellation(request.cancelToken);
       if (response.trim().isEmpty) {
         throw StateError('empty response');
       }
 
       _ensureCaptchaNotDetected(response, crawlConfig);
-      return response;
     } on CaptchaRequiredException {
       rethrow;
-    } catch (error, stackTrace) {
+    } catch (error) {
       if (error is RuleRequestCancelledException ||
           request.cancelToken?.isCancelled == true ||
           (error is NetworkException &&
@@ -116,21 +130,24 @@ Future<String> sendRuleRequest(
         );
         throw CaptchaRequiredException(crawlConfig.name);
       }
-      lastError = error;
-      lastStackTrace = stackTrace;
       _logger.w(
         'RuleRequest: ${crawlConfig.name} request attempt '
-        '$attempt/$_maxAttempts failed: ${request.url}',
+        '$attempt/$_maxAttempts failed: ${current.url}',
         error: error,
       );
-      if (attempt < _maxAttempts) {
-        await _waitForRetry(
-            Duration(milliseconds: 300 * attempt), request.cancelToken);
-      }
+      if (last) rethrow;
+      continue;
+    }
+
+    try {
+      final result = await parse(response);
+      _checkCancellation(request.cancelToken);
+      return result;
+    } on NoResultException {
+      _checkCancellation(request.cancelToken);
+      if (last || finalRequest == null) rethrow;
     }
   }
-
-  Error.throwWithStackTrace(lastError!, lastStackTrace!);
 }
 
 void _checkCancellation(CancelToken? token) {

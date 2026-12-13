@@ -254,6 +254,7 @@
   "sourceLinkCopied": "Source link copied",
   "lineLabel": "Line: {line}",
   "recommendationsTitle": "Recommended",
+  "recommendationAd": "Ad",
   "recommendationLoadFailed": "Failed to load recommendations",
   "videoSettingsTitle": "Video settings",
   "playbackInfoTitle": "Playback information",

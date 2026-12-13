@@ -21,6 +21,7 @@ import 'package:anime_flow/shared/models/bangumi/producers_item.dart';
 import 'package:anime_flow/shared/models/bangumi/related_subjects_item.dart';
 import 'package:anime_flow/shared/models/bangumi/subject_comments_item.dart';
 import 'package:anime_flow/shared/models/bangumi/subject_item.dart';
+import 'package:anime_flow/shared/models/bangumi/subject_recommendation.dart';
 import 'package:anime_flow/shared/models/bangumi/subjects_info_item.dart';
 import 'package:anime_flow/shared/models/bangumi/user_collections_item.dart';
 import 'package:anime_flow/shared/models/bangumi/user_info_item.dart';
@@ -777,14 +778,14 @@ class FlowApi {
   }
 
   /// 获取番剧推荐
-  static Future<SubjectItem> getBangumiRecommendationService(int subjectId,
-      {int limit = 20, int offset = 0}) async {
+  static Future<List<SubjectRecommendation>> getBangumiRecommendationService(
+      int subjectId) async {
     final response = await _client.get(
       AnimeFlowApi.bangumiRecommendation
           .replaceFirst('{subjectId}', subjectId.toString()),
-      queryParameters: {'limit': limit, 'offset': offset},
+      options: Options(headers: {'X-Api-Version': '2'}),
     );
-    return SubjectItem.fromJson(response.data as Map<String, dynamic>);
+    return SubjectRecommendation.fromList(response.data as List);
   }
 
   /// 查询用户信息

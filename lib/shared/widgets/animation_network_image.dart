@@ -17,6 +17,9 @@ class AnimationNetworkImage extends StatefulWidget {
   /// 加载占位的高度。
   final double? placeholderHeight;
 
+  /// 图片加载失败时显示的内容。
+  final Widget? errorWidget;
+
   /// 仅在同一 URL 的解码尺寸改变时保留旧图，切换 URL 时重新加载。
   final bool gaplessResize;
   final Duration fadeInDuration;
@@ -36,6 +39,7 @@ class AnimationNetworkImage extends StatefulWidget {
     this.height,
     this.placeholderWidth,
     this.placeholderHeight,
+    this.errorWidget,
     this.gaplessResize = false,
     this.borderRadius = BorderRadius.zero,
     this.fadeInDuration = const Duration(milliseconds: 500),
@@ -156,9 +160,8 @@ class _AnimationNetworkImageState extends State<AnimationNetworkImage> {
                 height: widget.placeholderHeight ?? 0,
               );
             },
-            errorWidget: (context, error, stackTrace) {
-              return const Center(child: SizedBox.shrink());
-            },
+            errorWidget: (context, url, error) =>
+                widget.errorWidget ?? const Center(child: SizedBox.shrink()),
           ),
         );
       },

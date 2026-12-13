@@ -254,6 +254,7 @@
   "sourceLinkCopied": "数据源链接已复制",
   "lineLabel": "线路: {line}",
   "recommendationsTitle": "相关推荐",
+  "recommendationAd": "广告",
   "recommendationLoadFailed": "推荐数据获取失败",
   "videoSettingsTitle": "视频设置",
   "playbackInfoTitle": "播放信息",

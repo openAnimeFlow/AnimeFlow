@@ -1,7 +1,7 @@
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
-import 'package:anime_flow/shared/models/bangumi/subject_item.dart';
+import 'package:anime_flow/shared/models/bangumi/subject_recommendation.dart';
 import 'package:anime_flow/shared/models/flow/online_count.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episode_comments_item.dart';
 import 'package:anime_flow/shared/models/player/danmaku/danmaku_episode_response.dart';
@@ -12,7 +12,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'play_query_providers.g.dart';
 
 @Riverpod(dependencies: [playExtra])
-Future<SubjectItem> recommendation(Ref ref) {
+Future<List<SubjectRecommendation>> recommendation(Ref ref) {
   final subjectId = ref.watch(playExtraProvider).playExtra.subjectId;
   return ref.watch(playQueriesProvider).recommendations(subjectId);
 }

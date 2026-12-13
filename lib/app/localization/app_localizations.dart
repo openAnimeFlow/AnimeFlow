@@ -1466,6 +1466,12 @@ abstract class AppLocalizations {
   /// **'相关推荐'**
   String get recommendationsTitle;
 
+  /// No description provided for @recommendationAd.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'广告'**
+  String get recommendationAd;
+
   /// No description provided for @recommendationLoadFailed.
   ///
   /// In zh_Hans, this message translates to:

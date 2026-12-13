@@ -254,6 +254,7 @@
   "sourceLinkCopied": "資料源連結已複製",
   "lineLabel": "線路: {line}",
   "recommendationsTitle": "相關推薦",
+  "recommendationAd": "廣告",
   "recommendationLoadFailed": "推薦資料取得失敗",
   "videoSettingsTitle": "影片設定",
   "playbackInfoTitle": "播放資訊",

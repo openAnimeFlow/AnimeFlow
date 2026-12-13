@@ -252,7 +252,7 @@ class AnimeFlowApi {
 
       /// 番剧推荐
       bangumiRecommendation =
-          '/api/v1/bangumi/subjects/{subjectId}/recommendations',
+          '/api/bangumi/subjects/{subjectId}/recommendations',
 
       /// 标记该番剧所有剧集为已看
       markAllEpisodesWatched =

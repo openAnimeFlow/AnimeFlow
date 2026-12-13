@@ -765,6 +765,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recommendationsTitle => 'Recommended';
 
   @override
+  String get recommendationAd => 'Ad';
+
+  @override
   String get recommendationLoadFailed => 'Failed to load recommendations';
 
   @override

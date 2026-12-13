@@ -2,7 +2,7 @@ import 'package:anime_flow/features/play/domain/play_queries.dart';
 import 'package:anime_flow/shared/models/player/danmaku/danmaku_search_response.dart';
 import 'package:anime_flow/shared/models/player/danmaku/danmaku_episode_response.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episode_comments_item.dart';
-import 'package:anime_flow/shared/models/bangumi/subject_item.dart';
+import 'package:anime_flow/shared/models/bangumi/subject_recommendation.dart';
 import 'package:anime_flow/shared/models/flow/online_count.dart';
 import 'dart:async';
 import 'package:anime_flow/core/network/api/flow_api.dart';
@@ -23,7 +23,7 @@ class FlowPlayQueries implements PlayQueries {
   Future<List<EpisodeComment>> comments(int episodeId) =>
       FlowApi.episodeCommentsService(episodeId: episodeId);
   @override
-  Future<SubjectItem> recommendations(int subjectId) =>
+  Future<List<SubjectRecommendation>> recommendations(int subjectId) =>
       FlowApi.getBangumiRecommendationService(subjectId);
   @override
   Stream<OnlineCount> onlineCount(int subjectId) {

@@ -746,6 +746,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recommendationsTitle => '相关推荐';
 
   @override
+  String get recommendationAd => '广告';
+
+  @override
   String get recommendationLoadFailed => '推荐数据获取失败';
 
   @override
@@ -3532,6 +3535,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recommendationsTitle => '相关推荐';
+
+  @override
+  String get recommendationAd => '广告';
 
   @override
   String get recommendationLoadFailed => '推荐数据获取失败';
@@ -6321,6 +6327,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get recommendationsTitle => '相關推薦';
 
   @override
+  String get recommendationAd => '廣告';
+
+  @override
   String get recommendationLoadFailed => '推薦資料載入失敗';
 
   @override
@@ -9107,6 +9116,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get recommendationsTitle => '相關推薦';
+
+  @override
+  String get recommendationAd => '廣告';
 
   @override
   String get recommendationLoadFailed => '推薦資料取得失敗';

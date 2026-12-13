@@ -13,8 +13,12 @@ part of 'play_query_providers.dart';
 final recommendationProvider = RecommendationProvider._();
 
 final class RecommendationProvider extends $FunctionalProvider<
-        AsyncValue<SubjectItem>, SubjectItem, FutureOr<SubjectItem>>
-    with $FutureModifier<SubjectItem>, $FutureProvider<SubjectItem> {
+        AsyncValue<List<SubjectRecommendation>>,
+        List<SubjectRecommendation>,
+        FutureOr<List<SubjectRecommendation>>>
+    with
+        $FutureModifier<List<SubjectRecommendation>>,
+        $FutureProvider<List<SubjectRecommendation>> {
   RecommendationProvider._()
       : super(
           from: null,
@@ -35,17 +39,17 @@ final class RecommendationProvider extends $FunctionalProvider<
 
   @$internal
   @override
-  $FutureProviderElement<SubjectItem> $createElement(
+  $FutureProviderElement<List<SubjectRecommendation>> $createElement(
           $ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<SubjectItem> create(Ref ref) {
+  FutureOr<List<SubjectRecommendation>> create(Ref ref) {
     return recommendation(ref);
   }
 }
 
-String _$recommendationHash() => r'908e379a504345432b97c7c411a06a6942ce51e2';
+String _$recommendationHash() => r'9158ed0780b9d9c6306757f67923c549533d36ec';
 
 @ProviderFor(episodeComments)
 final episodeCommentsProvider = EpisodeCommentsProvider._();

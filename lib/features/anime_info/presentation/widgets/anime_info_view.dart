@@ -345,6 +345,9 @@ class _AnimeInfoViewState extends ConsumerState<AnimeInfoView> {
         appNavigatorOf(context).openVideoResourceDownload<void>(
           VideoResourceDownloadRouteArgs(
             subjectName: ref.read(animeInfoArgsProvider).name,
+            subjectAliases:
+                ref.read(animeInfoProvider).asData?.value.subjectAliases ??
+                    const [],
             subjectCover: ref.read(animeInfoArgsProvider).image,
             episodes: episodes,
           ),

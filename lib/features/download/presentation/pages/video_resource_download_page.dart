@@ -13,11 +13,13 @@ class VideoResourceDownloadPage extends StatelessWidget {
   const VideoResourceDownloadPage({
     super.key,
     required this.subjectName,
+    this.subjectAliases = const [],
     required this.subjectCover,
     required this.episodes,
   });
 
   final String subjectName;
+  final List<String> subjectAliases;
   final String subjectCover;
   final List<EpisodeData> episodes;
 
@@ -98,6 +100,7 @@ class VideoResourceDownloadPage extends StatelessWidget {
                           itemBuilder: (context, index) => _EpisodeCard(
                             episode: episodes[index],
                             subjectName: subjectName,
+                            subjectAliases: subjectAliases,
                             subjectCover: subjectCover,
                           ),
                         ),
@@ -118,11 +121,13 @@ class _EpisodeCard extends StatelessWidget {
   const _EpisodeCard({
     required this.episode,
     required this.subjectName,
+    required this.subjectAliases,
     required this.subjectCover,
   });
 
   final EpisodeData episode;
   final String subjectName;
+  final List<String> subjectAliases;
   final String subjectCover;
 
   @override
@@ -183,6 +188,7 @@ class _EpisodeCard extends StatelessWidget {
             const SizedBox(width: 8),
             _EpisodeDownloadButton(
                 subjectName: subjectName,
+                subjectAliases: subjectAliases,
                 subjectCover: subjectCover,
                 episode: episode),
           ],
@@ -195,9 +201,11 @@ class _EpisodeCard extends StatelessWidget {
 class _EpisodeDownloadButton extends ConsumerStatefulWidget {
   const _EpisodeDownloadButton(
       {required this.subjectName,
+      required this.subjectAliases,
       required this.subjectCover,
       required this.episode});
   final String subjectName;
+  final List<String> subjectAliases;
   final String subjectCover;
   final EpisodeData episode;
 
@@ -257,6 +265,7 @@ class _EpisodeDownloadButtonState
         context: context,
         builder: (_) => DownloadResourceDialog(
           subjectName: widget.subjectName,
+          subjectAliases: widget.subjectAliases,
           subjectCover: widget.subjectCover,
           episode: widget.episode,
         ),

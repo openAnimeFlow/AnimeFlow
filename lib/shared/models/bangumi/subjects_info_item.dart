@@ -51,6 +51,11 @@ class SubjectsInfoItem {
     this.interest,
   });
 
+  List<String> get subjectAliases => infobox
+      .where((item) => item.key == '别名')
+      .expand((item) => item.values.map((e) => e.v))
+      .toList();
+
   SubjectsInfoItem.fromJson(Map<String, dynamic> json)
       : airtime = json['airtime'] is Map
             ? Airtime.fromJson(Map<String, dynamic>.from(json['airtime']))

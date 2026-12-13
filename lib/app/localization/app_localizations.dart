@@ -4100,17 +4100,17 @@ abstract class AppLocalizations {
   /// **'该用户很神秘'**
   String get mysteriousUser;
 
-  /// No description provided for @manualSearch.
-  ///
-  /// In zh_Hans, this message translates to:
-  /// **'手动搜索'**
-  String get manualSearch;
-
   /// No description provided for @manualSearchResource.
   ///
   /// In zh_Hans, this message translates to:
   /// **'手动搜索资源'**
   String get manualSearchResource;
+
+  /// No description provided for @searchByAlias.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'使用别名搜索'**
+  String get searchByAlias;
 
   /// No description provided for @restoreDefaultSearchKeyword.
   ///

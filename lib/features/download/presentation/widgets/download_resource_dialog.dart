@@ -21,9 +21,11 @@ class DownloadResourceDialog extends ConsumerStatefulWidget {
   const DownloadResourceDialog(
       {super.key,
       required this.subjectName,
+      this.subjectAliases = const [],
       required this.subjectCover,
       required this.episode});
   final String subjectName;
+  final List<String> subjectAliases;
   final String subjectCover;
   final EpisodeData episode;
 
@@ -47,6 +49,8 @@ class _DownloadResourceDialogState
   void initState() {
     super.initState();
     _search = DownloadResourceSearch(
+      subjectName: widget.subjectName,
+      subjectAliases: widget.subjectAliases,
       loadConfigs: ref.read(sourceRepositoryProvider).getSources,
     )..addListener(_onSearchChanged);
     unawaited(_runSearch(widget.subjectName));
@@ -197,6 +201,7 @@ class _DownloadResourceDialogState
             absorbing: _submitting,
             child: VideoSourceDialog(
               subjectName: widget.subjectName,
+              subjectAliases: widget.subjectAliases,
               resources: _search.resources,
               searchKeyword: _search.keyword,
               episodeNumber: widget.episode.sort,

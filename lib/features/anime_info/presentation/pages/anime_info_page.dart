@@ -33,10 +33,7 @@ class AnimeInfoPage extends ConsumerWidget {
           subjectId: args.id,
           subjectName: args.name,
           subjectCover: args.image,
-          subjectAliases: subject.infobox
-              .where((item) => item.key == '别名')
-              .expand((item) => item.values.map((e) => e.v))
-              .toList(),
+          subjectAliases: subject.subjectAliases,
         ),
         continueEpisodeId: episodeId,
       ));

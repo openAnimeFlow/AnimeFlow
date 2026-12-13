@@ -330,6 +330,7 @@ class _IntroduceViewState extends State<IntroduceView>
                                     .openVideoResourceDownload<void>(
                                   VideoResourceDownloadRouteArgs(
                                     subjectName: extra.playExtra.subjectName,
+                                    subjectAliases: extra.playExtra.subjectAliases,
                                     subjectCover: extra.playExtra.subjectCover,
                                     episodes: episodes,
                                   ),

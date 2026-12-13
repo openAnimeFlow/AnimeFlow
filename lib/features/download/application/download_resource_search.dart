@@ -10,9 +10,15 @@ import 'package:dio/dio.dart';
 
 /// 下载选源会话：仅使用已安装的规则，生命周期与弹窗一致。
 class DownloadResourceSearch extends ChangeNotifier {
-  DownloadResourceSearch({required this.loadConfigs, RuleEngine? engine})
-      : _engine = engine ?? RuleEngine();
+  DownloadResourceSearch({
+    required this.loadConfigs,
+    required this.subjectName,
+    required this.subjectAliases,
+    RuleEngine? engine,
+  }) : _engine = engine ?? RuleEngine();
 
+  final String subjectName;
+  final List<String> subjectAliases;
   final Future<List<CrawlConfigItem>> Function() loadConfigs;
   final RuleEngine _engine;
   List<CrawlConfigItem> _configs = [];
@@ -134,8 +140,11 @@ class DownloadResourceSearch extends ChangeNotifier {
         cancelToken: cancellation,
       );
       if (!current()) return;
-      final ranked = await SearchResultRankService(searchTerm: query)
-          .rankInIsolate(names: results.map((item) => item.name).toList());
+      final ranked = await SearchResultRankService(
+        searchTerm: query,
+        subjectName: subjectName,
+        aliases: subjectAliases,
+      ).rankInIsolate(names: results.map((item) => item.name).toList());
       if (!current()) return;
       final collection = await ChapterCollectionService(
         fetcher: (url) => _engine.fetchEpisodeResources(

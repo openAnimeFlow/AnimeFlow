@@ -2204,10 +2204,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mysteriousUser => 'This user is mysterious';
 
   @override
-  String get manualSearch => 'Manual search';
+  String get manualSearchResource => 'Search resources manually';
 
   @override
-  String get manualSearchResource => 'Search resources manually';
+  String get searchByAlias => 'Search by alias';
 
   @override
   String get restoreDefaultSearchKeyword => 'Restore default keyword';

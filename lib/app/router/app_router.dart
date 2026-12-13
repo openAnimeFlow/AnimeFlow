@@ -372,6 +372,7 @@ class VideoResourceDownloadRoute extends GoRouteData
   Widget build(BuildContext context, GoRouterState state) {
     final args = $extra!;
     return VideoResourceDownloadPage(
+      subjectAliases: args.subjectAliases,
       subjectName: args.subjectName,
       subjectCover: args.subjectCover,
       episodes: args.episodes,

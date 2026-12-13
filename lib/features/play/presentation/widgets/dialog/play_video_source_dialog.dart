@@ -72,6 +72,7 @@ class _PlayVideoSourceDialogState extends ConsumerState<PlayVideoSourceDialog> {
 
     return VideoSourceDialog(
       subjectName: widget.subjectName,
+      subjectAliases: controller.subject.subjectAliases,
       resources: source.resources,
       searchKeyword: source.keyword,
       initialSearchDraft: ref.read(videoSourceProvider).manualSearchDraft,

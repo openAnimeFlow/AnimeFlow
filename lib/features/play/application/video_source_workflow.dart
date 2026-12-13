@@ -293,7 +293,6 @@ mixin VideoSourceWorkflow {
       }
       _updateResourceStatus(config.name, isLoading: true, errorMessage: null);
 
-      final aliases = subject.subjectAliases;
       final rawSearchList = await config.search(keyword);
       if (!active) return;
       if (!_isRequestCurrent(config.name, sessionId, requestToken)) {
@@ -304,7 +303,8 @@ mixin VideoSourceWorkflow {
           rawSearchList.map((item) => item.name).toList(growable: false);
       final rankService = SearchResultRankService(
         searchTerm: keyword,
-        aliases: aliases,
+        subjectName: subject.subjectName,
+        aliases: subject.subjectAliases,
       );
       final sortedResult = await rankService.rankInIsolate(names: names);
       if (!active) return;

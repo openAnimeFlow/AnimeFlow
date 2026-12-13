@@ -28,6 +28,7 @@ class VideoSourceDialog extends StatefulWidget {
   const VideoSourceDialog({
     super.key,
     required this.subjectName,
+    this.subjectAliases = const [],
     required this.resources,
     required this.onSearch,
     required this.onRetry,
@@ -48,6 +49,7 @@ class VideoSourceDialog extends StatefulWidget {
   });
 
   final String subjectName;
+  final List<String> subjectAliases;
   final List<ResourcesItem> resources;
   final String searchKeyword;
   final String? initialSearchDraft;
@@ -142,8 +144,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     setState(_resetSourceViewState);
   }
 
-  void _restoreDefaultSearchKeyword() {
-    final keyword = widget.subjectName;
+  void _setSearchKeyword(String keyword) {
     _searchController.value = TextEditingValue(
       text: keyword,
       selection: TextSelection.collapsed(offset: keyword.length),
@@ -262,17 +263,60 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
               : MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
+          spacing: 10,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(l10n),
-            _buildManualSearch(l10n),
-            const SizedBox(height: 16),
+            // 标题行
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.videoSource,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+                if (widget.sourceAction case final action?) action,
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            // 搜索行
+            SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(20) * 1.6,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 5,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        l10n.search,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: _buildManualSearch(l10n)),
+                ],
+              ),
+            ),
             if (selectedIndex != null) ...[
               _buildWebsiteSelector(
                 dataSource: resources,
                 selectedIndex: selectedIndex,
               ),
-              const SizedBox(height: 16),
               Expanded(child: _buildVideoSource(resources[selectedIndex])),
             ],
           ],
@@ -281,69 +325,102 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     );
   }
 
-  /// 标题行
-  Widget _buildHeader(AppLocalizations l10n) {
-    return Row(
-      children: [
-        Expanded(child: _sectionTitle(l10n.videoSource)),
-        if (widget.sourceAction case final action?) action,
-        IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close_rounded),
-        ),
-      ],
-    );
-  }
-
-  /// 抽屉内的小节标题样式。
-  Widget _sectionTitle(String text) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: Theme.of(context).textTheme.titleLarge?.color,
-        decoration: TextDecoration.none,
-      ),
-    );
-  }
-
   Widget _buildManualSearch(AppLocalizations l10n) {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          _sectionTitle(l10n.manualSearch),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Material(
-              type: MaterialType.transparency,
-              child: TextField(
-                controller: _searchController,
-                onChanged: widget.onSearchDraftChanged,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: _controlBackgroundColor,
-                  hintText: l10n.manualSearchResource,
-                  suffixIcon: IconButton(
-                    tooltip: l10n.restoreDefaultSearchKeyword,
-                    onPressed: _restoreDefaultSearchKeyword,
-                    icon: const Icon(Icons.restart_alt_rounded),
+    final aliases = widget.subjectAliases
+        .map((alias) => alias.trim())
+        .where((alias) => alias.isNotEmpty)
+        .toSet();
+    if (aliases.isEmpty) return _buildSearchField(l10n);
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) => JellyMenu<String>(
+        tooltip: l10n.searchByAlias,
+        triggerColor: _controlBackgroundColor,
+        menuColor: _controlBackgroundColor,
+        preferredVerticalDirection: VerticalDirection.down,
+        triggerBuilder: (_, open) => SizedBox.fromSize(
+          size: constraints.biggest,
+          child: _buildSearchField(l10n, openMenu: open),
+        ),
+        menuBuilder: (context, select) => SizedBox(
+          width: constraints.maxWidth,
+          child: SingleChildScrollView(
+            primary: false,
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final alias in aliases)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      alignment: AlignmentDirectional.centerStart,
+                      foregroundColor: colors.onSurface,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      minimumSize: const Size(0, 48),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => select(alias),
+                    icon: alias == _searchController.text
+                        ? Icon(Icons.check_rounded,
+                            size: 18, color: colors.primary)
+                        : Icon(Icons.search_rounded,
+                            size: 18, color: colors.onSurfaceVariant),
+                    label: Text(alias,
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                ),
-                onSubmitted: (_) => _performSearch(),
-              ),
+              ],
             ),
           ),
-        ],
+        ),
+        onSelected: (alias) {
+          _setSearchKeyword(alias);
+          _performSearch();
+        },
       ),
+    );
+  }
+
+  Widget _buildSearchField(AppLocalizations l10n, {VoidCallback? openMenu}) {
+    return TextField(
+      controller: _searchController,
+      textAlignVertical: TextAlignVertical.center,
+      onChanged: widget.onSearchDraftChanged,
+      decoration: InputDecoration(
+        isDense: true,
+        suffixIconConstraints: const BoxConstraints(),
+        filled: true,
+        fillColor: _controlBackgroundColor,
+        hintText: l10n.manualSearchResource,
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (openMenu != null)
+              IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: 35,
+                tooltip: l10n.searchByAlias,
+                icon: const Icon(Icons.arrow_drop_down_rounded),
+                onPressed: openMenu,
+              ),
+            IconButton(
+              padding: EdgeInsets.zero,
+              iconSize: 20,
+              tooltip: l10n.restoreDefaultSearchKeyword,
+              onPressed: () => _setSearchKeyword(widget.subjectName),
+              icon: const Icon(Icons.restart_alt_rounded),
+            ),
+          ],
+        ),
+        border: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+      ),
+      onSubmitted: (_) => _performSearch(),
     );
   }
 
@@ -693,6 +770,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
           return SizedBox(
             width: 208,
             child: SingleChildScrollView(
+              primary: false,
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

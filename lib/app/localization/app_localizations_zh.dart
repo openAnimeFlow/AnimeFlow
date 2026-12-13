@@ -2138,10 +2138,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mysteriousUser => '這位使用者很神秘';
 
   @override
-  String get manualSearch => '手動搜尋';
+  String get manualSearchResource => '手動搜尋資源';
 
   @override
-  String get manualSearchResource => '手動搜尋資源';
+  String get searchByAlias => '使用別名搜尋';
 
   @override
   String get restoreDefaultSearchKeyword => '恢復預設關鍵字';
@@ -4954,10 +4954,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get mysteriousUser => '该用户很神秘';
 
   @override
-  String get manualSearch => '手动搜索';
+  String get manualSearchResource => '手动搜索资源';
 
   @override
-  String get manualSearchResource => '手动搜索资源';
+  String get searchByAlias => '使用别名搜索';
 
   @override
   String get restoreDefaultSearchKeyword => '恢复默认关键词';
@@ -7769,10 +7769,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mysteriousUser => '這位使用者很神秘';
 
   @override
-  String get manualSearch => '手動搜尋';
+  String get manualSearchResource => '手動搜尋資源';
 
   @override
-  String get manualSearchResource => '手動搜尋資源';
+  String get searchByAlias => '使用別名搜尋';
 
   @override
   String get restoreDefaultSearchKeyword => '恢復預設關鍵字';
@@ -10586,10 +10586,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mysteriousUser => '這位使用者很神秘';
 
   @override
-  String get manualSearch => '手動搜尋';
+  String get manualSearchResource => '手動搜尋資源';
 
   @override
-  String get manualSearchResource => '手動搜尋資源';
+  String get searchByAlias => '使用別名搜尋';
 
   @override
   String get restoreDefaultSearchKeyword => '恢復預設關鍵字';

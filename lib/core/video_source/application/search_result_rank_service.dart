@@ -9,12 +9,13 @@ import 'package:anime_flow/core/utils/string_similarity.dart';
 /// [matchRatios] 与入参一一对应。
 typedef RankedCandidates = ({List<int> indices, List<double> matchRatios});
 
-/// 根据搜索词条与别名对检索结果进行匹配度排序，名称与别名同等对待。
+/// 按番剧原名、搜索词和别名中的最高匹配度对检索结果排序。
 class SearchResultRankService {
   SearchResultRankService({
+    required String subjectName,
     required String searchTerm,
     List<String> aliases = const [],
-  }) : _terms = _buildTerms(searchTerm, aliases);
+  }) : _terms = _buildTerms(subjectName, [searchTerm, ...aliases]);
 
   final List<_SearchTerm> _terms;
 
@@ -160,33 +161,33 @@ class SearchResultRankService {
   }
 
   static List<_SearchTerm> _buildTerms(
-    String searchTerm,
+    String primaryTitle,
     List<String> aliases,
   ) {
     final terms = <_SearchTerm>[];
     final seen = <String>{};
-    final normalizedSearch = _normalize(searchTerm);
-    final searchProfile = _TitleSeasonProfile.parseNormalized(normalizedSearch);
+    // 优先从番剧原名提取季数，搜索词和其他别名可能省略这些信息。
+    final normalizedTitle = _normalize(primaryTitle);
+    final titleProfile = _TitleSeasonProfile.parseNormalized(normalizedTitle);
 
-    for (final normalized in [normalizedSearch, ...aliases.map(_normalize)]) {
+    for (final normalized in [normalizedTitle, ...aliases.map(_normalize)]) {
       if (normalized.isEmpty || !seen.add(normalized)) {
         continue;
       }
-      final profile = normalized == normalizedSearch
-          ? searchProfile
+      final profile = normalized == normalizedTitle
+          ? titleProfile
           : _TitleSeasonProfile.parseNormalized(normalized);
       terms.add(_SearchTerm(
         normalized: normalized,
-        // 别名可能省略季数或部分，用主搜索词补齐，避免错误结果借助别名得到高分。
         profile: _TitleSeasonProfile(
           baseTitle: profile.baseTitle,
           markerKind: profile.hasSeasonMarker
               ? profile.markerKind
-              : searchProfile.markerKind,
+              : titleProfile.markerKind,
           seasonNumber: profile.hasSeasonMarker
               ? profile.seasonNumber
-              : searchProfile.seasonNumber,
-          partNumber: profile.partNumber ?? searchProfile.partNumber,
+              : titleProfile.seasonNumber,
+          partNumber: profile.partNumber ?? titleProfile.partNumber,
         ),
       ));
     }

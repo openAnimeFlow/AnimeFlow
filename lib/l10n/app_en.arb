@@ -282,6 +282,8 @@
   "hoursMinutesUnit": "{hours} hr {minutes} min",
   "confirm": "Confirm",
   "moreSettingsBuilding": "More settings are under construction...",
+  "lockPlayerControls": "Lock player controls",
+  "unlockPlayerControls": "Unlock player controls",
   "exitFullscreen": "Exit fullscreen",
   "skipSeconds": "Skip {seconds} seconds",
   "settings": "Settings",

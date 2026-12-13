@@ -284,6 +284,8 @@
   "hoursMinutesUnit": "{hours}小时{minutes}分钟",
   "confirm": "确定",
   "moreSettingsBuilding": "更多设置正在施工中...",
+  "lockPlayerControls": "锁定播放控件",
+  "unlockPlayerControls": "解锁播放控件",
   "exitFullscreen": "退出全屏",
   "skipSeconds": "跳过{seconds}秒",
   "settings": "设置",

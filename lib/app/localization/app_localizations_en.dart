@@ -855,6 +855,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreSettingsBuilding => 'More settings are under construction...';
 
   @override
+  String get lockPlayerControls => 'Lock player controls';
+
+  @override
+  String get unlockPlayerControls => 'Unlock player controls';
+
+  @override
   String get exitFullscreen => 'Exit fullscreen';
 
   @override

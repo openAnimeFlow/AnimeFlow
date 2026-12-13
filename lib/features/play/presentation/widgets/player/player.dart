@@ -102,9 +102,6 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         requestAutoSelectResource();
       },
     );
-    final middleArea = MiddleAreaControl(
-      readCacheSpeed: playController.playbackCoordinator.readCacheSpeed,
-    );
     final overlayAnalysis = kDebugMode ? playController.faceAnalysis : null;
     return Stack(
       children: [
@@ -116,6 +113,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
                     (state.videoFit, state.kernel, state.switchingKernel)));
             return Positioned.fill(
               child: KeyedSubtree(
+                // 切换播放内核时强制重建视频渲染子树
                 key: ValueKey((kernel, switching)),
                 child: ref.watch(playerSurfaceProvider)(
                   playController.playbackCoordinator.videoSurface,
@@ -130,7 +128,7 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
         const Positioned.fill(
           child: DanmakuView(),
         ),
-        // 在视频显示区域绘制人脸检测结果的调试矩形框 (尽在debug模式启用)
+        // 仅在调试模式下绘制人脸检测结果。
         if (overlayAnalysis case final analysis?)
           Positioned.fill(
             child: Consumer(builder: (context, ref, child) {
@@ -140,23 +138,46 @@ class _PlayerViewState extends ConsumerState<PlayerView> {
             }),
           ),
 
-        /// UI层
+        /// 播放控件层
         Positioned.fill(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ref.read(playbackDeviceProvider).isMobile
-                    ? MobileGestureDetector(child: middleArea)
-                    : DesktopGestureDetector(child: middleArea),
-              ),
-              const Positioned(
-                  top: 0, left: 0, right: 0, child: TopAreaControl()),
-              const Positioned(
-                  bottom: 0, left: 0, right: 0, child: BottomAreaControl()),
-              const Positioned(
-                  right: 0, top: 0, bottom: 0, child: RightAreaControl()),
-              const ScreenshotPreviewOverlay(),
-            ],
+          child: Consumer(
+            builder: (context, ref, child) {
+              final locked = ref.watch(
+                videoUiProvider.select((state) => state.controlsLocked),
+              );
+              late final middleArea = MiddleAreaControl(
+                readCacheSpeed:
+                    playController.playbackCoordinator.readCacheSpeed,
+              );
+              return Stack(
+                children: [
+                  if (locked)
+                    const Positioned.fill(child: AbsorbPointer())
+                  else ...[
+                    Positioned.fill(
+                      child: ref.read(playbackDeviceProvider).isMobile
+                          ? MobileGestureDetector(child: middleArea)
+                          : DesktopGestureDetector(child: middleArea),
+                    ),
+                    const Positioned(
+                        top: 0, left: 0, right: 0, child: TopAreaControl()),
+                    const Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: BottomAreaControl()),
+                  ],
+                  const Positioned(
+                    key: ValueKey('rightControls'),
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: RightAreaControl(),
+                  ),
+                  if (!locked) const ScreenshotPreviewOverlay(),
+                ],
+              );
+            },
           ),
         ),
       ],

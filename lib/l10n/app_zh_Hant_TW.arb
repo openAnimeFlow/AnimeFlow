@@ -282,6 +282,8 @@
   "hoursMinutesUnit": "{hours}小時{minutes}分鐘",
   "confirm": "確定",
   "moreSettingsBuilding": "更多設定正在施工中...",
+  "lockPlayerControls": "鎖定播放控制項",
+  "unlockPlayerControls": "解鎖播放控制項",
   "exitFullscreen": "退出全螢幕",
   "skipSeconds": "跳過{seconds}秒",
   "settings": "設定",

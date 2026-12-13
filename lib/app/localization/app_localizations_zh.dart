@@ -836,6 +836,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moreSettingsBuilding => '更多设置正在施工中...';
 
   @override
+  String get lockPlayerControls => '鎖定播放控制項';
+
+  @override
+  String get unlockPlayerControls => '解鎖播放控制項';
+
+  @override
   String get exitFullscreen => '退出全屏';
 
   @override
@@ -3650,6 +3656,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get moreSettingsBuilding => '更多设置正在施工中...';
+
+  @override
+  String get lockPlayerControls => '锁定播放控件';
+
+  @override
+  String get unlockPlayerControls => '解锁播放控件';
 
   @override
   String get exitFullscreen => '退出全屏';
@@ -6467,6 +6479,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get moreSettingsBuilding => '更多設定正在施工中...';
 
   @override
+  String get lockPlayerControls => '鎖定播放控制項';
+
+  @override
+  String get unlockPlayerControls => '解鎖播放控制項';
+
+  @override
   String get exitFullscreen => '退出全螢幕';
 
   @override
@@ -9281,6 +9299,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get moreSettingsBuilding => '更多設定正在施工中...';
+
+  @override
+  String get lockPlayerControls => '鎖定播放控制項';
+
+  @override
+  String get unlockPlayerControls => '解鎖播放控制項';
 
   @override
   String get exitFullscreen => '退出全螢幕';

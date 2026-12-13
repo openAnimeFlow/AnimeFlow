@@ -1634,6 +1634,18 @@ abstract class AppLocalizations {
   /// **'更多设置正在施工中...'**
   String get moreSettingsBuilding;
 
+  /// No description provided for @lockPlayerControls.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'锁定播放控件'**
+  String get lockPlayerControls;
+
+  /// No description provided for @unlockPlayerControls.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'解锁播放控件'**
+  String get unlockPlayerControls;
+
   /// No description provided for @exitFullscreen.
   ///
   /// In zh_Hans, this message translates to:

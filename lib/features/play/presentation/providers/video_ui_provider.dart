@@ -18,6 +18,7 @@ class VideoUiState {
     this.isContentExpanded = true,
     this.isFullscreen = false,
     this.isShowControlsUi = true,
+    this.controlsLocked = false,
     this.isHorizontalDragging = false,
     this.dragPosition = Duration.zero,
     this.topIndicator = VideoControlsIndicatorType.noIndicator,
@@ -34,6 +35,7 @@ class VideoUiState {
   final bool isContentExpanded;
   final bool isFullscreen;
   final bool isShowControlsUi;
+  final bool controlsLocked;
   final bool isHorizontalDragging;
   final Duration dragPosition;
   final VideoControlsIndicatorType topIndicator;
@@ -52,6 +54,7 @@ class VideoUiState {
     bool? isContentExpanded,
     bool? isFullscreen,
     bool? isShowControlsUi,
+    bool? controlsLocked,
     bool? isHorizontalDragging,
     Duration? dragPosition,
     VideoControlsIndicatorType? topIndicator,
@@ -69,6 +72,7 @@ class VideoUiState {
       isContentExpanded: isContentExpanded ?? this.isContentExpanded,
       isFullscreen: isFullscreen ?? this.isFullscreen,
       isShowControlsUi: isShowControlsUi ?? this.isShowControlsUi,
+      controlsLocked: controlsLocked ?? this.controlsLocked,
       isHorizontalDragging: isHorizontalDragging ?? this.isHorizontalDragging,
       dragPosition: dragPosition ?? this.dragPosition,
       topIndicator: topIndicator ?? this.topIndicator,
@@ -152,7 +156,13 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   }
 
   void setIsFullscreen(bool value) {
-    state = state.copyWith(isFullscreen: value);
+    final unlock = !value && state.controlsLocked;
+    state = state.copyWith(
+      isFullscreen: value,
+      controlsLocked: value && state.controlsLocked,
+      isShowControlsUi: unlock || state.isShowControlsUi,
+    );
+    if (unlock) restartControlsAutoHideTimer();
   }
 
   /// 进入全屏
@@ -307,6 +317,18 @@ class VideoUiNotifier extends _$VideoUiNotifier {
     state = state.copyWith(centerIndicator: type);
   }
 
+  void toggleControlsLock() {
+    if (!state.isFullscreen) return;
+    final locked = !state.controlsLocked;
+    _controlsUiTimer?.cancel();
+    state = state.copyWith(
+      controlsLocked: locked,
+      isShowControlsUi: !locked,
+      clearScreenshotPreview: locked,
+    );
+    if (!locked) restartControlsAutoHideTimer();
+  }
+
   void toggleControlsUi() {
     if (state.isShowControlsUi) {
       hideControlsUi();
@@ -316,6 +338,7 @@ class VideoUiNotifier extends _$VideoUiNotifier {
   }
 
   void restartControlsAutoHideTimer() {
+    if (state.controlsLocked) return;
     if (!state.isShowControlsUi) {
       state = state.copyWith(isShowControlsUi: true);
     }

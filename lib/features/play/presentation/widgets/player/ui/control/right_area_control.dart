@@ -1,3 +1,4 @@
+import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
@@ -12,47 +13,70 @@ class RightAreaControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isShowControlsUi =
-        ref.watch(videoUiProvider.select((state) => state.isShowControlsUi));
-    final fullscreen = ref.watch(videoUiProvider.select((s) => s.isFullscreen));
-    final position = ref.watch(playStateProvider.select((s) => s.position));
-    final isWideScreen =
-        ref.watch(videoUiProvider.select((s) => s.isWideScreen));
+    final l10n = AppLocalizations.of(context);
+    final (locked, visible, fullscreen, wide) =
+        ref.watch(videoUiProvider.select(
+      (s) => (
+        s.controlsLocked,
+        s.isShowControlsUi,
+        s.isFullscreen,
+        s.isWideScreen
+      ),
+    ));
+    final showScreenshot = !locked &&
+        (fullscreen || wide) &&
+        ref.watch(playStateProvider.select((s) => s.position > Duration.zero));
+    if (!fullscreen && !showScreenshot) return const SizedBox.shrink();
+
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
-      transitionBuilder: (child, animation) {
-        return FadeTransition(opacity: animation, child: child);
-      },
-      child: isShowControlsUi
+      child: locked || visible
           ? Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Column(
-                key: ValueKey<bool>(isShowControlsUi),
                 mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
                 children: [
-                  position > Duration.zero && (isWideScreen || fullscreen)
-                      ? InkWell(
-                          onTap: () => capturePlayerScreenshot(context, ref),
-                          child: Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                                color: Colors.black54,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  width: 1,
-                                  color: Colors.white10,
-                                )),
-                            child: const Icon(Icons.camera_alt_outlined,
-                                color: Colors.white70, size: 30),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                  if (showScreenshot)
+                    _button(
+                      icon: Icons.camera_alt_outlined,
+                      tooltip: l10n.playerShortcutScreenshot,
+                      onPressed: () => capturePlayerScreenshot(context, ref),
+                    ),
+                  if (fullscreen)
+                    _button(
+                      icon:
+                          locked ? Icons.lock_outline : Icons.lock_open_rounded,
+                      tooltip: locked
+                          ? l10n.unlockPlayerControls
+                          : l10n.lockPlayerControls,
+                      onPressed:
+                          ref.read(videoUiProvider.notifier).toggleControlsLock,
+                    ),
                 ],
               ),
             )
-          : SizedBox.shrink(
-              key: ValueKey<bool>(isShowControlsUi),
-            ),
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _button({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black54,
+        foregroundColor: Colors.white70,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: const BorderSide(color: Colors.white10),
+        padding: const EdgeInsets.all(5),
+      ),
+      iconSize: 30,
+      icon: Icon(icon),
     );
   }
 }

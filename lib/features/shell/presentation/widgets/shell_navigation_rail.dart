@@ -1,68 +1,20 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
-import 'package:anime_flow/features/shell/presentation/models/tab_item.dart';
-import 'package:anime_flow/shared/widgets/animation_network_image.dart';
 import 'package:anime_flow/shared/widgets/glass_capsule.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ShellNavigationRail extends StatelessWidget {
   const ShellNavigationRail(
       {super.key,
-      required this.tabs,
+      required this.destinations,
       required this.selectedIndex,
       required this.onSelected,
       required this.onSearch,
-      required this.onSettings,
-      this.avatar});
-  final List<TabItem> tabs;
+      required this.onSettings});
+  final List<NavigationRailDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final VoidCallback onSearch;
   final VoidCallback onSettings;
-  final String? avatar;
-
-  List<NavigationRailDestination> _buildRailDestinations(
-    ColorScheme colorScheme,
-    String? avatar,
-  ) {
-    return tabs.asMap().entries.map((entry) {
-      final index = entry.key;
-      final tab = entry.value;
-
-      if (index == 2 && avatar != null) {
-        return NavigationRailDestination(
-          icon: AnimationNetworkImage(
-            borderRadius: BorderRadius.circular(50),
-            url: avatar,
-            width: 24,
-            height: 24,
-            fit: BoxFit.cover,
-          ),
-          selectedIcon: Container(
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: colorScheme.primary,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: AnimationNetworkImage(
-              borderRadius: BorderRadius.circular(50),
-              url: avatar,
-              width: 24,
-              height: 24,
-              fit: BoxFit.cover,
-            ),
-          ),
-          label: Text(tab.title),
-        );
-      }
-      return NavigationRailDestination(
-        icon: Icon(tab.icon),
-        selectedIcon: Icon(tab.activeIcon, color: colorScheme.primary),
-        label: Text(tab.title),
-      );
-    }).toList();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +51,7 @@ class ShellNavigationRail extends StatelessWidget {
           ],
         ),
       ),
-      destinations: _buildRailDestinations(colorScheme, avatar),
+      destinations: destinations,
     );
     return SafeArea(
       right: false,

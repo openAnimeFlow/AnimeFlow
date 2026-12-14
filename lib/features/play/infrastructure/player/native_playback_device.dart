@@ -1,9 +1,8 @@
 import 'package:anime_flow/features/play/domain/playback_device.dart';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:anime_flow/core/utils/system_util.dart';
-import 'package:anime_flow/core/utils/vibrate.dart' as haptic;
 import 'package:battery_plus/battery_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -65,9 +64,9 @@ class NativePlaybackDevice implements PlaybackDevice {
   Future<String> saveScreenshot(Uint8List bytes) =>
       SystemUtil.saveImageBytes(bytes, name: 'video_screenshot');
   @override
-  void vibrateHeavy() => haptic.vibrateHeavy();
+  void vibrateHeavy() => HapticFeedback.heavyImpact();
   @override
-  void vibrateMedium() => haptic.vibrateMedium();
+  void vibrateMedium() => HapticFeedback.mediumImpact();
 }
 
 class _WindowEvents with WindowListener {

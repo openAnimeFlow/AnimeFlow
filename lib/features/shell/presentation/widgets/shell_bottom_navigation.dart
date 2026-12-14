@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:anime_flow/core/utils/vibrate.dart';
 import 'package:anime_flow/shared/widgets/glass_capsule.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef ShellBottomNavigationWidgetBuilder = Widget Function(
@@ -48,7 +48,7 @@ class _ShellBottomNavigationState extends State<ShellBottomNavigation> {
     final targetIndex = metrics.indexForOffset(offset);
     if (targetIndex != _lastDragTargetIndex) {
       _lastDragTargetIndex = targetIndex;
-      vibrateHeavy();
+      HapticFeedback.heavyImpact();
     }
     _dragOffset.value = offset;
   }
@@ -67,7 +67,7 @@ class _ShellBottomNavigationState extends State<ShellBottomNavigation> {
   }
 
   void _selectTab(int index) {
-    vibrateHeavy();
+    HapticFeedback.heavyImpact();
     widget.onSelected(index);
   }
 

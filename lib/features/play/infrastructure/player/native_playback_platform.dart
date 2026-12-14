@@ -2,8 +2,8 @@ import 'package:anime_flow/features/play/domain/player/player_kernel.dart';
 import 'package:anime_flow/features/play/domain/playback_platform.dart';
 import 'package:anime_flow/features/play/infrastructure/player/system_volume_synchronizer.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:anime_flow/core/utils/system_util.dart';
-import 'package:anime_flow/core/utils/vibrate.dart';
 import 'package:anime_flow/core/presence/presence_service.dart';
 
 class NativePlaybackPlatform implements PlaybackPlatform {
@@ -25,7 +25,7 @@ class NativePlaybackPlatform implements PlaybackPlatform {
   PlaybackVolume createVolume(void Function(double) onChange) =>
       SystemVolumeSynchronizer(onSystemVolumeChanged: onChange);
   @override
-  void vibrate() => vibrateHeavy();
+  void vibrate() => HapticFeedback.heavyImpact();
   @override
   void updatePresence(
           {required int subjectId,

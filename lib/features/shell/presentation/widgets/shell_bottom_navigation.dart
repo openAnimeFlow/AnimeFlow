@@ -356,6 +356,12 @@ class _IndicatorGeometry {
 class _ElasticIndicatorTween extends Tween<_IndicatorGeometry> {
   _ElasticIndicatorTween({super.begin, super.end});
 
+  double _accelerate(double t) => 1 - math.cos(t * math.pi / 2);
+
+  double _decelerate(double t) => math.sin(t * math.pi / 2);
+
+  double _lerpDouble(double begin, double end, double t) => begin + (end - begin) * t;
+
   @override
   _IndicatorGeometry lerp(double t) {
     final begin = this.begin!;
@@ -383,14 +389,6 @@ class _ElasticIndicatorTween extends Tween<_IndicatorGeometry> {
       width: right - left,
     );
   }
-}
-
-double _accelerate(double t) => 1 - math.cos(t * math.pi / 2);
-
-double _decelerate(double t) => math.sin(t * math.pi / 2);
-
-double _lerpDouble(double begin, double end, double t) {
-  return begin + (end - begin) * t;
 }
 
 class _IndicatorClipper extends CustomClipper<Path> {

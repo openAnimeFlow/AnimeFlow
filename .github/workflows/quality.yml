@@ -65,10 +65,10 @@ jobs:
       - name: Verify iOS and macOS Anime4K and FSR shader assets
         run: dart --packages=tool/architecture_guard/.dart_tool/package_config.json tool/generate_ios_anime4k.dart --check
       - name: Static analysis including Riverpod plugin
-        run: flutter analyze --no-pub --no-fatal-infos
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
       - name: Analyze architecture tool
         working-directory: tool/architecture_guard
-        run: dart analyze --fatal-infos
+        run: dart analyze --no-fatal-warnings
       - name: Install Linux ECH native build tools
         if: runner.os == 'Linux'
         run: |

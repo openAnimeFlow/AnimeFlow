@@ -243,144 +243,156 @@ class _IntroduceViewState extends State<IntroduceView>
   Widget build(BuildContext context) {
     super.build(context);
     final paddingOf = MediaQuery.paddingOf(context);
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(
-          left: 10, top: 10, right: 10, bottom: paddingOf.bottom + 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
-        children: [
-          Consumer(builder: (context, ref, child) {
-            final extra = ref.watch(playExtraProvider).playExtra;
-            final isLoggedIn = ref.watch(isLoggedInProvider).value ?? false;
-            final subject = ref.watch(animeInfoProvider).asData?.value;
-            final l10n = AppLocalizations.of(context);
-
-            return Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: _showDetails,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Text(
-                      extra.subjectName,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.left,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                if (isLoggedIn && subject != null)
-                  CollectionMenu.icon(
-                    key: ValueKey(extra.subjectId),
-                    collectType: collectTypeFromApiType(subject.interest?.type),
-                    iconSize: 25,
-                    onCollectTypeChanged: (newType) async {
-                      try {
-                        await ref
-                            .read(animeInfoProvider.notifier)
-                            .updateCollectionType(newType.value);
-                      } on AnimeFlowApiException catch (e) {
-                        NotificationToast.show(
-                          e.message,
-                          title: l10n.updateFailed,
-                        );
-                        rethrow;
-                      } catch (e) {
-                        NotificationToast.show(
-                          e.toString(),
-                          title: l10n.updateFailed,
-                        );
-                        rethrow;
-                      }
-                    },
-                  ),
-              ],
-            );
-          }),
-          //章节
-          Consumer(builder: (context, ref, child) {
-            final l10n = AppLocalizations.of(context);
-            final episodesAsync = ref.watch(episodesProvider);
-            final episodes = episodesAsync.value?.episodes?.data;
-            final extra = ref.watch(playExtraProvider);
-            final isPlaying = ref.watch(
-              playStateProvider.select((state) => state.playing),
-            );
-            return Column(
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(
+              left: 10, top: 10, right: 10, bottom: paddingOf.bottom + 10),
+          sliver: SliverToBoxAdapter(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsetsGeometry.only(left: 5),
-                      child: Text(l10n.episodeSelection),
-                    ),
-                    if (episodes != null && episodes.isNotEmpty)
-                      Row(
-                        children: [
-                          IconButton(
-                              onPressed: () {
-                                appNavigatorOf(context)
-                                    .openVideoResourceDownload<void>(
-                                  VideoResourceDownloadRouteArgs(
-                                    subjectName: extra.playExtra.subjectName,
-                                    subjectAliases: extra.playExtra.subjectAliases,
-                                    subjectCover: extra.playExtra.subjectCover,
-                                    episodes: episodes,
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.download_rounded)),
-                          IconButton(
-                            onPressed: _showEpisodes,
-                            icon:
-                                const Icon(Icons.format_list_numbered_rounded),
-                            tooltip: l10n.episodeSelection,
+                Consumer(builder: (context, ref, child) {
+                  final extra = ref.watch(playExtraProvider).playExtra;
+                  final isLoggedIn =
+                      ref.watch(isLoggedInProvider).value ?? false;
+                  final subject = ref.watch(animeInfoProvider).asData?.value;
+                  final l10n = AppLocalizations.of(context);
+
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: _showDetails,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Text(
+                            extra.subjectName,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.left,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ),
+                      ),
+                      if (isLoggedIn && subject != null)
+                        CollectionMenu.icon(
+                          key: ValueKey(extra.subjectId),
+                          collectType:
+                              collectTypeFromApiType(subject.interest?.type),
+                          iconSize: 25,
+                          onCollectTypeChanged: (newType) async {
+                            try {
+                              await ref
+                                  .read(animeInfoProvider.notifier)
+                                  .updateCollectionType(newType.value);
+                            } on AnimeFlowApiException catch (e) {
+                              NotificationToast.show(
+                                e.message,
+                                title: l10n.updateFailed,
+                              );
+                              rethrow;
+                            } catch (e) {
+                              NotificationToast.show(
+                                e.toString(),
+                                title: l10n.updateFailed,
+                              );
+                              rethrow;
+                            }
+                          },
+                        ),
+                    ],
+                  );
+                }),
+                //章节
+                Consumer(builder: (context, ref, child) {
+                  final l10n = AppLocalizations.of(context);
+                  final episodesAsync = ref.watch(episodesProvider);
+                  final episodes = episodesAsync.value?.episodes?.data;
+                  final extra = ref.watch(playExtraProvider);
+                  final isPlaying = ref.watch(
+                    playStateProvider.select((state) => state.playing),
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsetsGeometry.only(left: 5),
+                            child: Text(l10n.episodeSelection),
+                          ),
+                          if (episodes != null && episodes.isNotEmpty)
+                            Row(
+                              children: [
+                                IconButton(
+                                    onPressed: () {
+                                      appNavigatorOf(context)
+                                          .openVideoResourceDownload<void>(
+                                        VideoResourceDownloadRouteArgs(
+                                          subjectName:
+                                              extra.playExtra.subjectName,
+                                          subjectAliases:
+                                              extra.playExtra.subjectAliases,
+                                          subjectCover:
+                                              extra.playExtra.subjectCover,
+                                          episodes: episodes,
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.download_rounded)),
+                                IconButton(
+                                  onPressed: _showEpisodes,
+                                  icon: const Icon(
+                                      Icons.format_list_numbered_rounded),
+                                  tooltip: l10n.episodeSelection,
+                                ),
+                              ],
+                            ),
                         ],
                       ),
-                  ],
-                ),
-                EpisodesListView(
-                  episodesAsync: episodesAsync,
-                  subjectCover: extra.playExtra.subjectCover,
-                  isPlaying: isPlaying,
-                  onEpisodeSelected: (episode) => ref
-                      .read(episodesProvider.notifier)
-                      .selectEpisode(episode.id),
-                  onToggleWatched: extra.isOfflineMode
-                      ? null
-                      : (episode) => _updateEpisodeWatched(ref, episode),
-                  onLoadMore: () => _loadMoreEpisodes(ref),
-                  onRetry: () => _retryEpisodes(ref),
-                  onRetryLoadMore: () => _loadMoreEpisodes(ref, retry: true),
-                ),
+                      EpisodesListView(
+                        episodesAsync: episodesAsync,
+                        subjectCover: extra.playExtra.subjectCover,
+                        isPlaying: isPlaying,
+                        onEpisodeSelected: (episode) => ref
+                            .read(episodesProvider.notifier)
+                            .selectEpisode(episode.id),
+                        onToggleWatched: extra.isOfflineMode
+                            ? null
+                            : (episode) => _updateEpisodeWatched(ref, episode),
+                        onLoadMore: () => _loadMoreEpisodes(ref),
+                        onRetry: () => _retryEpisodes(ref),
+                        onRetryLoadMore: () =>
+                            _loadMoreEpisodes(ref, retry: true),
+                      ),
+                    ],
+                  );
+                }),
+                //数据源
+                Consumer(builder: (context, ref, child) {
+                  final state = ref.watch(videoSourceProvider);
+                  return VideoResourcesView(
+                    isSearchCompleted: state.isSearchCompleted,
+                    source: state.selectedPlaybackSource,
+                    onSwitchSource: () => _showSourceDrawer(
+                        ref.read(playExtraProvider).playExtra.subjectName),
+                    onOpenSourcePage: _openSourcePage,
+                    onCopySourcePage: _copySourcePage,
+                  );
+                }),
+                //弹幕
+                const DanmakuCard(),
+                const RecommendationsView(),
               ],
-            );
-          }),
-          //数据源
-          Consumer(builder: (context, ref, child) {
-            final state = ref.watch(videoSourceProvider);
-            return VideoResourcesView(
-              isSearchCompleted: state.isSearchCompleted,
-              source: state.selectedPlaybackSource,
-              onSwitchSource: () => _showSourceDrawer(
-                  ref.read(playExtraProvider).playExtra.subjectName),
-              onOpenSourcePage: _openSourcePage,
-              onCopySourcePage: _copySourcePage,
-            );
-          }),
-          //弹幕
-          const DanmakuCard(),
-          const RecommendationsView(),
-        ],
-      ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

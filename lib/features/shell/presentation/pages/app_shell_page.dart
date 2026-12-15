@@ -7,7 +7,6 @@ import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/features/user/user_api.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -130,7 +129,7 @@ class AppShellPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final isDesktop = constraints.maxWidth >= 640;
+      final useNavigationRail = constraints.maxWidth >= 640;
       final theme = Theme.of(context);
       final colorScheme = theme.colorScheme;
       final l10n = AppLocalizations.of(context);
@@ -151,11 +150,21 @@ class AppShellPage extends StatelessWidget {
           activeIcon: Icons.person,
         ),
       ];
+      final systemUiOverlayStyle =
+          (theme.appBarTheme.systemOverlayStyle ?? const SystemUiOverlayStyle())
+              .copyWith(
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: theme.brightness == Brightness.light
+            ? Brightness.dark
+            : Brightness.light,
+      );
       final scaffold = Scaffold(
         extendBody: true,
         body: Row(
           children: [
-            if (isDesktop)
+            if (useNavigationRail)
               Consumer(
                 builder: (context, ref, _) {
                   return ShellNavigationRail(
@@ -182,11 +191,11 @@ class AppShellPage extends StatelessWidget {
                     // extendBody 提供的底部 padding 包含悬浮导航栏的实际高度。
                     final bottomInset = MediaQuery.paddingOf(context).bottom;
                     return BottomOcclusionScope(
-                      height: isDesktop ? 0 : bottomInset,
+                      height: useNavigationRail ? 0 : bottomInset,
                       child: Stack(
                         children: [
                           Positioned.fill(child: navigationShell),
-                          if (!isDesktop &&
+                          if (!useNavigationRail &&
                               MediaQuery.viewInsetsOf(context).bottom == 0)
                             Positioned(
                               left: 0,
@@ -222,39 +231,27 @@ class AppShellPage extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: isDesktop
+        bottomNavigationBar: useNavigationRail
             ? null
-            : Consumer(
-                builder: (context, ref, _) {
-                  final avatar = _avatar(ref);
-                  return ShellBottomNavigation(
-                    items: _bottomNavigationItems(
-                      tabs: tabs,
-                      theme: theme,
-                      avatar: avatar,
-                    ),
-                    selectedIndex: navigationShell.currentIndex,
-                    onSelected: navigationShell.goBranch,
-                  );
-                },
+            : AnnotatedRegion<SystemUiOverlayStyle>(
+                value: systemUiOverlayStyle,
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final avatar = _avatar(ref);
+                    return ShellBottomNavigation(
+                      items: _bottomNavigationItems(
+                        tabs: tabs,
+                        theme: theme,
+                        avatar: avatar,
+                      ),
+                      selectedIndex: navigationShell.currentIndex,
+                      onSelected: navigationShell.goBranch,
+                    );
+                  },
+                ),
               ),
       );
-      if (defaultTargetPlatform != TargetPlatform.android) return scaffold;
-
-      return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: (theme.appBarTheme.systemOverlayStyle ??
-                const SystemUiOverlayStyle())
-            .copyWith(
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarDividerColor: Colors.transparent,
-          systemNavigationBarContrastEnforced: false,
-          systemNavigationBarIconBrightness:
-              theme.brightness == Brightness.light
-                  ? Brightness.dark
-                  : Brightness.light,
-        ),
-        child: scaffold,
-      );
+      return scaffold;
     });
   }
 }

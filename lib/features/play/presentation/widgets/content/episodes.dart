@@ -311,11 +311,11 @@ class _EpisodesListViewState extends State<EpisodesListView> {
             ],
           ),
         ),
-        if (isSelected)
-          LoadingAnimation(
-            size: _indicatorSize,
-            isPlaying: widget.isPlaying,
-          ),
+        // if (isSelected)
+        //   LoadingAnimation(
+        //     size: _indicatorSize,
+        //     isPlaying: widget.isPlaying,
+        //   ),
       ],
     );
 

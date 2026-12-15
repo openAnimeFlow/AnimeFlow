@@ -23,6 +23,9 @@ enum RuleCompatibility {
 /// - [legacyXpath]（1）：只有 XPath 字段的旧规则，也是未声明 `api` 的缺省；
 /// - [apiMode]（2）：使用 API 模式（`searchMode` / `chapterMode` 为 `api`，
 ///   依赖 `searchApiConfig` / `chapterApiConfig`）的规则。
+/// - [sourceTemplate]（3）：API 搜索地址使用来源模板的规则；
+/// - [current]（4）：依赖 WebView 捕获非 GET 响应并播放或下载
+///   本地化 HLS 播放列表能力的规则。
 ///
 /// 判定是「规则声明的级别 <= 客户端级别」，因此高版本客户端天然兼容
 /// 低级别规则（向下兼容）。
@@ -35,10 +38,11 @@ class RuleApiLevel {
   /// 使用 API 模式的规则所需的级别。
   static const int apiMode = 2;
 
-  /// 当前客户端支持的规则 API 级别。
+  /// API 搜索地址使用来源模板所需的级别。
   static const int sourceTemplate = 3;
 
-  static const int current = sourceTemplate;
+  /// 当前客户端支持的规则 API 级别。
+  static const int current = 4;
 
   /// 规则未声明 `api` 字段时的默认级别（老规则视作 1）。
   static const String defaultApi = '1';

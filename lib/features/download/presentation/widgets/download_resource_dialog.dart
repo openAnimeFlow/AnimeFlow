@@ -113,9 +113,10 @@ class _DownloadResourceDialogState
           );
       if (!mounted || cancellation.isCancelled) return;
       final uri = Uri.tryParse(result.url);
-      if (uri == null ||
-          !uri.hasAuthority ||
-          !['http', 'https'].contains(uri.scheme)) {
+      if (result.location == VideoSourceLocation.network &&
+          (uri == null ||
+              !uri.hasAuthority ||
+              !['http', 'https'].contains(uri.scheme))) {
         throw const VideoSourceNotFoundException();
       }
       setState(() => _mediaUrl = result.url);

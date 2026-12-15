@@ -820,6 +820,16 @@ class DownloadManager implements IDownloadManager {
     DownloadRequest request,
     _DownloadTask task,
   ) async {
+    if (p.isAbsolute(url)) {
+      task.throwIfStopped();
+      final file = File(url);
+      if (await file.length() > 2 * 1024 * 1024) {
+        throw StateError('playlist file too large');
+      }
+      final content = await file.readAsString();
+      task.throwIfStopped();
+      return content;
+    }
     final fetchToken = CancelToken();
     final content = await _httpClient.getPlain(
       url,

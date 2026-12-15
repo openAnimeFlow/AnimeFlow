@@ -778,7 +778,11 @@ mixin VideoSourceWorkflow {
     setPlaybackPhase(PlaybackPhase.resolved,
         notice: PlaybackNotice.sourceReady);
     return (
-      source: PlaybackSource.network(uri: Uri.parse(source.url)),
+      source: switch (source.location) {
+        VideoSourceLocation.localFile => PlaybackSource.localFile(source.url),
+        VideoSourceLocation.network =>
+          PlaybackSource.network(uri: Uri.parse(source.url)),
+      },
       offset: source.offset,
     );
   }

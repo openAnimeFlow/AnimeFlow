@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:anime_flow/core/utils/utils.dart';
 import 'package:anime_flow/core/webview/video/video_webview_controller.dart';
 import 'package:desktop_webview_window/desktop_webview_window.dart';
@@ -65,6 +66,29 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
 
   Future<void> initJSBridge(bool useLegacyParser) async {
     webviewController!.addOnWebMessageReceivedCallback((message) async {
+      if (message.startsWith('playlistMessage:')) {
+        try {
+          final payload = jsonDecode(
+            message.substring('playlistMessage:'.length),
+          );
+          if (payload is! Map<String, dynamic>) return;
+          final url = payload['url']?.toString() ?? '';
+          if (url.isEmpty || isVideoSourceLoaded) return;
+          logEventController.add('Callback received: [playlist] $url');
+          isIframeLoaded = true;
+          isVideoSourceLoaded = true;
+          videoLoadingEventController.add(false);
+          unloadPage();
+          notifyVideoSourceResolved(
+            url,
+            method: payload['method']?.toString(),
+            responseBody: payload['body']?.toString(),
+          );
+        } catch (_) {
+          logEventController.add('Ignored malformed playlist message');
+        }
+        return;
+      }
       if (message.contains('iframeMessage:')) {
         String messageItem =
             Uri.encodeFull(message.replaceFirst('iframeMessage:', ''));
@@ -86,8 +110,7 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
             logEventController.add(
                 'Loading video source ${Utils.decodeVideoSource(messageItem)}');
             unloadPage();
-            videoParserEventController
-                .add((Utils.decodeVideoSource(messageItem), offset));
+            notifyVideoSourceResolved(Utils.decodeVideoSource(messageItem));
           }
         }
       }
@@ -103,7 +126,7 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
           isVideoSourceLoaded = true;
           videoLoadingEventController.add(false);
           unloadPage();
-          videoParserEventController.add((videoUrl, offset));
+          notifyVideoSourceResolved(videoUrl);
         }
       }
     });
@@ -123,14 +146,16 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
   static const String videoScript = """
     function processVideoElement(video) {
       let src = video.getAttribute('src');
-      if (src && src.trim() !== '' && !src.startsWith('blob:') && !src.includes('googleads')) {
+      if (src && src.includes('http') && !src.startsWith('blob:') && !src.includes('googleads')) {
+        src = video.src;
         window.webkit.messageHandlers.msgToNative.postMessage('videoMessage:' + src);
         return;
       }
       const sources = video.getElementsByTagName('source');
       for (let source of sources) {
         src = source.getAttribute('src');
-        if (src && src.trim() !== '' && !src.startsWith('blob:') && !src.includes('googleads')) {
+        if (src && src.includes('http') && !src.startsWith('blob:') && !src.includes('googleads')) {
+          src = source.src;
           window.webkit.messageHandlers.msgToNative.postMessage('videoMessage:' + src);
           return;
         }
@@ -162,13 +187,35 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
   """;
 
   static const String blobScript = """
+    const _fetchMethods = new WeakMap();
+    const _fetch = window.fetch;
+    if (_fetch) {
+        window.fetch = function (input, init) {
+            const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+            return _fetch.apply(window, arguments).then((response) => {
+                _fetchMethods.set(response, method);
+                return response;
+            });
+        };
+    }
+
+    function postPlaylist(url, method, body) {
+        window.webkit.messageHandlers.msgToNative.postMessage(
+            'playlistMessage:' + JSON.stringify({
+                url: String(url),
+                method: String(method),
+                body: body
+            })
+        );
+    }
+
     const _r_text = window.Response.prototype.text;
     window.Response.prototype.text = function () {
         return new Promise((resolve, reject) => {
             _r_text.call(this).then((text) => {
                 resolve(text);
                 if (text.trim().startsWith("#EXTM3U")) {
-                    window.webkit.messageHandlers.msgToNative.postMessage('videoMessage:' + this.url);
+                    postPlaylist(this.url, _fetchMethods.get(this) || 'GET', text);
                 }
             }).catch(reject);
         });
@@ -180,7 +227,7 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
             try {
                 let content = this.responseText;
                 if (content.trim().startsWith("#EXTM3U")) {
-                    window.webkit.messageHandlers.msgToNative.postMessage('videoMessage:' + args[1]);
+                    postPlaylist(this.responseURL || args[1], args[0], content);
                 };
             } catch { }
         });

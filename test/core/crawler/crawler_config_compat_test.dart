@@ -208,10 +208,11 @@ void main() {
       expect(RuleApiLevel.check('-1'), RuleCompatibility.invalid);
     });
 
-    test('当前级别覆盖纯 XPath 与 API 模式两种规则', () {
+    test('当前级别覆盖纯 XPath、API、模板与捕获播放列表规则', () {
       expect(RuleApiLevel.legacyXpath, 1);
       expect(RuleApiLevel.apiMode, 2);
-      expect(RuleApiLevel.current, RuleApiLevel.sourceTemplate);
+      expect(RuleApiLevel.sourceTemplate, 3);
+      expect(RuleApiLevel.current, 4);
       // 向下兼容：低级别规则仍可用。
       expect(
         RuleApiLevel.check('${RuleApiLevel.legacyXpath}'),
@@ -220,6 +221,18 @@ void main() {
       expect(
         RuleApiLevel.check('${RuleApiLevel.apiMode}'),
         RuleCompatibility.compatible,
+      );
+      expect(
+        RuleApiLevel.check('${RuleApiLevel.sourceTemplate}'),
+        RuleCompatibility.compatible,
+      );
+      expect(
+        RuleApiLevel.check('${RuleApiLevel.current}'),
+        RuleCompatibility.compatible,
+      );
+      expect(
+        RuleApiLevel.check('${RuleApiLevel.current + 1}'),
+        RuleCompatibility.requiresNewerClient,
       );
     });
 

@@ -2,14 +2,22 @@ import 'dart:async';
 
 enum VideoSourceType { online, cached }
 
+enum VideoSourceLocation { network, localFile }
+
 class VideoSource {
-  const VideoSource(
-      {required this.url, required this.offset, required this.type});
+  const VideoSource({
+    required this.url,
+    required this.offset,
+    required this.type,
+    this.location = VideoSourceLocation.network,
+  });
   final String url;
   final int offset;
   final VideoSourceType type;
+  final VideoSourceLocation location;
   @override
-  String toString() => 'VideoSource(url: $url, offset: $offset, type: $type)';
+  String toString() =>
+      'VideoSource(url: $url, offset: $offset, type: $type, location: $location)';
 }
 
 /// Timeout starts when execution begins; time spent waiting in a pool is excluded.

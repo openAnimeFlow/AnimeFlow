@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 import 'package:anime_flow/core/webview/video/video_webview_controller.dart';
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 /// Serial native parsing. A newer playback request supersedes the previous one.
 class WebViewVideoSourceService implements IVideoSourceProvider {
   WebViewVideoSourceService({required this.controllerFactory});
   final VideoWebviewController Function() controllerFactory;
+  final _playlistStore = const _CapturedPlaylistStore();
   Future<void> _tail = Future<void>.value();
   _ResolveOperation? _active;
   _ControllerSession? _session;
@@ -28,15 +34,15 @@ class WebViewVideoSourceService implements IVideoSourceProvider {
 
   Future<VideoSource> _run(_ResolveOperation operation) async {
     _ControllerSession? session;
-    StreamSubscription<(String, int)>? subscription;
-    Completer<(String, int)>? parsed;
+    StreamSubscription<VideoParserResult>? subscription;
+    Completer<VideoParserResult>? parsed;
     try {
       operation.check();
       operation.startTimeout();
       session = _session ??= _ControllerSession(controllerFactory());
       await operation.wait(session.nativeWork);
       operation.check();
-      final source = parsed = Completer<(String, int)>();
+      final source = parsed = Completer<VideoParserResult>();
       subscription = session.controller.onVideoURLParser.listen((event) {
         if (!source.isCompleted) source.complete(event);
       }, onError: (Object error, StackTrace stack) {
@@ -53,12 +59,33 @@ class WebViewVideoSourceService implements IVideoSourceProvider {
             offset: operation.request.offset)),
         source.future,
       ], eagerError: true));
-      final event = results[1] as (String, int);
-      if (event.$1.trim().isEmpty) throw const VideoSourceNotFoundException();
+      final event = results[1] as VideoParserResult;
+      if (event.url.trim().isEmpty) throw const VideoSourceNotFoundException();
+      final VideoSource resolved;
+      final method = event.method?.trim().toUpperCase();
+      final responseBody = event.responseBody;
+      if (responseBody != null && method != null && method != 'GET') {
+        final path = await operation.wait(_playlistStore.save(
+          url: event.url,
+          content: responseBody,
+        ));
+        operation.check();
+        resolved = VideoSource(
+          url: path,
+          offset: event.offset,
+          type: VideoSourceType.online,
+          location: VideoSourceLocation.localFile,
+        );
+      } else {
+        resolved = VideoSource(
+          url: event.url,
+          offset: event.offset,
+          type: VideoSourceType.online,
+        );
+      }
       await operation.wait(session.run(session.controller.unloadPage));
       operation.check();
-      return VideoSource(
-          url: event.$1, offset: event.$2, type: VideoSourceType.online);
+      return resolved;
     } catch (_) {
       if (session != null) {
         if (identical(_session, session)) _session = null;
@@ -156,5 +183,55 @@ class _ResolveOperation {
   void finish() {
     _timer?.cancel();
     unawaited(_subscription?.cancel());
+  }
+}
+
+/// Stores sniffed playlists in app-owned temporary storage.
+///
+/// The content digest makes repeated resolutions reuse the same file. The
+/// operating system may reclaim these temporary files after the app exits.
+final class _CapturedPlaylistStore {
+  const _CapturedPlaylistStore();
+  static final _uriAttribute = RegExp(r'URI="([^"]*)"');
+
+  Future<String> save({required String url, required String content}) async {
+    final playlist = _absolutize(content, url);
+    final digest = sha256.convert(utf8.encode(playlist));
+    final temporary = await getTemporaryDirectory();
+    final directory = Directory(
+      p.join(temporary.path, 'anime_flow', 'sniffed_playlists'),
+    );
+    await directory.create(recursive: true);
+    final file = File(p.join(directory.path, 'playlist_$digest.m3u8'));
+    if (!await file.exists()) {
+      await file.writeAsString(playlist, flush: true);
+    }
+    return file.path;
+  }
+
+  static String _absolutize(String content, String baseUrl) {
+    final base = Uri.tryParse(baseUrl);
+    if (base == null || !base.hasScheme) return content;
+
+    String resolve(String reference) {
+      if (reference.isEmpty) return reference;
+      final uri = Uri.tryParse(reference);
+      if (uri == null || uri.hasScheme) return reference;
+      return base.resolveUri(uri).toString();
+    }
+
+    return content.split('\n').map((line) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) return line;
+      if (!trimmed.startsWith('#')) {
+        final start = line.indexOf(trimmed);
+        return '${line.substring(0, start)}${resolve(trimmed)}'
+            '${line.substring(start + trimmed.length)}';
+      }
+      return line.replaceAllMapped(
+        _uriAttribute,
+        (match) => 'URI="${resolve(match[1]!)}"',
+      );
+    }).join('\n');
   }
 }

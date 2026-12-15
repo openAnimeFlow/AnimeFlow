@@ -618,6 +618,41 @@ void main() {
       expect(playlist, contains('URI="key_0.key"'));
     });
 
+    test('downloads a captured local m3u8 playlist', () async {
+      final playlistPath = p.join(tempDir.path, 'captured.m3u8');
+      await File(playlistPath).writeAsString('''
+#EXTM3U
+#EXT-X-TARGETDURATION:5
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-KEY:METHOD=AES-128,URI="${baseUri.resolve('/key.key')}"
+#EXTINF:5,
+${baseUri.resolve('/seg0.ts')}
+#EXTINF:5,
+${baseUri.resolve('/seg1.ts')}
+#EXT-X-ENDLIST
+''');
+      final manager = _manager(tempDir);
+      final completed = _waitForCompletion(manager);
+
+      await manager.enqueue(
+        _request(
+          episode: _episode(url: 'local-m3u8'),
+          episodeUrl: 'local-m3u8',
+          baseUri: baseUri,
+          networkMediaUrl: playlistPath,
+        ),
+      );
+
+      final result = await completed;
+      expect(result.status, DownloadStatus.completed);
+      expect(result.downloadedSegments, 2);
+      expect(
+        File(p.join(result.downloadDirectory, 'seg_00001.ts'))
+            .readAsStringSync(),
+        'segment-1',
+      );
+    });
+
     test('retries transient m3u8 segment failures', () async {
       final episode = _episode(url: 'm3u8-retry');
       final manager = _manager(tempDir);

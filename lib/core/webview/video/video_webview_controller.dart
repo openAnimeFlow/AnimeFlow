@@ -1,5 +1,12 @@
 import 'dart:async';
 
+typedef VideoParserResult = ({
+  String url,
+  int offset,
+  String? method,
+  String? responseBody,
+});
+
 abstract class VideoWebviewController<T> {
   // Webview controller
   T? webviewController;
@@ -32,13 +39,25 @@ abstract class VideoWebviewController<T> {
   // Stream to notify when the video source is loaded
   Stream<bool> get onVideoLoading => videoLoadingEventController.stream;
 
-  // Stream to notify video source URL when the video source is loaded
-  // The first parameter is the video source URL and the second parameter is the video offset (start position)
-  final StreamController<(String, int)> videoParserEventController =
-      StreamController<(String, int)>.broadcast();
+  /// A detected source and the response details when it was found in page code.
+  final StreamController<VideoParserResult> videoParserEventController =
+      StreamController<VideoParserResult>.broadcast();
 
-  Stream<(String, int)> get onVideoURLParser =>
+  Stream<VideoParserResult> get onVideoURLParser =>
       videoParserEventController.stream;
+
+  void notifyVideoSourceResolved(
+    String url, {
+    String? method,
+    String? responseBody,
+  }) {
+    videoParserEventController.add((
+      url: url,
+      offset: offset,
+      method: method,
+      responseBody: responseBody,
+    ));
+  }
 
   /// Webview load URL method
   Future<void> loadUrl(String url, bool useLegacyParser, {int offset = 0});

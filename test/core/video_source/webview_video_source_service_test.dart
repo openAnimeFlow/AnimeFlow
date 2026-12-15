@@ -33,8 +33,14 @@ class Controller extends VideoWebviewController<Object> {
     }
   }
 
-  void source(String url, [int offset = 0]) =>
-      videoParserEventController.add((url, offset));
+  void source(String url, [int? eventOffset]) =>
+      videoParserEventController.add((
+        url: url,
+        offset: eventOffset ?? offset,
+        method: null,
+        responseBody: null,
+      ));
+
   @override
   Future<void> unloadPage() async {
     unloads++;

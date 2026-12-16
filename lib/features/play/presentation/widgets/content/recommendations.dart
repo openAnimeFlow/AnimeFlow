@@ -33,7 +33,7 @@ class RecommendationsView extends ConsumerWidget {
       ),
       error: (error, _) => _buildSection(
         l10n: l10n,
-        child: _buildRecommendationError(
+        child: _buildLoadError(
           context,
           message: resolveAnimeFlowErrorMessage(
             error,
@@ -55,7 +55,7 @@ class RecommendationsView extends ConsumerWidget {
               for (final item in items)
                 switch (item) {
                   RecommendedSubject(:final subject) =>
-                    _buildRecommendationCard(context, subject),
+                    _buildSubjectCard(context, subject),
                   RecommendationAd() => _buildAdCard(context, item),
                 },
             ],
@@ -87,68 +87,139 @@ class RecommendationsView extends ConsumerWidget {
 
   Widget _buildAdCard(BuildContext context, RecommendationAd ad) {
     final l10n = AppLocalizations.of(context);
-    return _buildCard(
-      context,
-      title: ad.title.isEmpty ? ad.url.host : ad.title,
-      description: ad.description,
-      cover: ad.cover,
-      onTap: () async {
-        await launchUrl(ad.url, mode: LaunchMode.externalApplication);
-      },
-      metadata: [
-        Text(l10n.recommendationAd, style: const TextStyle(fontSize: 11)),
-      ],
+    final colorScheme = Theme.of(context).colorScheme;
+    final coverUrl = ad.cover.trim();
+    final coverPlaceholder = ColoredBox(
+      color: colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: colorScheme.onSurfaceVariant,
+          size: 28,
+        ),
+      ),
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          await launchUrl(ad.url, mode: LaunchMode.externalApplication);
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: _coverWidth,
+              height: _coverHeight,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: coverUrl.isEmpty
+                    ? coverPlaceholder
+                    : AnimationNetworkImage(
+                        url: coverUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: coverPlaceholder,
+                      ),
+              ),
+            ),
+            Expanded(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _coverHeight),
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            ad.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (ad.description.isNotEmpty)
+                            Text(
+                              ad.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            l10n.recommendationAd,
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildRecommendationCard(BuildContext context, Subject subject) {
+  Widget _buildSubjectCard(BuildContext context, Subject subject) {
     final title = subject.nameCN.isEmpty ? subject.name : subject.nameCN;
     final rating = subject.rating;
     final metadata = [
       if (rating.score > 0)
-        _buildRecommendationMeta(
+        _buildMetadataItem(
           context,
           icon: Icons.star_rounded,
           label: rating.score.toStringAsFixed(1),
         ),
       if (rating.rank > 0)
-        _buildRecommendationMeta(
+        _buildMetadataItem(
           context,
           icon: Icons.leaderboard_rounded,
           label: '#${rating.rank}',
         ),
       if (rating.total > 0)
-        _buildRecommendationMeta(
+        _buildMetadataItem(
           context,
           icon: Icons.people_alt_rounded,
           label: '${rating.total}',
         ),
     ];
 
-    return _buildCard(
-      context,
-      title: title,
-      description: subject.info,
-      cover: subject.images.large.isNotEmpty
-          ? subject.images.large
-          : subject.images.common,
-      metadata: metadata,
-      onTap: () => appNavigatorOf(context).openAnimeInfoFromExtra<void>(
-        InfoRouteExtra(
-            id: subject.id, name: title, image: subject.images.large),
-      ),
-    );
-  }
-
-  Widget _buildCard(
-    BuildContext context, {
-    required String title,
-    required String description,
-    required String cover,
-    required List<Widget> metadata,
-    required VoidCallback onTap,
-  }) {
     final colorScheme = Theme.of(context).colorScheme;
+    final cover = subject.images.large.isNotEmpty
+        ? subject.images.large
+        : subject.images.common;
     final coverUrl = cover.trim();
     final coverPlaceholder = ColoredBox(
       color: colorScheme.surfaceContainerHighest,
@@ -162,9 +233,16 @@ class RecommendationsView extends ConsumerWidget {
       elevation: 0,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: () => appNavigatorOf(context).openAnimeInfoFromExtra<void>(
+          InfoRouteExtra(
+            id: subject.id,
+            name: title,
+            image: subject.images.large,
+          ),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
           children: [
             SizedBox(
               width: _coverWidth,
@@ -180,7 +258,6 @@ class RecommendationsView extends ConsumerWidget {
                       ),
               ),
             ),
-            const SizedBox(width: 10),
             Expanded(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _coverHeight),
@@ -203,9 +280,9 @@ class RecommendationsView extends ConsumerWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        if (description.isNotEmpty)
+                        if (subject.info.isNotEmpty)
                           Text(
-                            description,
+                            subject.info,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -231,7 +308,7 @@ class RecommendationsView extends ConsumerWidget {
     );
   }
 
-  Widget _buildRecommendationMeta(
+  Widget _buildMetadataItem(
     BuildContext context, {
     required IconData icon,
     required String label,
@@ -260,7 +337,7 @@ class RecommendationsView extends ConsumerWidget {
     );
   }
 
-  Widget _buildRecommendationError(
+  Widget _buildLoadError(
     BuildContext context, {
     required String message,
     required VoidCallback onRetry,

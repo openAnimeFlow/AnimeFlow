@@ -1126,8 +1126,8 @@ packages:
     dependency: "direct main"
     description:
       path: media_kit
-      ref: f3ff632c02e6b9e2732ee83b8c9f66dc59462151
-      resolved-ref: f3ff632c02e6b9e2732ee83b8c9f66dc59462151
+      ref: e3e955c27e307dba8d7791427b6ac92b65a61c94
+      resolved-ref: e3e955c27e307dba8d7791427b6ac92b65a61c94
       url: "https://github.com/openAnimeFlow/media-kit.git"
     source: git
     version: "1.1.11"
@@ -1135,8 +1135,8 @@ packages:
     dependency: "direct main"
     description:
       path: media_kit_video
-      ref: f3ff632c02e6b9e2732ee83b8c9f66dc59462151
-      resolved-ref: f3ff632c02e6b9e2732ee83b8c9f66dc59462151
+      ref: e3e955c27e307dba8d7791427b6ac92b65a61c94
+      resolved-ref: e3e955c27e307dba8d7791427b6ac92b65a61c94
       url: "https://github.com/openAnimeFlow/media-kit.git"
     source: git
     version: "1.2.5"

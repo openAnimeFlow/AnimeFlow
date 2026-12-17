@@ -75,16 +75,13 @@ class CommonApi {
 
       ///jsDelivr cdn
       jsDelivr = 'https://cdn.jsdelivr.net/gh/',
-
       ghProxy = 'gh-proxy.org',
 
       ///插件仓库
-      pluginRepo =
-          'https://raw.githubusercontent.com/openAnimeFlow/animeFlow-assets/main/plugins',
+      pluginRepo = 'https://raw.githubusercontent.com/openAnimeFlow/animeFlow-assets/main/plugins',
 
       /// 字体仓库
-      fontRepo =
-          'https://raw.githubusercontent.com/openAnimeFlow/animeFlow-assets/main/fonts-repo',
+      fontRepo = 'https://raw.githubusercontent.com/openAnimeFlow/animeFlow-assets/main/fonts-repo',
 
       /// 图片识别番剧
       traceApi = 'https://api.trace.moe/search',
@@ -238,11 +235,11 @@ class AnimeFlowApi {
 
       /// Bangumi 收藏同步
       bangumiCollectionSync = '/api/v1/users/collections/sync',
+
       bangumiCollectionSyncEvents = '/api/v1/users/collections/sync/events',
 
       /// Bangumi 收藏同步冲突列表
-      bangumiCollectionSyncConflicts =
-          '/api/v1/users/collections/sync/{taskId}/conflicts',
+      bangumiCollectionSyncConflicts = '/api/v1/users/collections/sync/{taskId}/conflicts',
 
       /// Bangumi 第三方授权登录
       bangumiLogin = '/api/v1/account/oauth/bangumi/login',
@@ -251,12 +248,10 @@ class AnimeFlowApi {
       oauthBindCode = '/api/oauth/bind-code',
 
       /// 番剧推荐
-      bangumiRecommendation =
-          '/api/bangumi/subjects/{subjectId}/recommendations',
+      bangumiRecommendation = '/api/bangumi/subjects/{subjectId}/recommend',
 
       /// 标记该番剧所有剧集为已看
-      markAllEpisodesWatched =
-          '/api/v1/users/subjects/{subjectId}/episodes/watch',
+      markAllEpisodesWatched = '/api/v1/users/subjects/{subjectId}/episodes/watch',
 
       /// 剧集观看记录
       episodeWatched = '/api/v1/users/episodes/{episodeId}/watch',
@@ -268,8 +263,7 @@ class AnimeFlowApi {
       subjectPlayHistory = '/api/v1/users/play-history/subjects/{subjectId}',
 
       /// 清除当前用户指定番剧的播放进度
-      subjectPlayHistoryProgress =
-          '/api/v1/users/play-history/subjects/{subjectId}/progress',
+      subjectPlayHistoryProgress = '/api/v1/users/play-history/subjects/{subjectId}/progress',
 
       /// 在线状态资源
       presence = '/api/v1/presence',
@@ -278,8 +272,7 @@ class AnimeFlowApi {
       presenceOnlineCount = '/api/v1/presence/online-count',
 
       /// 指定番剧当前在线人数
-      presenceSubjectOnlineCount =
-          '/api/v1/presence/subjects/{subjectId}/online-count',
+      presenceSubjectOnlineCount = '/api/v1/presence/subjects/{subjectId}/online-count',
 
       /// 当前正在观看的番剧
       presenceWatchingSubjects = '/api/v1/presence/watching-subjects';

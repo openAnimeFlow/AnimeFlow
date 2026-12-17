@@ -99,6 +99,11 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     return theme.cardTheme.color ?? theme.colorScheme.surfaceContainerHighest;
   }
 
+  Set<String> get _subjectAliases => widget.subjectAliases
+      .map((alias) => alias.trim())
+      .where((alias) => alias.isNotEmpty)
+      .toSet();
+
   @override
   void initState() {
     super.initState();
@@ -326,12 +331,8 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   }
 
   Widget _buildManualSearch(AppLocalizations l10n) {
-    final aliases = widget.subjectAliases
-        .map((alias) => alias.trim())
-        .where((alias) => alias.isNotEmpty)
-        .toSet();
+    final aliases = _subjectAliases;
     if (aliases.isEmpty) return _buildSearchField(l10n);
-    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) => JellyMenu<String>(
         tooltip: l10n.searchByAlias,
@@ -342,42 +343,57 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
           size: constraints.biggest,
           child: _buildSearchField(l10n, openMenu: open),
         ),
-        menuBuilder: (context, select) => SizedBox(
-          width: constraints.maxWidth,
-          child: SingleChildScrollView(
-            primary: false,
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final alias in aliases)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      alignment: AlignmentDirectional.centerStart,
-                      foregroundColor: colors.onSurface,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      minimumSize: const Size(0, 48),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () => select(alias),
-                    icon: alias == _searchController.text
-                        ? Icon(Icons.check_rounded,
-                            size: 18, color: colors.primary)
-                        : Icon(Icons.search_rounded,
-                            size: 18, color: colors.onSurfaceVariant),
-                    label: Text(alias,
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-            ),
-          ),
+        menuBuilder: (context, select) => _buildAliasMenuContent(
+          aliases: aliases,
+          currentKeyword: _searchController.text,
+          menuWidth: constraints.maxWidth,
+          select: select,
         ),
         onSelected: (alias) {
           _setSearchKeyword(alias);
           _performSearch();
         },
+      ),
+    );
+  }
+
+  Widget _buildAliasMenuContent({
+    required Set<String> aliases,
+    required String currentKeyword,
+    required double menuWidth,
+    required ValueChanged<String> select,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: menuWidth,
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final alias in aliases)
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  alignment: AlignmentDirectional.centerStart,
+                  foregroundColor: colors.onSurface,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  minimumSize: const Size(0, 48),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => select(alias),
+                icon: alias == currentKeyword
+                    ? Icon(Icons.check_rounded,
+                        size: 18, color: colors.primary)
+                    : Icon(Icons.search_rounded,
+                        size: 18, color: colors.onSurfaceVariant),
+                label: Text(alias,
+                    maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1020,24 +1036,51 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     required VoidCallback onSearch,
   }) {
     final l10n = AppLocalizations.of(context);
+    final aliases = _subjectAliases;
+    final searchField = aliases.isEmpty
+        ? _buildSiteSearchField(
+            l10n: l10n,
+            controller: controller,
+            onSearch: onSearch,
+          )
+        : LayoutBuilder(
+            builder: (context, constraints) => JellyMenu<String>(
+              tooltip: l10n.searchByAlias,
+              triggerColor: _controlBackgroundColor,
+              menuColor: _controlBackgroundColor,
+              triggerBuilder: (_, open) => SizedBox.fromSize(
+                size: constraints.biggest,
+                child: _buildSiteSearchField(
+                  l10n: l10n,
+                  controller: controller,
+                  onSearch: onSearch,
+                  openMenu: open,
+                ),
+              ),
+              menuBuilder: (context, select) => _buildAliasMenuContent(
+                aliases: aliases,
+                currentKeyword: controller.text,
+                menuWidth: constraints.maxWidth,
+                select: select,
+              ),
+              onSelected: (alias) {
+                controller.value = TextEditingValue(
+                  text: alias,
+                  selection: TextSelection.collapsed(offset: alias.length),
+                );
+                setState(() {});
+                onSearch();
+              },
+            ),
+          );
     return SizedBox(
       width: double.infinity,
       child: Column(
         children: [
-          TextField(
-            controller: controller,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => onSearch(),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: _controlBackgroundColor,
-              hintText: l10n.manualSearchResource,
-              isDense: true,
-              border: const OutlineInputBorder(),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
+          SizedBox(
+            width: double.infinity,
+            height: kMinInteractiveDimension,
+            child: searchField,
           ),
           const SizedBox(height: 12),
           ElevatedButton(
@@ -1045,6 +1088,50 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
             child: Text(l10n.searchAgain),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSiteSearchField({
+    required AppLocalizations l10n,
+    required TextEditingController controller,
+    required VoidCallback onSearch,
+    VoidCallback? openMenu,
+  }) {
+    return TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      textAlignVertical: TextAlignVertical.center,
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => onSearch(),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: _controlBackgroundColor,
+        hintText: l10n.manualSearchResource,
+        isDense: true,
+        border: openMenu == null
+            ? const OutlineInputBorder()
+            : InputBorder.none,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        suffixIconConstraints: openMenu == null
+            ? null
+            : const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
+              ),
+        suffixIcon: openMenu == null
+            ? null
+            : IconButton(
+                constraints: const BoxConstraints.tightFor(
+                  width: kMinInteractiveDimension,
+                  height: kMinInteractiveDimension,
+                ),
+                padding: EdgeInsets.zero,
+                iconSize: 35,
+                tooltip: l10n.searchByAlias,
+                icon: const Icon(Icons.arrow_drop_down_rounded),
+                onPressed: openMenu,
+              ),
       ),
     );
   }

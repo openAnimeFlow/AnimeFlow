@@ -805,7 +805,7 @@
   ,"selectPlayerKernel": "选择播放器内核"
   ,"playerKernelTroubleshootingHint": "播放页无法播放或发生闪退时，可尝试切换播放器内核"
   ,"playerKernelSwitchFailed": "播放器内核切换失败"
-  ,"playerKernelMpv": "mpv"
+  ,"playerKernelMpv": "Mpv"
   ,"playerKernelMdk": "MDK"
   ,"hardwareDecoding": "硬件解码"
   ,"hardwareDecodingHint": "优先使用硬件解码；切换后会重新加载当前视频。"

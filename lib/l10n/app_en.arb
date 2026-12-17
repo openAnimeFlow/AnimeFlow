@@ -789,7 +789,7 @@
   ,"selectPlayerKernel": "Select player kernel"
   ,"playerKernelTroubleshootingHint": "If playback fails or crashes, try switching to another player kernel."
   ,"playerKernelSwitchFailed": "Failed to switch player kernel"
-  ,"playerKernelMpv": "mpv"
+  ,"playerKernelMpv": "Mpv"
   ,"playerKernelMdk": "MDK"
   ,"hardwareDecoding": "Hardware decoding"
   ,"hardwareDecodingHint": "Prefer hardware decoding; changing this reloads the current video."

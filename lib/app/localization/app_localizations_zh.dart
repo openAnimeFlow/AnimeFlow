@@ -149,8 +149,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echImageRoute => 'ECH 图片连接';
 
   @override
-  String get echImageRouteHint =>
-      '添加需要通过 ECH 访问的图片域名。每个域名可分别配置固定 IP，留空时使用 DNS 解析。域名需发布可用的 ECH 配置。';
+  String get echImageRouteHint => '添加需要通过 ECH 访问的图片域名。每个域名可分别配置固定 IP，留空时使用 DNS 解析。域名需发布可用的 ECH 配置。';
 
   @override
   String get echImageAddHost => '添加域名';
@@ -399,8 +398,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String communityOnlineSummary(
-      Object total, Object anonymous, Object loggedIn) {
+  String communityOnlineSummary(Object total, Object anonymous, Object loggedIn) {
     return '总在线 $total 人 · 匿名 $anonymous · 登录 $loggedIn';
   }
 
@@ -703,12 +701,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localVideoNoTrack => '所选文件没有可播放的视频轨道，请选择视频文件。';
 
   @override
-  String get localVideoValidationTimedOut =>
-      '视频校验超时。文件可能已损坏，或当前内核不支持该格式或编码。请重试或切换内核。';
+  String get localVideoValidationTimedOut => '视频校验超时。文件可能已损坏，或当前内核不支持该格式或编码。请重试或切换内核。';
 
   @override
-  String get localVideoOpenFailed =>
-      '无法打开本地视频。文件可能无法读取、已损坏或不受当前内核支持。请选择其他文件或切换内核。';
+  String get localVideoOpenFailed => '无法打开本地视频。文件可能无法读取、已损坏或不受当前内核支持。请选择其他文件或切换内核。';
 
   @override
   String get localVideoPlaybackFailed => '本地视频播放失败，请选择其他文件或切换内核。';
@@ -1692,8 +1688,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sponsorFooterTitle => '感谢每一份支持';
 
   @override
-  String get sponsorFooterDescription =>
-      '无论金额多少，都谢谢你愿意支持 AnimeFlow ❤️ 点个 Star、帮忙宣传或反馈问题，同样是最好的支持。';
+  String get sponsorFooterDescription => '无论金额多少，都谢谢你愿意支持 AnimeFlow ❤️ 点个 Star、帮忙宣传或反馈问题，同样是最好的支持。';
 
   @override
   String fontRefreshFailed(Object error) {
@@ -1765,8 +1760,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadedOrphanFonts => '本地已下载（远程已下架）';
 
   @override
-  String get orphanFontDescription =>
-      '以下字体不再出现在远程仓库，但本地仍保留有字体文件。可在此处直接删除或继续应用。';
+  String get orphanFontDescription => '以下字体不再出现在远程仓库，但本地仍保留有字体文件。可在此处直接删除或继续应用。';
 
   @override
   String get fontListLoadFailed => '加载字体列表失败';
@@ -2054,8 +2048,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get collectionSyncDescription => '绑定后，AnimeFlow 与 Bangumi 的收藏会双向同步';
 
   @override
-  String get collectionSyncHint =>
-      '你发现 Bangumi 和 AnimeFlow 收藏不同步时，可以点击“同步 Bangumi 收藏”进行双向同步';
+  String get collectionSyncHint => '你发现 Bangumi 和 AnimeFlow 收藏不同步时，可以点击“同步 Bangumi 收藏”进行双向同步';
 
   @override
   String get collectionSyncStarted => '收藏同步已开始';
@@ -2300,8 +2293,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadDirectoryAccessLost => '下载目录访问权限已失效，请在下载设置中重新选择目录并授予权限';
 
   @override
-  String get downloadDirectoryWriteFailed =>
-      '下载目录不可用或无法写入，请检查存储设备、剩余空间和写入权限，或在下载设置中重新选择目录';
+  String get downloadDirectoryWriteFailed => '下载目录不可用或无法写入，请检查存储设备、剩余空间和写入权限，或在下载设置中重新选择目录';
 
   @override
   String get downloadDanmaku => '同时下载弹幕';
@@ -2406,8 +2398,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadNotificationTitle => 'AnimeFlow 下载';
 
   @override
-  String downloadNotificationStatus(
-      Object active, Object completed, Object total, Object speed) {
+  String downloadNotificationStatus(Object active, Object completed, Object total, Object speed) {
     return '正在下载 $active 个任务 · 已完成 $completed/$total · $speed';
   }
 
@@ -2432,7 +2423,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerKernelSwitchFailed => '播放器内核切换失败';
 
   @override
-  String get playerKernelMpv => 'mpv';
+  String get playerKernelMpv => 'Mpv';
 
   @override
   String get playerKernelMdk => 'MDK';
@@ -2943,8 +2934,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get echImageRoute => 'ECH 图片连接';
 
   @override
-  String get echImageRouteHint =>
-      '添加需要通过 ECH 访问的图片域名。每个域名可分别配置固定 IP，留空时使用 DNS 解析。域名需发布可用的 ECH 配置。';
+  String get echImageRouteHint => '添加需要通过 ECH 访问的图片域名。每个域名可分别配置固定 IP，留空时使用 DNS 解析。域名需发布可用的 ECH 配置。';
 
   @override
   String get echImageAddHost => '添加域名';
@@ -3193,8 +3183,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String communityOnlineSummary(
-      Object total, Object anonymous, Object loggedIn) {
+  String communityOnlineSummary(Object total, Object anonymous, Object loggedIn) {
     return '总在线 $total 人 · 匿名 $anonymous · 登录 $loggedIn';
   }
 
@@ -3497,12 +3486,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get localVideoNoTrack => '所选文件没有可播放的视频轨道，请选择视频文件。';
 
   @override
-  String get localVideoValidationTimedOut =>
-      '视频校验超时。文件可能已损坏，或当前内核不支持该格式或编码。请重试或切换内核。';
+  String get localVideoValidationTimedOut => '视频校验超时。文件可能已损坏，或当前内核不支持该格式或编码。请重试或切换内核。';
 
   @override
-  String get localVideoOpenFailed =>
-      '无法打开本地视频。文件可能无法读取、已损坏或不受当前内核支持。请选择其他文件或切换内核。';
+  String get localVideoOpenFailed => '无法打开本地视频。文件可能无法读取、已损坏或不受当前内核支持。请选择其他文件或切换内核。';
 
   @override
   String get localVideoPlaybackFailed => '本地视频播放失败，请选择其他文件或切换内核。';
@@ -4486,8 +4473,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sponsorFooterTitle => '感谢每一份支持';
 
   @override
-  String get sponsorFooterDescription =>
-      '无论金额多少，都谢谢你愿意支持 AnimeFlow ❤️ 点个 Star、帮忙宣传或反馈问题，同样是最好的支持。';
+  String get sponsorFooterDescription => '无论金额多少，都谢谢你愿意支持 AnimeFlow ❤️ 点个 Star、帮忙宣传或反馈问题，同样是最好的支持。';
 
   @override
   String fontRefreshFailed(Object error) {
@@ -4559,8 +4545,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get downloadedOrphanFonts => '本地已下载（远程已下架）';
 
   @override
-  String get orphanFontDescription =>
-      '以下字体不再出现在远程仓库，但本地仍保留有字体文件。可在此处直接删除或继续应用。';
+  String get orphanFontDescription => '以下字体不再出现在远程仓库，但本地仍保留有字体文件。可在此处直接删除或继续应用。';
 
   @override
   String get fontListLoadFailed => '加载字体列表失败';
@@ -4848,8 +4833,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get collectionSyncDescription => '绑定后，AnimeFlow 与 Bangumi 的收藏会双向同步';
 
   @override
-  String get collectionSyncHint =>
-      '你发现 Bangumi 和 AnimeFlow 收藏不同步时，可以点击“同步 Bangumi 收藏”进行双向同步';
+  String get collectionSyncHint => '你发现 Bangumi 和 AnimeFlow 收藏不同步时，可以点击“同步 Bangumi 收藏”进行双向同步';
 
   @override
   String get collectionSyncStarted => '收藏同步已开始';
@@ -5094,8 +5078,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get downloadDirectoryAccessLost => '下载目录访问权限已失效，请在下载设置中重新选择目录并授予权限';
 
   @override
-  String get downloadDirectoryWriteFailed =>
-      '下载目录不可用或无法写入，请检查存储设备、剩余空间和写入权限，或在下载设置中重新选择目录';
+  String get downloadDirectoryWriteFailed => '下载目录不可用或无法写入，请检查存储设备、剩余空间和写入权限，或在下载设置中重新选择目录';
 
   @override
   String get downloadDanmaku => '同时下载弹幕';
@@ -5200,8 +5183,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get downloadNotificationTitle => 'AnimeFlow 下载';
 
   @override
-  String downloadNotificationStatus(
-      Object active, Object completed, Object total, Object speed) {
+  String downloadNotificationStatus(Object active, Object completed, Object total, Object speed) {
     return '正在下载 $active 个任务 · 已完成 $completed/$total · $speed';
   }
 
@@ -5226,7 +5208,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get playerKernelSwitchFailed => '播放器内核切换失败';
 
   @override
-  String get playerKernelMpv => 'mpv';
+  String get playerKernelMpv => 'Mpv';
 
   @override
   String get playerKernelMdk => 'MDK';
@@ -5737,8 +5719,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get echImageRoute => 'ECH 圖片連線';
 
   @override
-  String get echImageRouteHint =>
-      '新增需要透過 ECH 存取的圖片網域。每個網域可分別設定固定 IP，留空時使用 DNS 解析。網域須發布可用的 ECH 設定。';
+  String get echImageRouteHint => '新增需要透過 ECH 存取的圖片網域。每個網域可分別設定固定 IP，留空時使用 DNS 解析。網域須發布可用的 ECH 設定。';
 
   @override
   String get echImageAddHost => '新增網域';
@@ -5987,8 +5968,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String communityOnlineSummary(
-      Object total, Object anonymous, Object loggedIn) {
+  String communityOnlineSummary(Object total, Object anonymous, Object loggedIn) {
     return '總在線 $total 人 · 匿名 $anonymous · 登入 $loggedIn';
   }
 
@@ -6291,12 +6271,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get localVideoNoTrack => '所選檔案沒有可播放的視訊軌，請選擇影片檔案。';
 
   @override
-  String get localVideoValidationTimedOut =>
-      '檢查影片逾時。檔案可能已損毀，或目前的播放器核心不支援該格式或編碼。請重試或切換核心。';
+  String get localVideoValidationTimedOut => '檢查影片逾時。檔案可能已損毀，或目前的播放器核心不支援該格式或編碼。請重試或切換核心。';
 
   @override
-  String get localVideoOpenFailed =>
-      '無法開啟本機影片。檔案可能無法讀取、已損毀，或目前的播放器核心不支援。請選擇其他檔案或切換核心。';
+  String get localVideoOpenFailed => '無法開啟本機影片。檔案可能無法讀取、已損毀，或目前的播放器核心不支援。請選擇其他檔案或切換核心。';
 
   @override
   String get localVideoPlaybackFailed => '本機影片播放失敗，請選擇其他檔案或切換播放器核心。';
@@ -7280,8 +7258,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get sponsorFooterTitle => '感謝每一份支持';
 
   @override
-  String get sponsorFooterDescription =>
-      '無論金額多少，都謝謝你願意支持 AnimeFlow ❤️ 點個 Star、幫忙宣傳或回報問題，同樣是最好的支持。';
+  String get sponsorFooterDescription => '無論金額多少，都謝謝你願意支持 AnimeFlow ❤️ 點個 Star、幫忙宣傳或回報問題，同樣是最好的支持。';
 
   @override
   String fontRefreshFailed(Object error) {
@@ -7353,8 +7330,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get downloadedOrphanFonts => '本機已下載（遠端已下架）';
 
   @override
-  String get orphanFontDescription =>
-      '以下字型不再出現在遠端儲存庫，但本機仍保留字型檔案。可在此處直接刪除或繼續套用。';
+  String get orphanFontDescription => '以下字型不再出現在遠端儲存庫，但本機仍保留字型檔案。可在此處直接刪除或繼續套用。';
 
   @override
   String get fontListLoadFailed => '載入字型列表失敗';
@@ -7642,8 +7618,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get collectionSyncDescription => '綁定後，AnimeFlow 與 Bangumi 的收藏會雙向同步';
 
   @override
-  String get collectionSyncHint =>
-      '當你發現 Bangumi 與 AnimeFlow 收藏不同步時，可以點擊「同步 Bangumi 收藏」進行雙向同步';
+  String get collectionSyncHint => '當你發現 Bangumi 與 AnimeFlow 收藏不同步時，可以點擊「同步 Bangumi 收藏」進行雙向同步';
 
   @override
   String get collectionSyncStarted => '收藏同步已開始';
@@ -7778,8 +7753,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get noPlayableSourceForEpisode => '目前劇集沒有可用播放來源';
 
   @override
-  String get episodeNotInResultsHint =>
-      '目前選取的劇集不在這些結果中。你可以切換到「全部集數」手動指定資源網站集數。';
+  String get episodeNotInResultsHint => '目前選取的劇集不在這些結果中。你可以切換到「全部集數」手動指定資源網站集數。';
 
   @override
   String get episodeNoSourceHint => '目前劇集沒有找到相符的播放來源。';
@@ -7889,8 +7863,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get downloadDirectoryAccessLost => '下載目錄存取權限已失效，請在下載設定中重新選擇目錄並授予權限';
 
   @override
-  String get downloadDirectoryWriteFailed =>
-      '下載目錄無法使用或寫入，請檢查儲存裝置、剩餘空間和寫入權限，或在下載設定中重新選擇目錄';
+  String get downloadDirectoryWriteFailed => '下載目錄無法使用或寫入，請檢查儲存裝置、剩餘空間和寫入權限，或在下載設定中重新選擇目錄';
 
   @override
   String get downloadDanmaku => '同時下載彈幕';
@@ -7995,8 +7968,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get downloadNotificationTitle => 'AnimeFlow 下載';
 
   @override
-  String downloadNotificationStatus(
-      Object active, Object completed, Object total, Object speed) {
+  String downloadNotificationStatus(Object active, Object completed, Object total, Object speed) {
     return '正在下載 $active 個任務 · 已完成 $completed/$total · $speed';
   }
 
@@ -8021,7 +7993,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get playerKernelSwitchFailed => '播放器內核切換失敗';
 
   @override
-  String get playerKernelMpv => 'mpv';
+  String get playerKernelMpv => 'Mpv';
 
   @override
   String get playerKernelMdk => 'MDK';
@@ -8532,8 +8504,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get echImageRoute => 'ECH 圖片連線';
 
   @override
-  String get echImageRouteHint =>
-      '新增需要透過 ECH 存取的圖片網域。每個網域可分別設定固定 IP，留空時使用 DNS 解析。網域須發布可用的 ECH 設定。';
+  String get echImageRouteHint => '新增需要透過 ECH 存取的圖片網域。每個網域可分別設定固定 IP，留空時使用 DNS 解析。網域須發布可用的 ECH 設定。';
 
   @override
   String get echImageAddHost => '新增網域';
@@ -8782,8 +8753,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String communityOnlineSummary(
-      Object total, Object anonymous, Object loggedIn) {
+  String communityOnlineSummary(Object total, Object anonymous, Object loggedIn) {
     return '總在線 $total 人 · 匿名 $anonymous · 登入 $loggedIn';
   }
 
@@ -9086,12 +9056,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get localVideoNoTrack => '所選檔案沒有可播放的視訊軌，請選擇影片檔案。';
 
   @override
-  String get localVideoValidationTimedOut =>
-      '檢查影片逾時。檔案可能已損毀，或目前的播放器核心不支援該格式或編碼。請重試或切換核心。';
+  String get localVideoValidationTimedOut => '檢查影片逾時。檔案可能已損毀，或目前的播放器核心不支援該格式或編碼。請重試或切換核心。';
 
   @override
-  String get localVideoOpenFailed =>
-      '無法開啟本機影片。檔案可能無法讀取、已損毀，或目前的播放器核心不支援。請選擇其他檔案或切換核心。';
+  String get localVideoOpenFailed => '無法開啟本機影片。檔案可能無法讀取、已損毀，或目前的播放器核心不支援。請選擇其他檔案或切換核心。';
 
   @override
   String get localVideoPlaybackFailed => '本機影片播放失敗，請選擇其他檔案或切換播放器核心。';
@@ -10075,8 +10043,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get sponsorFooterTitle => '感謝每一份支持';
 
   @override
-  String get sponsorFooterDescription =>
-      '無論金額多少，都謝謝你願意支持 AnimeFlow ❤️ 點個 Star、幫忙宣傳或回報問題，同樣是最好的支持。';
+  String get sponsorFooterDescription => '無論金額多少，都謝謝你願意支持 AnimeFlow ❤️ 點個 Star、幫忙宣傳或回報問題，同樣是最好的支持。';
 
   @override
   String fontRefreshFailed(Object error) {
@@ -10148,8 +10115,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get downloadedOrphanFonts => '本機已下載（遠端已下架）';
 
   @override
-  String get orphanFontDescription =>
-      '以下字型不再出現在遠端儲存庫，但本機仍保留字型檔案。可在此處直接刪除或繼續套用。';
+  String get orphanFontDescription => '以下字型不再出現在遠端儲存庫，但本機仍保留字型檔案。可在此處直接刪除或繼續套用。';
 
   @override
   String get fontListLoadFailed => '載入字型列表失敗';
@@ -10405,8 +10371,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get downloadSources => '下載資料來源';
 
   @override
-  String get downloadSourcesSubtitle =>
-      '目前會從 GitHub 儲存庫下載資料來源，請注意網路環境，下拉重新整理資料';
+  String get downloadSourcesSubtitle => '目前會從 GitHub 儲存庫下載資料來源，請注意網路環境，下拉重新整理資料';
 
   @override
   String get useMirror => '使用鏡像';
@@ -10438,8 +10403,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get collectionSyncDescription => '綁定後，AnimeFlow 與 Bangumi 的收藏會雙向同步';
 
   @override
-  String get collectionSyncHint =>
-      '當你發現 Bangumi 與 AnimeFlow 收藏不同步時，可以點擊「同步 Bangumi 收藏」進行雙向同步';
+  String get collectionSyncHint => '當你發現 Bangumi 與 AnimeFlow 收藏不同步時，可以點擊「同步 Bangumi 收藏」進行雙向同步';
 
   @override
   String get collectionSyncStarted => '收藏同步已開始';
@@ -10574,8 +10538,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get noPlayableSourceForEpisode => '目前劇集沒有可用播放來源';
 
   @override
-  String get episodeNotInResultsHint =>
-      '目前選取的劇集不在這些結果中。你可以切換到「全部集數」手動指定資源網站集數。';
+  String get episodeNotInResultsHint => '目前選取的劇集不在這些結果中。你可以切換到「全部集數」手動指定資源網站集數。';
 
   @override
   String get episodeNoSourceHint => '目前劇集沒有找到相符的播放來源。';
@@ -10685,8 +10648,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get downloadDirectoryAccessLost => '下載目錄存取權限已失效，請在下載設定中重新選擇目錄並授予權限';
 
   @override
-  String get downloadDirectoryWriteFailed =>
-      '下載目錄無法使用或寫入，請檢查儲存裝置、剩餘空間和寫入權限，或在下載設定中重新選擇目錄';
+  String get downloadDirectoryWriteFailed => '下載目錄無法使用或寫入，請檢查儲存裝置、剩餘空間和寫入權限，或在下載設定中重新選擇目錄';
 
   @override
   String get downloadDanmaku => '同時下載彈幕';
@@ -10791,8 +10753,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get downloadNotificationTitle => 'AnimeFlow 下載';
 
   @override
-  String downloadNotificationStatus(
-      Object active, Object completed, Object total, Object speed) {
+  String downloadNotificationStatus(Object active, Object completed, Object total, Object speed) {
     return '正在下載 $active 個任務 · 已完成 $completed/$total · $speed';
   }
 
@@ -10817,7 +10778,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get playerKernelSwitchFailed => '播放器內核切換失敗';
 
   @override
-  String get playerKernelMpv => 'mpv';
+  String get playerKernelMpv => 'Mpv';
 
   @override
   String get playerKernelMdk => 'MDK';

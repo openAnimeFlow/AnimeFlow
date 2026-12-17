@@ -77,8 +77,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get favoriteWallpapersEmptyHint =>
-      'Save your favorite scenes from wallpaper details.';
+  String get favoriteWallpapersEmptyHint => 'Save your favorite scenes from wallpaper details.';
 
   @override
   String get favoriteWallpapersExplore => 'Explore';
@@ -132,12 +131,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changing your password signs you out on all devices. Please log in again with your new password.';
 
   @override
-  String get passwordChangeSuccess =>
-      'Password changed. Please log in with your new password.';
+  String get passwordChangeSuccess => 'Password changed. Please log in with your new password.';
 
   @override
-  String get passwordChangeFailed =>
-      'Failed to change password. Please try again.';
+  String get passwordChangeFailed => 'Failed to change password. Please try again.';
 
   @override
   String get generalSettingsTitle => 'General Settings';
@@ -149,8 +146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echImageLoading => 'ECH image loading';
 
   @override
-  String get echImageLoadingDescription =>
-      'Access images on configured domains through ECH';
+  String get echImageLoadingDescription => 'Access images on configured domains through ECH';
 
   @override
   String get echImageRoute => 'ECH image connection';
@@ -181,15 +177,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echImageRestoreDefaults => 'Restore defaults';
 
   @override
-  String get echImageRestartRequired =>
-      'Changes take effect after restarting the app.';
+  String get echImageRestartRequired => 'Changes take effect after restarting the app.';
 
   @override
   String get echImageAutomaticIp => 'Resolve IP automatically';
 
   @override
-  String get echImageInvalidHost =>
-      'Enter a valid domain without a scheme or path';
+  String get echImageInvalidHost => 'Enter a valid domain without a scheme or path';
 
   @override
   String get echImageIpRequired => 'IP address cannot be empty';
@@ -377,12 +371,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityOnlineTitle => 'Community Online';
 
   @override
-  String get communityOnlineSubtitle =>
-      'Gather because we love anime · Watch with fellow fans';
+  String get communityOnlineSubtitle => 'Gather because we love anime · Watch with fellow fans';
 
   @override
-  String get communityOnlineVersionNotice =>
-      'Only users on version 2.6.0+ are shown as online';
+  String get communityOnlineVersionNotice => 'Only users on version 2.6.0+ are shown as online';
 
   @override
   String get communityConnectionConnected => 'Connected · Live updates';
@@ -411,8 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String communityOnlineSummary(
-      Object total, Object anonymous, Object loggedIn) {
+  String communityOnlineSummary(Object total, Object anonymous, Object loggedIn) {
     return '$total online · $anonymous anonymous · $loggedIn logged in';
   }
 
@@ -555,8 +546,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmAllWatched => 'Mark all as watched?';
 
   @override
-  String get confirmAllWatchedMessage =>
-      'Mark all episodes of this anime as watched?';
+  String get confirmAllWatchedMessage => 'Mark all episodes of this anime as watched?';
 
   @override
   String get markAllWatchedSuccess => 'All episodes marked as watched';
@@ -607,8 +597,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuSent => 'Danmaku sent successfully';
 
   @override
-  String get danmakuUnsupported =>
-      'Sending danmaku is not supported in the current state';
+  String get danmakuUnsupported => 'Sending danmaku is not supported in the current state';
 
   @override
   String get episodeSelection => 'Episodes';
@@ -708,16 +697,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openingLocalVideo => 'Opening local video…';
 
   @override
-  String get videoSourceResolutionTimedOut =>
-      'Resolving the video source timed out. Try again.';
+  String get videoSourceResolutionTimedOut => 'Resolving the video source timed out. Try again.';
 
   @override
   String get videoSourceResolutionFailed =>
       'Couldn\'t resolve the video source. Try switching sources.';
 
   @override
-  String get localVideoNoTrack =>
-      'This file has no playable video track. Choose a video file.';
+  String get localVideoNoTrack => 'This file has no playable video track. Choose a video file.';
 
   @override
   String get localVideoValidationTimedOut =>
@@ -732,8 +719,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t play the local video. Choose another file or switch player kernels.';
 
   @override
-  String get onlineVideoPlaybackFailed =>
-      'Playback failed. Try switching sources.';
+  String get onlineVideoPlaybackFailed => 'Playback failed. Try switching sources.';
 
   @override
   String get sourceActions => 'Source actions';
@@ -982,8 +968,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recognizingImage => 'Recognizing image';
 
   @override
-  String get matchingAnimeFromImage =>
-      'Please wait while anime information is matched';
+  String get matchingAnimeFromImage => 'Please wait while anime information is matched';
 
   @override
   String get imageSearchResultPlaceholder => 'Search results will appear here';
@@ -992,8 +977,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noImageSearchResults => 'No search results found';
 
   @override
-  String get startImageSearchHint =>
-      'Select an image or enter an image URL to search';
+  String get startImageSearchHint => 'Select an image or enter an image URL to search';
 
   @override
   String get recognitionResults => 'Recognition results';
@@ -1003,8 +987,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only screenshots with the original aspect ratio are supported';
 
   @override
-  String get clearScreenshotTip =>
-      'Use a clear screenshot without heavy compression or watermarks';
+  String get clearScreenshotTip => 'Use a clear screenshot without heavy compression or watermarks';
 
   @override
   String get searchEnginePoweredBy => 'Powered by ';
@@ -1051,8 +1034,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionLoadFailed => 'Failed to load, please try again later';
 
   @override
-  String get collectionLoadMoreFailed =>
-      'Failed to load more, please try again later';
+  String get collectionLoadMoreFailed => 'Failed to load more, please try again later';
 
   @override
   String get moreMenu => 'More menu';
@@ -1169,8 +1151,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerShortcutPressKey => 'Press a key';
 
   @override
-  String get playerShortcutConflict =>
-      'That key is already assigned to another action';
+  String get playerShortcutConflict => 'That key is already assigned to another action';
 
   @override
   String get playerShortcutEnterFullscreen => 'Enter fullscreen';
@@ -1221,8 +1202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorLogsClear => 'Clear logs';
 
   @override
-  String get errorLogsClearConfirmation =>
-      'Are you sure you want to clear logs?';
+  String get errorLogsClearConfirmation => 'Are you sure you want to clear logs?';
 
   @override
   String get errorLogsCopy => 'Copy logs';
@@ -1351,16 +1331,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get danmakuFaceModelSelect => 'Use this model';
 
   @override
-  String get danmakuModelApiUnknown =>
-      'The model API version could not be verified';
+  String get danmakuModelApiUnknown => 'The model API version could not be verified';
 
   @override
-  String get danmakuModelApiUnsupported =>
-      'This model version requires a newer app';
+  String get danmakuModelApiUnsupported => 'This model version requires a newer app';
 
   @override
-  String get danmakuFaceModelDeleteConfirmation =>
-      'Delete this downloaded model?';
+  String get danmakuFaceModelDeleteConfirmation => 'Delete this downloaded model?';
 
   @override
   String get off => 'Off';
@@ -1434,8 +1411,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notLoggedIn => 'Not logged in';
 
   @override
-  String get loginToManageAccount =>
-      'Log in to manage your account and bind a Bangumi account';
+  String get loginToManageAccount => 'Log in to manage your account and bind a Bangumi account';
 
   @override
   String get login => 'Log in';
@@ -1533,8 +1509,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createAccount => 'Create an account';
 
   @override
-  String get registerSubtitle =>
-      'Join AnimeFlow and sync your anime experience';
+  String get registerSubtitle => 'Join AnimeFlow and sync your anime experience';
 
   @override
   String get enterGraphicCaptcha => 'Please enter the image captcha first';
@@ -1567,8 +1542,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailCodeLength => 'The verification code must contain 6 digits';
 
   @override
-  String get haveAccountBackToLogin =>
-      'Already have an account? Back to log in';
+  String get haveAccountBackToLogin => 'Already have an account? Back to log in';
 
   @override
   String get accountInfo => 'Account information';
@@ -1583,8 +1557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nicknameUpdated => 'Nickname updated';
 
   @override
-  String get waitingBangumiAuthorization =>
-      'Waiting for Bangumi authorization result...';
+  String get waitingBangumiAuthorization => 'Waiting for Bangumi authorization result...';
 
   @override
   String get authorizing => 'Authorizing...';
@@ -1602,8 +1575,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bindStatusLoadFailed => 'Failed to get binding status';
 
   @override
-  String get bindBangumiHint =>
-      'Link Bangumi to sync collection data in both directions.';
+  String get bindBangumiHint => 'Link Bangumi to sync collection data in both directions.';
 
   @override
   String get bindBangumiAccount => 'Bind Bangumi account';
@@ -1622,8 +1594,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unbind => 'Unbind';
 
   @override
-  String get bangumiBindSuccessHint =>
-      'Bangumi authorization and binding should work normally.';
+  String get bangumiBindSuccessHint => 'Bangumi authorization and binding should work normally.';
 
   @override
   String get bangumiBindFailureHint =>
@@ -1660,31 +1631,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Thanks to the excellent open-source projects and technical support that make AnimeFlow better';
 
   @override
-  String get kazumiWebViewSupport =>
-      'WebView support provided by the Kazumi project';
+  String get kazumiWebViewSupport => 'WebView support provided by the Kazumi project';
 
   @override
-  String get mediaKitDescription =>
-      'Cross-platform video player with high-quality playback';
+  String get mediaKitDescription => 'Cross-platform video player with high-quality playback';
 
   @override
-  String get echHttpDescription =>
-      'Provides ECH support to improve image loading';
+  String get echHttpDescription => 'Provides ECH support to improve image loading';
 
   @override
-  String get canvasDanmakuDescription =>
-      'Danmaku plugin providing smooth danmaku rendering';
+  String get canvasDanmakuDescription => 'Danmaku plugin providing smooth danmaku rendering';
 
   @override
   String get dandanplayDescription => 'Provides rich danmaku sources';
 
   @override
-  String get bangumiDescription =>
-      'Provides anime information and user data synchronization';
+  String get bangumiDescription => 'Provides anime information and user data synchronization';
 
   @override
-  String get anime4kDescription =>
-      'Super-resolution technology for improved video quality';
+  String get anime4kDescription => 'Super-resolution technology for improved video quality';
 
   @override
   String get traceMoeDescription => 'Provides anime recognition from images';
@@ -1720,8 +1685,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sponsorAlipay => 'Alipay';
 
   @override
-  String get sponsorAlipayDescription =>
-      'Scan or transfer for a one-time tip, quick and easy.';
+  String get sponsorAlipayDescription => 'Scan or transfer for a one-time tip, quick and easy.';
 
   @override
   String get sponsorWechat => 'WeChat Tip';
@@ -1777,8 +1741,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidFontFile => 'Choose a valid TTF, OTF or TTC font file';
 
   @override
-  String get fontImportFailed =>
-      'Import failed. Check file access and available storage.';
+  String get fontImportFailed => 'Import failed. Check file access and available storage.';
 
   @override
   String get fontLibrary => 'Font library';
@@ -1802,15 +1765,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontMirrorLabel => 'Font download route';
 
   @override
-  String get fontMirrorSubtitle =>
-      'Used for the font list, previews, and downloads';
+  String get fontMirrorSubtitle => 'Used for the font list, previews, and downloads';
 
   @override
   String get fontDelayHint => 'Newly added fonts may take time to appear';
 
   @override
-  String get fontRestartHint =>
-      'Restart the app if the font effect is not fully displayed';
+  String get fontRestartHint => 'Restart the app if the font effect is not fully displayed';
 
   @override
   String get noOtherFonts => 'No other fonts available';
@@ -1868,8 +1829,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontPreviewHeadline => 'Welcome to AnimeFlow';
 
   @override
-  String get orphanFontAvailable =>
-      'Removed remotely, but the local font can still be used';
+  String get orphanFontAvailable => 'Removed remotely, but the local font can still be used';
 
   @override
   String get orphanFontMissing =>
@@ -1968,8 +1928,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get episode => 'Episode';
 
   @override
-  String get episodeHint =>
-      'Episode URL XPath from the data in the episode list';
+  String get episodeHint => 'Episode URL XPath from the data in the episode list';
 
   @override
   String get antiCrawlerOptional => 'Anti-crawling / CAPTCHA (optional)';
@@ -1994,15 +1953,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captchaImageXPath => 'CAPTCHA image XPath';
 
   @override
-  String get captchaImageXPathHint =>
-      'Locate the CAPTCHA image element in WebView';
+  String get captchaImageXPathHint => 'Locate the CAPTCHA image element in WebView';
 
   @override
   String get captchaInputXPath => 'CAPTCHA input XPath';
 
   @override
-  String get captchaInputXPathHint =>
-      'The input element for entering the CAPTCHA in WebView';
+  String get captchaInputXPathHint => 'The input element for entering the CAPTCHA in WebView';
 
   @override
   String get submitCaptchaXPath => 'Submit CAPTCHA button XPath';
@@ -2011,8 +1968,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyButtonXPath => 'Verification button XPath';
 
   @override
-  String get submitCaptchaHint =>
-      'The button to click after entering the CAPTCHA';
+  String get submitCaptchaHint => 'The button to click after entering the CAPTCHA';
 
   @override
   String get autoClickCaptchaHint =>
@@ -2209,8 +2165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reSearchingResource =>
-      'The site is being searched again. Please wait.';
+  String get reSearchingResource => 'The site is being searched again. Please wait.';
 
   @override
   String resourceRequestFailed(Object website) {
@@ -2255,16 +2210,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noPlayableSourceForEpisode =>
-      'No playable source for the current episode';
+  String get noPlayableSourceForEpisode => 'No playable source for the current episode';
 
   @override
   String get episodeNotInResultsHint =>
       'The selected episode is not in these results. Switch to “All episodes” to choose an episode manually.';
 
   @override
-  String get episodeNoSourceHint =>
-      'No matching source was found for the current episode.';
+  String get episodeNoSourceHint => 'No matching source was found for the current episode.';
 
   @override
   String get noSelectableEpisodes => 'No selectable episodes';
@@ -2290,8 +2243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterCaptcha => 'Enter the CAPTCHA';
 
   @override
-  String get captchaMayBeWrong =>
-      'The CAPTCHA may be incorrect. Please try again.';
+  String get captchaMayBeWrong => 'The CAPTCHA may be incorrect. Please try again.';
 
   @override
   String siteRequiresCaptcha(Object website) {
@@ -2488,8 +2440,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadNotificationTitle => 'AnimeFlow downloads';
 
   @override
-  String downloadNotificationStatus(
-      Object active, Object completed, Object total, Object speed) {
+  String downloadNotificationStatus(Object active, Object completed, Object total, Object speed) {
     return '$active active - $completed/$total - $speed';
   }
 
@@ -2515,7 +2466,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerKernelSwitchFailed => 'Failed to switch player kernel';
 
   @override
-  String get playerKernelMpv => 'mpv';
+  String get playerKernelMpv => 'Mpv';
 
   @override
   String get playerKernelMdk => 'MDK';
@@ -2543,8 +2494,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionSaved => 'Collection saved';
 
   @override
-  String get collectionSavedLocally =>
-      'Collection saved, but not synced to Bangumi yet';
+  String get collectionSavedLocally => 'Collection saved, but not synced to Bangumi yet';
 
   @override
   String get collectionSavedPending =>
@@ -2798,19 +2748,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageCacheClearing => 'Clearing…';
 
   @override
-  String get imageCacheSizeFailed =>
-      'Could not calculate cache size. Please retry.';
+  String get imageCacheSizeFailed => 'Could not calculate cache size. Please retry.';
 
   @override
   String get imageCacheCleared => 'Image cache cleared';
 
   @override
-  String get imageCacheClearFailed =>
-      'Could not clear image cache. Please try again.';
+  String get imageCacheClearFailed => 'Could not clear image cache. Please try again.';
 
   @override
-  String get popularAnimeUpdateAvailable =>
-      'New popular anime rankings available · Tap to refresh';
+  String get popularAnimeUpdateAvailable => 'New popular anime rankings available · Tap to refresh';
 
   @override
   String get cacheUsageTitle => 'Total cache size';
@@ -2847,29 +2794,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectedCacheCleared => 'Selected cache cleared';
 
   @override
-  String get selectedCacheClearFailed =>
-      'Some cache could not be cleared. Please retry.';
+  String get selectedCacheClearFailed => 'Some cache could not be cleared. Please retry.';
 
   @override
   String get rulesMirrorLabel => 'Rule download route';
 
   @override
-  String get rulesMirrorSubtitle =>
-      'Used for rule lists, downloads and updates';
+  String get rulesMirrorSubtitle => 'Used for rule lists, downloads and updates';
 
   @override
   String get updateDownloadRoute => 'Download route';
 
   @override
-  String get updateDownloadRouteHint =>
-      'You can choose a download route below.';
+  String get updateDownloadRouteHint => 'You can choose a download route below.';
 
   @override
   String get updatesHeroTitle => 'Every update makes\nthe experience better.';
 
   @override
-  String get updatesHeroSubtitle =>
-      'Explore AnimeFlow releases and improvements';
+  String get updatesHeroSubtitle => 'Explore AnimeFlow releases and improvements';
 
   @override
   String get latest => 'Latest';

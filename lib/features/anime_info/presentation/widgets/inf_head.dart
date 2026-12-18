@@ -40,8 +40,7 @@ class InfoHeadView extends StatelessWidget {
 
   static const double _compactWidth = 600;
   static const double _horizontalInset = 11;
-  static const _titleStyle =
-      TextStyle(fontSize: 20, fontWeight: FontWeight.bold);
+  static const _titleStyle = TextStyle(fontSize: 20, fontWeight: FontWeight.bold);
   static const _titleGap = 6.0;
   static const _bottomInset = 6.0;
   static const _compactMinRowHeight = 200.0;
@@ -51,13 +50,10 @@ class InfoHeadView extends StatelessWidget {
     double safeWidth,
     String name,
   ) {
-    final width =
-        (safeWidth - 2 * _horizontalInset).clamp(0.0, double.infinity);
+    final width = (safeWidth - 2 * _horizontalInset).clamp(0.0, double.infinity);
     final scaler = MediaQuery.textScalerOf(context);
     final title = TextPainter(
-      text: TextSpan(
-          text: name,
-          style: DefaultTextStyle.of(context).style.merge(_titleStyle)),
+      text: TextSpan(text: name, style: DefaultTextStyle.of(context).style.merge(_titleStyle)),
       textDirection: Directionality.of(context),
       textScaler: scaler,
       locale: Localizations.maybeLocaleOf(context),
@@ -67,11 +63,7 @@ class InfoHeadView extends StatelessWidget {
     final titleHeight = title.height.ceilToDouble();
     title.dispose();
     final extraHeight = (scaler.scale(20) - 20).clamp(0.0, 32.0) * 4;
-    return titleHeight +
-        _titleGap +
-        _compactMinRowHeight +
-        extraHeight +
-        _bottomInset;
+    return titleHeight + _titleGap + _compactMinRowHeight + extraHeight + _bottomInset;
   }
 
   static bool usesCompactLayout(double safeWidth) =>
@@ -104,8 +96,7 @@ class InfoHeadView extends StatelessWidget {
                         ).createShader(bounds);
                       },
                       child: ImageFiltered(
-                        imageFilter:
-                            ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
+                        imageFilter: ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
                         child: AnimationNetworkImage(
                           url: image,
                           width: boxConstraints.maxWidth,
@@ -129,8 +120,7 @@ class InfoHeadView extends StatelessWidget {
           child: Align(
             alignment: Alignment.center,
             child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: LayoutConstant.maxWidth),
+              constraints: const BoxConstraints(maxWidth: LayoutConstant.maxWidth),
               child: Padding(
                 padding: EdgeInsets.only(
                   left: MediaQuery.paddingOf(context).left,
@@ -144,8 +134,7 @@ class InfoHeadView extends StatelessWidget {
                             SelectionArea(
                               child: Text(
                                 name,
-                                style: _titleStyle.copyWith(
-                                    fontSize: 20 * layoutScale),
+                                style: _titleStyle.copyWith(fontSize: 20 * layoutScale),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -170,8 +159,7 @@ class InfoHeadView extends StatelessWidget {
     required double layoutScale,
   }) {
     final coverWidthLimit = constraints.maxWidth * (compact ? 0.45 : 0.4);
-    final coverWidth =
-        (constraints.maxHeight * 2 / 3).clamp(0.0, coverWidthLimit);
+    final coverWidth = (constraints.maxHeight * 2 / 3).clamp(0.0, coverWidthLimit);
     final coverSpacing = (compact ? 10 : 5) * layoutScale;
     final detailsWidth = 320 * layoutScale;
     final chartWidth = 260 * layoutScale;
@@ -180,11 +168,7 @@ class InfoHeadView extends StatelessWidget {
         contentHeight >= 260 &&
         constraints.maxHeight >= 180 &&
         constraints.maxWidth >=
-            coverWidth +
-                coverSpacing +
-                detailsWidth +
-                chartSpacing +
-                chartWidth;
+            coverWidth + coverSpacing + detailsWidth + chartSpacing + chartWidth;
 
     final subject = details;
     final detailsView = detailsPlaceholder ??
@@ -197,8 +181,7 @@ class InfoHeadView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ConstrainedBox(
-                constraints:
-                    BoxConstraints(maxHeight: constraints.maxHeight / 3),
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight / 3),
                 child: SelectionArea(
                   child: Text(
                     name,
@@ -244,8 +227,7 @@ class InfoHeadView extends StatelessWidget {
         if (showDistribution) ...[
           SizedBox(width: detailsWidth, child: rowDetails),
           Padding(
-            padding:
-                EdgeInsetsDirectional.only(start: chartSpacing - coverSpacing),
+            padding: EdgeInsetsDirectional.only(start: chartSpacing - coverSpacing),
             child: SizedBox(
               width: chartWidth,
               child: counts == null
@@ -275,8 +257,7 @@ class InfoHeadView extends StatelessWidget {
     const FontWeight fontWeight = FontWeight.w600;
     const amberAccent = Colors.amberAccent;
     final personalRating = subject.interest?.rate ?? 0;
-    final collectionTotal =
-        subject.collection.data.values.fold(0, (sum, count) => sum + count);
+    final collectionTotal = subject.collection.data.values.fold(0, (sum, count) => sum + count);
     return InfoHeadDetailsLayout(
       summary: Column(
         spacing: 5,
@@ -328,9 +309,7 @@ class InfoHeadView extends StatelessWidget {
                         ),
                         Text('#${subject.rating.rank}',
                             style: TextStyle(
-                                fontSize: fontSize,
-                                fontWeight: fontWeight,
-                                color: amberAccent))
+                                fontSize: fontSize, fontWeight: fontWeight, color: amberAccent))
                       ],
                     ),
                 ],
@@ -340,7 +319,7 @@ class InfoHeadView extends StatelessWidget {
           Wrap(
             children: [
               Text(
-                l10n.ratingCount(subject.rating.total),
+                '${l10n.ratingCount(subject.rating.total)}/',
                 style: TextStyle(fontSize: fontSize, fontWeight: fontWeight),
               ),
               Text(l10n.collectionCount(collectionTotal),
@@ -364,8 +343,7 @@ class InfoHeadView extends StatelessWidget {
               minimumSize: Size.square(48 * layoutScale),
             ),
             onPressed: () => onOpenEpisodes(subject.id),
-            icon: Icon(Icons.format_list_bulleted_rounded,
-                size: 25 * layoutScale),
+            icon: Icon(Icons.format_list_bulleted_rounded, size: 25 * layoutScale),
           ),
         ],
       ),
@@ -409,10 +387,8 @@ class InfoHeadView extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: 3 * layoutScale),
                     child: LayoutBuilder(builder: (context, constraints) {
                       final maxBarHeight =
-                          (constraints.maxHeight - 24 * layoutScale)
-                              .clamp(0.0, double.infinity);
-                      final height =
-                          maxVotes == 0 ? 0.0 : maxBarHeight * value / maxVotes;
+                          (constraints.maxHeight - 24 * layoutScale).clamp(0.0, double.infinity);
+                      final height = maxVotes == 0 ? 0.0 : maxBarHeight * value / maxVotes;
                       return Align(
                         alignment: Alignment.bottomCenter,
                         child: Tooltip(
@@ -428,10 +404,7 @@ class InfoHeadView extends StatelessWidget {
                                   child: Icon(
                                     Icons.star_rounded,
                                     size: 14 * layoutScale,
-                                    color: Theme.of(context)
-                                            .tooltipTheme
-                                            .textStyle
-                                            ?.color ??
+                                    color: Theme.of(context).tooltipTheme.textStyle?.color ??
                                         colors.onInverseSurface,
                                   ),
                                 ),
@@ -441,8 +414,7 @@ class InfoHeadView extends StatelessWidget {
                           ),
                           preferBelow: false,
                           // 锚点取实际柱体和票数标签的中心，向上偏移至标签顶部。
-                          verticalOffset:
-                              (height + 24 * layoutScale) / 2 + 8 * layoutScale,
+                          verticalOffset: (height + 24 * layoutScale) / 2 + 8 * layoutScale,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -520,8 +492,7 @@ class InfoHeadDetailsLayout extends StatelessWidget {
             ),
             SizedBox(height: (constraints.maxHeight * 0.1).clamp(0.0, 6.0)),
             ConstrainedBox(
-              constraints:
-                  BoxConstraints(maxHeight: constraints.maxHeight * 0.65),
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.65),
               child: SingleChildScrollView(primary: false, child: actions),
             ),
           ],

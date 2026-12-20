@@ -56,19 +56,16 @@ class UserCenterView extends ConsumerStatefulWidget {
   ConsumerState<UserCenterView> createState() => _UserViewState();
 }
 
-class _UserViewState extends ConsumerState<UserCenterView>
-    with SingleTickerProviderStateMixin {
+class _UserViewState extends ConsumerState<UserCenterView> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late final StreamSubscription<CollectType> _collectionSettingSubscription;
-  late final _scrollController = ScrollController()
-    ..addListener(_updatePinnedState);
+  late final _scrollController = ScrollController()..addListener(_updatePinnedState);
   final _isPinned = ValueNotifier(false);
   final _showUserInfo = ValueNotifier(true);
   double _collapseExtent = 0;
 
   final Map<int, GlobalKey<RefreshIndicatorState>> _refreshIndicatorKeys = {
-    for (var type = 1; type <= 5; type++)
-      type: GlobalKey<RefreshIndicatorState>(),
+    for (var type = 1; type <= 5; type++) type: GlobalKey<RefreshIndicatorState>(),
   };
 
   List<String> _buildTabsTitle(BuildContext context) {
@@ -114,8 +111,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
       initialIndex: AppSettings.defaultCollectionType.value - 1,
     );
     _tabController.addListener(_onTabChanged);
-    _collectionSettingSubscription =
-        AppSettings.watchDefaultCollectionType().listen((type) {
+    _collectionSettingSubscription = AppSettings.watchDefaultCollectionType().listen((type) {
       final index = type.value - 1;
       if (mounted && _tabController.index != index) {
         _tabController.index = index;
@@ -225,8 +221,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
           ),
           ValueListenableBuilder<bool>(
             valueListenable: _isPinned,
-            builder: (context, isPinned, child) =>
-                isPinned ? child! : const SizedBox.shrink(),
+            builder: (context, isPinned, child) => isPinned ? child! : const SizedBox.shrink(),
             child: const TopGradientMask(),
           ),
         ],
@@ -258,8 +253,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
               handle: NestedScrollView.sliverOverlapAbsorberHandleFor(
                 context,
               ),
-              sliver: MediaQuery.removePadding(
-                  context: context, removeLeft: true, child: header),
+              sliver: MediaQuery.removePadding(context: context, removeLeft: true, child: header),
             ),
           ];
         },
@@ -274,8 +268,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
           ),
         ),
       ),
-      floatingActionButtonLocation:
-          OcclusionAwareFabLocation(BottomOcclusionScope.of(context)),
+      floatingActionButtonLocation: OcclusionAwareFabLocation(BottomOcclusionScope.of(context)),
       floatingActionButton: Consumer(
         builder: (context, ref, _) {
           final currentType = _currentType;
@@ -290,8 +283,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
           final l10n = AppLocalizations.of(context);
           final theme = Theme.of(context);
           final fabTheme = theme.floatingActionButtonTheme;
-          final foreground =
-              fabTheme.foregroundColor ?? theme.colorScheme.onPrimaryContainer;
+          final foreground = fabTheme.foregroundColor ?? theme.colorScheme.onPrimaryContainer;
           final label = [
             if (keyword != null && keyword.isNotEmpty) keyword,
             if (sort == CollectionSort.watch) l10n.collectionSortWatch,
@@ -303,8 +295,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
             preferredVerticalDirection: VerticalDirection.up,
             elevation: fabTheme.elevation ?? 6,
             triggerResizeDuration: const Duration(milliseconds: 220),
-            triggerColor:
-                fabTheme.backgroundColor ?? theme.colorScheme.primaryContainer,
+            triggerColor: fabTheme.backgroundColor ?? theme.colorScheme.primaryContainer,
             trigger: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
               child: Padding(
@@ -321,8 +312,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                           constraints: const BoxConstraints(maxWidth: 160),
                           child: Text(
                             label,
-                            style: theme.textTheme.labelLarge
-                                ?.copyWith(color: foreground),
+                            style: theme.textTheme.labelLarge?.copyWith(color: foreground),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -423,10 +413,8 @@ class _UserViewState extends ConsumerState<UserCenterView>
                   child: ValueListenableBuilder<bool>(
                     valueListenable: _showUserInfo,
                     builder: (context, showUserInfo, _) => IconButton(
-                      onPressed: () =>
-                          _showUserInfo.value = !_showUserInfo.value,
-                      tooltip:
-                          showUserInfo ? l10n.showUserInfo : l10n.hideUserInfo,
+                      onPressed: () => _showUserInfo.value = !_showUserInfo.value,
+                      tooltip: showUserInfo ? l10n.showUserInfo : l10n.hideUserInfo,
                       icon: Icon(
                         showUserInfo ? Icons.visibility : Icons.visibility_off,
                       ),
@@ -448,14 +436,11 @@ class _UserViewState extends ConsumerState<UserCenterView>
                       ),
                     );
                     final canTriggerRefresh = tabState.data != null;
-                    final isRefreshButtonEnabled =
-                        canTriggerRefresh && !tabState.isBusy;
+                    final isRefreshButtonEnabled = canTriggerRefresh && !tabState.isBusy;
 
                     return IconButton(
                       tooltip: l10n.refreshCurrentTab,
-                      onPressed: isRefreshButtonEnabled
-                          ? _showRefreshIndicatorForCurrentTab
-                          : null,
+                      onPressed: isRefreshButtonEnabled ? _showRefreshIndicatorForCurrentTab : null,
                       icon: const Icon(Icons.refresh),
                     );
                   },
@@ -466,8 +451,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
             color: Colors.transparent,
             child: JellyMenu<_LoginOverflowAction>(
               tooltip: l10n.moreMenu,
-              triggerColor:
-                  GlassCapsule.surfaceColor(Theme.of(context).colorScheme),
+              triggerColor: GlassCapsule.surfaceColor(Theme.of(context).colorScheme),
               preferredVerticalDirection: VerticalDirection.down,
               trigger: SizedBox.square(
                 dimension: 40,
@@ -483,17 +467,14 @@ class _UserViewState extends ConsumerState<UserCenterView>
                   alignment: AlignmentDirectional.centerStart,
                   foregroundColor: theme.colorScheme.onSurface,
                   textStyle: theme.textTheme.bodyLarge,
-                  padding: JellyMenu.itemPadding(context),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 );
                 return SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
                   child: IntrinsicWidth(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 5,
                       children: [
                         for (final action in _LoginOverflowAction.values)
                           TextButton(
@@ -501,13 +482,24 @@ class _UserViewState extends ConsumerState<UserCenterView>
                             onPressed: () => select(action),
                             child: Row(
                               children: [
-                                Icon(action.icon, size: 20),
+                                Icon(
+                                  action.icon,
+                                  size: 20,
+                                  color: action == _LoginOverflowAction.logout
+                                      ? Colors.redAccent
+                                      : null,
+                                ),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
                                     action.label(l10n),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color:  action == _LoginOverflowAction.logout
+                                            ? Colors.redAccent
+                                            : null,
+                                      ),
                                   ),
                                 ),
                               ],
@@ -523,8 +515,8 @@ class _UserViewState extends ConsumerState<UserCenterView>
                   case _LoginOverflowAction.favoriteWallpapers:
                     appNavigatorOf(context).openFavoriteWallpapers<void>();
                   case _LoginOverflowAction.settings:
-                    appNavigatorOf(context).openSettings<void>(
-                        destination: SettingsDestination.menu);
+                    appNavigatorOf(context)
+                        .openSettings<void>(destination: SettingsDestination.menu);
                   case _LoginOverflowAction.playRecord:
                     appNavigatorOf(context).openPlayRecord<void>();
                   case _LoginOverflowAction.downloads:
@@ -544,9 +536,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                             return TextButton(
                               onPressed: () async {
                                 Navigator.of(dialogContext).pop();
-                                await ref
-                                    .read(accountControllerProvider)
-                                    .clearUserInfo();
+                                await ref.read(accountControllerProvider).clearUserInfo();
                               },
                               child: Text(l10n.confirm),
                             );
@@ -581,8 +571,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                       gaplessResize: true,
                       url: user.avatar!,
                     )
-                  : Icon(Icons.person,
-                      size: 30, color: colors.onSurfaceVariant),
+                  : Icon(Icons.person, size: 30, color: colors.onSurfaceVariant),
             ),
             Flexible(
               child: Column(
@@ -603,8 +592,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                     FormatTimeUtil.formatDate(user.createTime),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
+                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
                   ),
                 ],
               ),
@@ -620,8 +608,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
     final l10n = AppLocalizations.of(context);
     final hasAvatar = user.avatar != null && user.avatar!.isNotEmpty;
     final hasBackground = user.background?.isNotEmpty ?? false;
-    final backgroundUrl =
-        hasBackground ? user.background : (hasAvatar ? user.avatar : null);
+    final backgroundUrl = hasBackground ? user.background : (hasAvatar ? user.avatar : null);
     final blurSigma = hasBackground ? 0.0 : 15.0;
     return Stack(
       children: [
@@ -632,8 +619,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                 opacity: 0.4,
                 child: ImageFiltered(
                   enabled: blurSigma > 0,
-                  imageFilter:
-                      ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                  imageFilter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
                   child: ShaderMask(
                     shaderCallback: (Rect bounds) {
                       return const LinearGradient(
@@ -683,10 +669,7 @@ class _UserViewState extends ConsumerState<UserCenterView>
                 Text(
                   l10n.joinedDate(FormatTimeUtil.formatDate(user.createTime)),
                   style: TextStyle(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.5),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                 ),
               ],

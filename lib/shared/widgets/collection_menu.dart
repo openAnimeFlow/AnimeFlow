@@ -140,17 +140,14 @@ class _CollectionMenuState extends State<CollectionMenu> {
             .toList();
         final itemStyle = TextButton.styleFrom(
           alignment: Alignment.centerLeft,
-          padding: JellyMenu.itemPadding(context),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: Theme.of(context).textTheme.labelLarge,
         );
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: IntrinsicWidth(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 3,
               children: [
                 for (final type in types)
                   Padding(

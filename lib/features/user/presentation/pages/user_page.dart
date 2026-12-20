@@ -46,8 +46,6 @@ class UserPage extends ConsumerWidget {
           alignment: AlignmentDirectional.centerStart,
           foregroundColor: colors.onSurface,
           textStyle: theme.textTheme.bodyLarge,
-          padding: JellyMenu.itemPadding(context),
-          minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
         return SingleChildScrollView(

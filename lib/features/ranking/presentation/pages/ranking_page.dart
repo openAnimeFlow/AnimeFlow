@@ -394,9 +394,6 @@ class _RankingPageState extends State<RankingPage> {
         final style = TextButton.styleFrom(
           alignment: AlignmentDirectional.centerStart,
           foregroundColor: colors.onSurface,
-          padding: JellyMenu.itemPadding(context),
-          minimumSize: const Size(0, 48),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
         final bottomOcclusion = BottomOcclusionScope.of(context);
         final menu = SingleChildScrollView(

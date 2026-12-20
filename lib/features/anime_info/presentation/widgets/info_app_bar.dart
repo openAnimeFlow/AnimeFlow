@@ -138,8 +138,6 @@ class InfoAppbar extends ConsumerWidget {
       menuBuilder: (context, select) {
         final itemStyle = TextButton.styleFrom(
           alignment: AlignmentDirectional.centerStart,
-          padding: JellyMenu.itemPadding(context),
-          minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
         return SingleChildScrollView(
@@ -148,6 +146,7 @@ class InfoAppbar extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 for (final action in MoreMenuAction.values)
                   Padding(
@@ -156,9 +155,9 @@ class InfoAppbar extends ConsumerWidget {
                       onPressed: () => select(action),
                       style: itemStyle,
                       child: Row(
+                        spacing: 10,
                         children: [
                           Icon(action.icon, size: 20),
-                          const SizedBox(width: 12),
                           Flexible(
                             child: Text(
                               action.label(l10n),

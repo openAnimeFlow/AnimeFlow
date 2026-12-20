@@ -59,14 +59,10 @@ class VideoResourcesView extends StatelessWidget {
               ),
             ),
             detail: [
-              if (selection.resourceTitle.trim().isNotEmpty)
-                selection.resourceTitle.trim(),
-              if (selection.lineName.trim().isNotEmpty)
-                l10n.lineLabel(selection.lineName.trim()),
+              if (selection.resourceTitle.trim().isNotEmpty) selection.resourceTitle.trim(),
+              if (selection.lineName.trim().isNotEmpty) l10n.lineLabel(selection.lineName.trim()),
             ].join(' - '),
-            pageUrl: selection.videoUrl.trim().isEmpty
-                ? null
-                : selection.videoUrl.trim(),
+            pageUrl: selection.videoUrl.trim().isEmpty ? null : selection.videoUrl.trim(),
           ),
         null => null,
       };
@@ -93,16 +89,13 @@ class VideoResourcesView extends StatelessWidget {
         final style = TextButton.styleFrom(
           alignment: AlignmentDirectional.centerStart,
           foregroundColor: colors.onSurface,
-          padding: JellyMenu.itemPadding(context),
-          minimumSize: const Size(0, 48),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           child: IntrinsicWidth(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 for (final action in _SourceAction.values)
                   TextButton(

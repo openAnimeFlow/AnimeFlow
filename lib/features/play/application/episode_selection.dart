@@ -1,6 +1,6 @@
 import 'package:anime_flow/shared/models/player/play/offline_episode.dart';
 import 'package:anime_flow/features/play/domain/episodes_data.dart';
-import 'package:anime_flow/features/subject_episodes/domain/subject_episodes_state.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_api.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 
 class PlayEpisodeSelection {

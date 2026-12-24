@@ -28,7 +28,7 @@ import 'package:anime_flow/features/anime_info/presentation/widgets/anime_info_v
 import 'package:anime_flow/features/anime_info/presentation/providers/anime_info_args_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_providers_api.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 
 @Dependencies([

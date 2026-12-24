@@ -1,5 +1,6 @@
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:anime_flow/shared/navigation/args/play_route_extra.dart';
@@ -7,8 +8,10 @@ import 'package:anime_flow/features/play/presentation/providers/play_provider.da
 import 'package:anime_flow/core/auth/models/flow_token.dart';
 import 'package:anime_flow/core/settings/storage.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
-import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_providers_api.dart';
+import 'package:anime_flow/features/subject_episodes/composition/subject_episodes_providers.dart';
 import 'package:anime_flow/features/subject_episodes/data/repositories/subject_episodes_repository.dart';
+import 'package:anime_flow/features/subject_episodes/domain/subject_episodes_repository.dart';
 import 'package:anime_flow/features/user/application/user_collection_provider.dart';
 import 'package:anime_flow/shared/models/bangumi/user_collections_item.dart';
 import 'package:anime_flow/shared/models/flow/collection_update_result.dart';
@@ -42,6 +45,20 @@ class _Episodes extends SubjectEpisodes {
   }
 }
 
+class _Repository extends HiveSubjectEpisodesRepository {
+  final updates = <({int episodeId, bool watched})>[];
+
+  @override
+  Future<void> updateEpisodeWatched(
+    int subjectId,
+    int episodeId, {
+    required String? sessionId,
+    required bool watched,
+  }) async {
+    updates.add((episodeId: episodeId, watched: watched));
+  }
+}
+
 EpisodesItem _page(List<int> ids, int total) => EpisodesItem(
       total: total,
       data: ids
@@ -68,6 +85,7 @@ void main() {
   late Directory directory;
   late ProviderContainer container;
   late _Episodes notifier;
+  late _Repository repository;
   final provider = subjectEpisodesProvider(1);
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('subject_episodes_test_');
@@ -82,12 +100,14 @@ void main() {
   setUp(() async {
     await Storage.subjectEpisodesCache.clear();
     notifier = _Episodes();
+    repository = _Repository();
     container = ProviderContainer(retry: (_, error) => null, overrides: [
       currentFlowTokenProvider.overrideWith(_GuestToken.new),
+      hiveSubjectEpisodesRepositoryProvider.overrideWith(() => repository),
+      ...subjectEpisodesFeatureOverrides,
       provider.overrideWith(() => notifier),
       collectionTypeUpdateProvider.overrideWithValue((_, __) async =>
-          const CollectionUpdateResult(
-              remoteSyncStatus: CollectionRemoteSyncStatus.pending)),
+          const CollectionUpdateResult(remoteSyncStatus: CollectionRemoteSyncStatus.pending)),
       collectionCancelProvider.overrideWithValue((_) async {}),
     ]);
     container.listen(provider, (_, next) {});
@@ -96,8 +116,7 @@ void main() {
   });
   tearDown(() => container.dispose());
 
-  test('a collection type save preserves loaded episodes and their cache',
-      () async {
+  test('a collection type save preserves loaded episodes and their cache', () async {
     notifier.requests.single.result.complete(_page([1], 1));
     final before = await container.read(provider.future);
     await Storage.subjectEpisodesCache.put('cached page', 'cached');
@@ -119,12 +138,12 @@ void main() {
 
     await collections.updateCollectionType(collection, 0);
     final refreshed = container.read(provider.future);
-    await container.read(subjectEpisodesRepositoryProvider.notifier).readPage(
-          1,
-          sessionId: null,
-          limit: 100,
-          offset: 0,
-        );
+    await repository.readPage(
+      1,
+      sessionId: null,
+      limit: 100,
+      offset: 0,
+    );
     await _flush();
 
     expect(Storage.subjectEpisodesCache.isEmpty, isTrue);
@@ -133,8 +152,7 @@ void main() {
     await refreshed;
   });
 
-  test('target loading waits for initialization and shares concurrent pages',
-      () async {
+  test('target loading waits for initialization and shares concurrent pages', () async {
     final target = notifier.loadUntilEpisodeId(3);
     final more = notifier.loadMore();
     expect(notifier.loadMore(), same(more));
@@ -147,8 +165,7 @@ void main() {
     expect(container.read(provider).requireValue.hasMore, isFalse);
   });
 
-  test('page failure stops target loading and explicit retry can succeed',
-      () async {
+  test('page failure stops target loading and explicit retry can succeed', () async {
     notifier.requests[0].result.complete(_page([1], 2));
     await container.read(provider.future);
     final target = notifier.loadUntilEpisodeId(2);
@@ -174,8 +191,7 @@ void main() {
     <int>[],
     [1]
   ]) {
-    test('non-progress page $ids terminates even with an incorrect total',
-        () async {
+    test('non-progress page $ids terminates even with an incorrect total', () async {
       notifier.requests[0].result.complete(_page([1], 20));
       await container.read(provider.future);
       final target = notifier.loadUntilEpisodeId(20);
@@ -189,18 +205,16 @@ void main() {
     });
   }
 
-  test(
-      'merge preserves watched edits and uses raw page offset after deduplication',
-      () async {
+  test('merge preserves watched edits and uses raw page offset after deduplication', () async {
     notifier.requests[0].result.complete(_page([1], 4));
     await container.read(provider.future);
     final more = notifier.loadMore();
     await _flush();
-    notifier.setEpisodeWatched(episodeId: 1, watched: true);
+    await notifier.updateEpisodeWatched(episodeId: 1, watched: true);
     notifier.requests[1].result.complete(_page([1, 2], 4));
     await more;
-    expect(container.read(provider).requireValue.episodes.data.first.watched,
-        isTrue);
+    expect(container.read(provider).requireValue.episodes.data.first.watched, isTrue);
+    expect(repository.updates, [(episodeId: 1, watched: true)]);
     final next = notifier.loadMore();
     await _flush();
     expect(notifier.requests.last.offset, 3);
@@ -209,8 +223,79 @@ void main() {
     expect(container.read(provider).requireValue.hasMore, isFalse);
   });
 
-  test('initial errors reach target caller without requesting more pages',
-      () async {
+  test('watched cache writes refresh active data and later cache reads', () async {
+    notifier.requests[0].result.complete(_page([1], 1));
+    await container.read(provider.future);
+    final cacheKey = '${jsonEncode([null, 1])}:100:0';
+    await Storage.subjectEpisodesCache.put(
+      cacheKey,
+      jsonEncode({
+        'cachedAt': DateTime.now().millisecondsSinceEpoch,
+        'data': _page([1], 1).toJson(),
+      }),
+    );
+
+    await repository.cacheWatched(
+      1,
+      sessionId: null,
+      episodeId: 1,
+      watched: true,
+    );
+    await _flush();
+
+    expect(container.read(provider).requireValue.episodes.data.single.watched, isTrue);
+    final cached = await repository.readPage(
+      1,
+      sessionId: null,
+      limit: 100,
+      offset: 0,
+    );
+    expect(cached?.data.data.single.watched, isTrue);
+  });
+
+  test('cache reads wait for the latest queued watched update', () async {
+    final repository = HiveSubjectEpisodesRepository();
+    final cacheKey = '${jsonEncode([null, 1])}:100:0';
+    await Storage.subjectEpisodesCache.put(
+      cacheKey,
+      jsonEncode({
+        'cachedAt': DateTime.now().millisecondsSinceEpoch,
+        'data': _page([1], 1).toJson(),
+      }),
+    );
+
+    final firstWrite = repository.cacheWatched(
+      1,
+      sessionId: null,
+      episodeId: 1,
+      watched: true,
+    );
+    final cachedRead = repository.readPage(
+      1,
+      sessionId: null,
+      limit: 100,
+      offset: 0,
+    );
+    final pageRead = repository.getPage(
+      1,
+      sessionId: null,
+      limit: 100,
+      offset: 0,
+      cancellation: SubjectEpisodesCancellation(),
+    );
+    final latestWrite = repository.cacheWatched(
+      1,
+      sessionId: null,
+      episodeId: 1,
+      watched: false,
+    );
+
+    expect((await cachedRead)?.data.data.single.watched, isFalse);
+    expect((await pageRead).data.single.watched, isFalse);
+    await Future.wait([firstWrite, latestWrite]);
+  });
+
+  test('initial errors reach target caller without requesting more pages', () async {
     final target = notifier.loadUntilEpisodeId(2);
     final failed = expectLater(target, throwsA(isA<Exception>()));
     notifier.requests[0].result.completeError(Exception('initial failure'));
@@ -218,8 +303,7 @@ void main() {
     expect(notifier.requests, hasLength(1));
   });
 
-  test('refresh prevents stale page responses from overwriting fresh data',
-      () async {
+  test('refresh prevents stale page responses from overwriting fresh data', () async {
     notifier.requests[0].result.complete(_page([1], 3));
     await container.read(provider.future);
     final old = notifier.loadMore();
@@ -245,11 +329,11 @@ void main() {
     expect(await more, isFalse);
   });
 
-  test('player initialization can select an episode beyond the first page',
-      () async {
+  test('player initialization can select an episode beyond the first page', () async {
     final source = _Episodes();
     final player = ProviderContainer(overrides: [
       currentFlowTokenProvider.overrideWith(_GuestToken.new),
+      ...subjectEpisodesFeatureOverrides,
       provider.overrideWith(() => source),
       playExtraProvider.overrideWithValue(const PlayRouteExtra(
         playExtra: PlayExtra(

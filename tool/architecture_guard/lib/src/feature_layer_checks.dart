@@ -1,6 +1,7 @@
 import 'model.dart';
 
 const _play = 'lib/features/play/';
+const _subjectEpisodes = 'lib/features/subject_episodes/';
 const _downloadDomain = 'lib/features/download/domain/';
 const _nativePackages = {
   'dio',
@@ -75,7 +76,10 @@ Iterable<ArchitectureViolation> checkFeatureLayers(
     outgoing.putIfAbsent(edge.source, () => []).add(edge);
   }
   for (final source in outgoing.keys.where(
-    (path) => path.startsWith(_play) || path.startsWith(_downloadDomain),
+    (path) =>
+        path.startsWith(_play) ||
+        path.startsWith(_subjectEpisodes) ||
+        path.startsWith(_downloadDomain),
   )) {
     final feature = source.split('/')[2];
     final layer = _featureLayer(source)!;

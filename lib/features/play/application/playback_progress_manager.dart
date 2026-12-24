@@ -4,22 +4,15 @@ import 'dart:async';
 import 'package:anime_flow/core/logger/app_log.dart';
 import 'package:anime_flow/shared/models/player/play/play_history_event_type.dart';
 
-typedef SetEpisodeWatchedCallback = void Function({
-  required int subjectId,
-  required int episodeId,
-  required bool watched,
-});
-
-typedef MarkEpisodeWatched = Future<void> Function(int episodeId);
+typedef UpdateEpisodeWatched = Future<void> Function(int episodeId);
 
 /// 播放进度采集器与播放记录写入协调器。
 class PlaybackProgressManager {
   PlaybackProgressManager({
-    required this.onEpisodeWatched,
-    required MarkEpisodeWatched markEpisodeWatched,
+    required this.updateEpisodeWatched,
     required this.history,
     required this.autoMarkEnabled,
-  }) : _markEpisodeWatched = markEpisodeWatched;
+  });
 
   static const watchedProgressThreshold = 0.90;
   static const saveDebounce = Duration(seconds: 3);
@@ -29,8 +22,7 @@ class PlaybackProgressManager {
   /// 预告、花絮、切片常常只有几十秒，播到 90% 并不代表这一集看过。
   static const Duration minDurationForAutoWatched = Duration(minutes: 2);
 
-  final SetEpisodeWatchedCallback onEpisodeWatched;
-  final MarkEpisodeWatched _markEpisodeWatched;
+  final UpdateEpisodeWatched updateEpisodeWatched;
   final PlayHistoryRepository history;
   final bool Function() autoMarkEnabled;
   Future<void> _saveQueue = Future<void>.value();
@@ -88,17 +80,11 @@ class PlaybackProgressManager {
       return;
     }
 
-    final targetSubjectId = subjectId;
     final targetEpisodeId = episodeId;
     _autoWatchedEpisodeUpdatesInFlight.add(targetEpisodeId);
     try {
-      await _markEpisodeWatched(targetEpisodeId);
+      await updateEpisodeWatched(targetEpisodeId);
       _autoWatchedEpisodeIds.add(targetEpisodeId);
-      onEpisodeWatched(
-        subjectId: targetSubjectId,
-        episodeId: targetEpisodeId,
-        watched: true,
-      );
     } catch (e) {
       logError('自动更新观看进度失败: $e');
     } finally {

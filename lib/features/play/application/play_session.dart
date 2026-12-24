@@ -31,24 +31,16 @@ class PlaySession {
     required this.preferences,
     required this.platform,
     required this.history,
-    required this.markEpisodeWatched,
     this.createFaceDetector,
     bool Function()? isFaceModelReady,
-    required void Function({
-      required int subjectId,
-      required int episodeId,
-      required bool watched,
-    }) setEpisodeWatched,
   })  : _playStateActions = playStateActions,
         _readPlayState = readPlayState,
         _isFaceModelReady = isFaceModelReady,
-        _episodesActions = episodesActions,
-        _setEpisodeWatched = setEpisodeWatched;
+        _episodesActions = episodesActions;
 
   final PlayPreferences preferences;
   final PlaybackPlatform platform;
   final PlayHistoryRepository history;
-  final MarkEpisodeWatched markEpisodeWatched;
   final PlayerEngineFactory engineFactory;
   final DanmakuFaceDetectorFactory? createFaceDetector;
   final PlayStateActions _playStateActions;
@@ -65,12 +57,6 @@ class PlaySession {
 
   late final PlaybackCoordinator playbackCoordinator;
   late final PlaybackProgressManager playbackProgressManager;
-
-  final void Function({
-    required int subjectId,
-    required int episodeId,
-    required bool watched,
-  }) _setEpisodeWatched;
 
   /// 番剧id
   int subjectId = 0;
@@ -159,18 +145,8 @@ class PlaySession {
     playbackProgressManager = PlaybackProgressManager(
       history: history,
       autoMarkEnabled: () => preferences.episodesProgress,
-      markEpisodeWatched: markEpisodeWatched,
-      onEpisodeWatched: ({
-        required subjectId,
-        required episodeId,
-        required watched,
-      }) {
-        _setEpisodeWatched(
-          subjectId: subjectId,
-          episodeId: episodeId,
-          watched: watched,
-        );
-      },
+      updateEpisodeWatched: (episodeId) =>
+          _episodesActions.updateEpisodeWatched(episodeId, watched: true),
     );
     systemVolumeSynchronizer = platform.createVolume(
       (volume) => _updateVolume(

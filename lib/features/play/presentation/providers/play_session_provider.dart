@@ -11,7 +11,6 @@ import 'package:anime_flow/features/play/domain/danmaku_chinese_mode.dart';
 import 'package:anime_flow/features/play/application/danmaku_session.dart';
 import 'package:anime_flow/features/play/presentation/providers/danmaku_state_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
-import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -60,7 +59,6 @@ PlaySession playSession(Ref ref) {
     preferences: preferences,
     platform: ref.watch(playbackPlatformProvider),
     history: ref.watch(playHistoryRepositoryProvider),
-    markEpisodeWatched: ref.watch(markWatchedProvider),
     playStateActions: playStateActions,
     readPlayState: () => ref.read(playStateProvider),
     episodesActions: ref.watch(episodesProvider.notifier),
@@ -68,17 +66,6 @@ PlaySession playSession(Ref ref) {
     createFaceDetector: ref.read(danmakuFaceDetectorFactoryProvider),
     isFaceModelReady: () => ref.mounted && ref.read(faceModelReady),
     engineFactory: ref.read(playerEngineFactoryProvider),
-    setEpisodeWatched: ({
-      required subjectId,
-      required episodeId,
-      required watched,
-    }) {
-      if (!ref.mounted) return;
-      ref.read(subjectEpisodesProvider(subjectId).notifier).setEpisodeWatched(
-            episodeId: episodeId,
-            watched: watched,
-          );
-    },
   )..init();
 
   final analysis = controller.faceAnalysis;

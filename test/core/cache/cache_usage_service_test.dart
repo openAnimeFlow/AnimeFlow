@@ -133,4 +133,35 @@ void main() {
         toJson: (data) => data);
     expect(Storage.calendarCache.isNotEmpty, isTrue);
   });
+
+  test('controlled cache updates win over earlier in-flight responses',
+      () async {
+    final pending = Completer<Map<String, dynamic>>();
+    final staleRequest = JsonResponseCache.get(
+      Storage.calendarCache,
+      'current',
+      load: () => pending.future,
+      fromJson: (data) => data,
+      toJson: (data) => data,
+    );
+
+    JsonResponseCache.markUpdated(Storage.calendarCache);
+    await JsonResponseCache.get(
+      Storage.calendarCache,
+      'current',
+      forceRefresh: true,
+      load: () async => {'result': 'fresh'},
+      fromJson: (data) => data,
+      toJson: (data) => data,
+    );
+    pending.complete({'result': 'stale'});
+
+    expect(await staleRequest, {'result': 'stale'});
+    final cached = JsonResponseCache.read(
+      Storage.calendarCache,
+      'current',
+      fromJson: (data) => data,
+    );
+    expect(cached?.data, {'result': 'fresh'});
+  });
 }

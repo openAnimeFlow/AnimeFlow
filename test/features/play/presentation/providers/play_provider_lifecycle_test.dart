@@ -1,5 +1,6 @@
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/composition/play_overrides.dart';
+import 'package:anime_flow/features/subject_episodes/composition/subject_episodes_providers.dart';
 import 'dart:async';
 
 import 'package:anime_flow/shared/navigation/args/play_route_extra.dart';
@@ -45,6 +46,7 @@ void main() {
     engines = [];
     root = ProviderContainer(overrides: [
       ...playFeatureOverrides,
+      ...subjectEpisodesFeatureOverrides,
       playerEngineFactoryProvider.overrideWithValue((kernel,
           {required adBlocker, required hardwareDecoder}) {
         final engine = _Engine(kernel);

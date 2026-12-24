@@ -1,13 +1,11 @@
-import '../domain/subject_episodes_state.dart';
-export '../domain/subject_episodes_state.dart';
-import 'dart:async';
-
-import 'package:anime_flow/features/subject_episodes/data/repositories/subject_episodes_repository.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
+import 'package:anime_flow/core/logger/app_log.dart';
+import 'package:anime_flow/features/subject_episodes/domain/subject_episodes_repository.dart';
+import 'package:anime_flow/features/subject_episodes/domain/subject_episodes_state.dart';
+import 'package:anime_flow/features/subject_episodes/presentation/providers/subject_episodes_dependencies.dart';
 import 'package:anime_flow/features/user/user_events.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 import 'package:flutter/foundation.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -20,7 +18,7 @@ class SubjectEpisodes extends _$SubjectEpisodes {
   Future<bool>? _pendingPage;
   int _revision = 0;
   int _nextOffset = 0;
-  late CancelToken _cancelToken;
+  late SubjectEpisodesCancellation _cancellation;
   String? _sessionId;
   Future<void>? _refreshFuture;
   final _watchedChanges = <int, bool>{};
@@ -29,7 +27,7 @@ class SubjectEpisodes extends _$SubjectEpisodes {
   @override
   Future<SubjectEpisodesState> build(int subjectId) async {
     final revision = ++_revision;
-    final cancelToken = _cancelToken = CancelToken();
+    final cancellation = _cancellation = SubjectEpisodesCancellation();
     _pendingPage = null;
     _refreshFuture = null;
     _watchedChanges.clear();
@@ -37,7 +35,7 @@ class SubjectEpisodes extends _$SubjectEpisodes {
     final forceRefresh = ref.isRefresh;
     ref.onDispose(() {
       _revision++;
-      cancelToken.cancel();
+      cancellation.cancel();
     });
     // 观看状态属于当前账号；会话变化时重建，并等待凭证就绪后再请求。
     ref.watch(
@@ -45,13 +43,17 @@ class SubjectEpisodes extends _$SubjectEpisodes {
     ref.watch(collectionRevisionProvider.select(
       (change) => change.episodeProgressRevision,
     ));
-    final repository = ref.watch(subjectEpisodesRepositoryProvider.notifier);
+    final queries = ref.watch(subjectEpisodesQueriesProvider);
     final token = await ref.read(currentFlowTokenProvider.future);
-    if (!_isCurrent(revision)) throw cancelToken.cancelError!;
+    if (!_isCurrent(revision)) throw cancellation.cancelError;
     _sessionId = token?.sessionId;
-    final cached = await repository.readPage(subjectId,
+    final cacheChanges = queries
+        .watchPageUpdates(subjectId, sessionId: _sessionId)
+        .listen(_applyCachedPage);
+    ref.onDispose(cacheChanges.cancel);
+    final cached = await queries.readPage(subjectId,
         sessionId: _sessionId, limit: _episodesPageSize, offset: 0);
-    if (!_isCurrent(revision)) throw cancelToken.cancelError!;
+    if (!_isCurrent(revision)) throw cancellation.cancelError;
     if (cached != null) {
       _nextOffset = cached.data.data.length;
       if (forceRefresh || !cached.isFresh) {
@@ -79,16 +81,49 @@ class SubjectEpisodes extends _$SubjectEpisodes {
         }).toList(),
       );
 
+  /// Hive 中的分页缓存被其他页面更新后，同步当前仍存活的列表。
+  void _applyCachedPage(EpisodesItem page) {
+    if (!ref.mounted) return;
+    final current = state.asData?.value;
+    if (current == null) return;
+    final currentWatched = {
+      for (final episode in current.episodes.data) episode.id: episode.watched,
+    };
+    final watchedChanges = <int, bool>{
+      for (final episode in page.data)
+        if (episode.watched case final watched?)
+          if (currentWatched.containsKey(episode.id) &&
+              currentWatched[episode.id] != watched)
+            episode.id: watched,
+    };
+    if (watchedChanges.isEmpty) return;
+    _watchedChanges.addAll(watchedChanges);
+
+    var changed = false;
+    final episodes = current.episodes.data.map((episode) {
+      final watched = watchedChanges[episode.id];
+      if (watched == null || episode.watched == watched) return episode;
+      changed = true;
+      return episode.copyWith(watched: watched);
+    }).toList();
+    if (!changed) return;
+    state = AsyncData(
+      current.copyWith(
+        episodes: current.episodes.copyWith(data: episodes),
+      ),
+    );
+  }
+
   Future<void> _refreshCachedPage(int revision) async {
     if (!_isCurrent(revision)) return;
     try {
       final page = await ref
-          .read(subjectEpisodesRepositoryProvider.notifier)
+          .read(subjectEpisodesQueriesProvider)
           .getPage(subjectId,
               sessionId: _sessionId,
               limit: _episodesPageSize,
               offset: 0,
-              cancelToken: _cancelToken,
+              cancellation: _cancellation,
               forceRefresh: true,
               fallbackToCache: false);
       if (!_isCurrent(revision)) return;
@@ -96,7 +131,9 @@ class SubjectEpisodes extends _$SubjectEpisodes {
       state = AsyncData(_pageState(page));
     } catch (error) {
       // 刷新失败继续展示旧页，下一次进入或主动重试时再刷新。
-      if (_isCurrent(revision)) debugPrint('刷新剧集缓存失败：$error');
+      if (_isCurrent(revision)) {
+        logWarning('刷新剧集缓存失败', error: error);
+      }
     }
   }
 
@@ -198,11 +235,11 @@ class SubjectEpisodes extends _$SubjectEpisodes {
 
   @protected
   Future<EpisodesItem> fetchPage(int subjectId, {required int offset}) =>
-      ref.read(subjectEpisodesRepositoryProvider.notifier).getPage(subjectId,
+      ref.read(subjectEpisodesQueriesProvider).getPage(subjectId,
           sessionId: _sessionId,
           limit: _episodesPageSize,
           offset: offset,
-          cancelToken: _cancelToken);
+          cancellation: _cancellation);
 
   Future<void> updateEpisodeWatched({
     required int episodeId,
@@ -211,10 +248,11 @@ class SubjectEpisodes extends _$SubjectEpisodes {
     if (!ref.mounted) return;
     final revision = _revision;
     final sessionId = ref.read(currentFlowTokenProvider).value?.sessionId;
-    await ref
-        .read(subjectEpisodesRepositoryProvider.notifier)
-        .updateEpisodeWatched(subjectId, episodeId,
-            sessionId: sessionId, watched: watched);
+    await ref.read(episodeWatchStatusActionsProvider).updateEpisodeWatched(
+          subjectId: subjectId,
+          episodeId: episodeId,
+          watched: watched,
+        );
     // 页面销毁、刷新或切换账号后，旧请求不能写回当前列表。
     if (!_isCurrentSession(revision, sessionId)) return;
     _applyEpisodeWatched(
@@ -228,8 +266,8 @@ class SubjectEpisodes extends _$SubjectEpisodes {
     final revision = _revision;
     final sessionId = ref.read(currentFlowTokenProvider).value?.sessionId;
     await ref
-        .read(subjectEpisodesRepositoryProvider.notifier)
-        .markAllEpisodesWatched(subjectId, sessionId: sessionId);
+        .read(episodeWatchStatusActionsProvider)
+        .markAllEpisodesWatched(subjectId: subjectId);
     if (!_isCurrentSession(revision, sessionId)) return;
 
     _allWatched = true;
@@ -248,19 +286,6 @@ class SubjectEpisodes extends _$SubjectEpisodes {
         ),
       ),
     );
-  }
-
-  void setEpisodeWatched({
-    required int episodeId,
-    required bool watched,
-  }) {
-    if (!ref.mounted) return;
-    unawaited(ref.read(subjectEpisodesRepositoryProvider.notifier).cacheWatched(
-        subjectId,
-        sessionId: _sessionId,
-        episodeId: episodeId,
-        watched: watched));
-    _applyEpisodeWatched(episodeId: episodeId, watched: watched);
   }
 
   void _applyEpisodeWatched({

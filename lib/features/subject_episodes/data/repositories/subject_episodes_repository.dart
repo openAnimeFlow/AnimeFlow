@@ -1,73 +1,144 @@
 import 'dart:convert';
 
 import 'package:anime_flow/core/cache/json_response_cache.dart';
+import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/core/network/api/flow_api.dart';
 import 'package:anime_flow/core/settings/storage.dart';
-import 'package:anime_flow/features/user/user_events.dart';
+import 'package:anime_flow/features/subject_episodes/domain/subject_episodes_repository.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'subject_episodes_repository.g.dart';
 
 /// 按会话保存剧集分页，避免不同账号的观看状态相互覆盖。
 @Riverpod(keepAlive: true)
-class SubjectEpisodesRepository extends _$SubjectEpisodesRepository {
+class HiveSubjectEpisodesRepository extends _$HiveSubjectEpisodesRepository
+    implements SubjectEpisodesRepository {
   final _generations = <String, int>{};
   Future<void> _cacheReady = Future.value();
   int _revision = 0;
 
   @override
-  void build() {
-    final episodeProgressRevision = collectionRevisionProvider.select(
-      (change) => change.episodeProgressRevision,
-    );
-    ref.listen(episodeProgressRevision, (_, __) {
-      _revision++;
-      _cacheReady = _cacheReady
-          .then((_) => JsonResponseCache.clear(Storage.subjectEpisodesCache))
-          .catchError((Object error) {
-        debugPrint('清理剧集缓存失败：$error');
-      });
-    });
-  }
+  void build() {}
 
-  String _prefix(int subjectId, String? sessionId) =>
-      '${jsonEncode([sessionId, subjectId])}:';
+  String _prefix(int subjectId, String? sessionId) => '${jsonEncode([sessionId, subjectId])}:';
 
-  Future<CachedJsonResponse<EpisodesItem>?> readPage(
+  @override
+  Future<SubjectEpisodesCachedPage?> readPage(
     int subjectId, {
     required String? sessionId,
     required int limit,
     required int offset,
   }) async {
-    await _cacheReady;
-    return JsonResponseCache.read(
-      Storage.subjectEpisodesCache,
-      '${_prefix(subjectId, sessionId)}$limit:$offset',
-      fromJson: EpisodesItem.fromJson,
-    );
+    final key = '${_prefix(subjectId, sessionId)}$limit:$offset';
+    while (true) {
+      final ready = _cacheReady;
+      await ready;
+      // 等待期间若又排入缓存写入，继续等待最新一次，避免读到中间状态。
+      if (!identical(ready, _cacheReady)) continue;
+      final cached = JsonResponseCache.read(
+        Storage.subjectEpisodesCache,
+        key,
+        fromJson: EpisodesItem.fromJson,
+      );
+      return cached == null
+          ? null
+          : SubjectEpisodesCachedPage(cached.data, isFresh: cached.isFresh);
+    }
   }
 
+  /// 监听指定账号与番剧分页缓存的写入，供所有页面同步观看状态。
+  @override
+  Stream<EpisodesItem> watchPageUpdates(
+    int subjectId, {
+    required String? sessionId,
+  }) async* {
+    final prefix = _prefix(subjectId, sessionId);
+    await for (final event in Storage.subjectEpisodesCache.watch()) {
+      final key = event.key;
+      if (key is! String || !key.startsWith(prefix)) continue;
+      final cached = _readCachedPage(
+        event.value,
+        failureMessage: '读取剧集分页更新失败',
+      );
+      if (cached != null) yield cached.page;
+    }
+  }
+
+  ({Map<String, dynamic> raw, EpisodesItem page})? _readCachedPage(
+    String? raw, {
+    required String failureMessage,
+  }) {
+    if (raw == null) return null;
+    try {
+      final cached = jsonDecode(raw) as Map<String, dynamic>;
+      final page = EpisodesItem.fromJson(cached['data'] as Map<String, dynamic>);
+      return (raw: cached, page: page);
+    } catch (error, stackTrace) {
+      LiggLogger().e(
+        failureMessage,
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
+  }
+
+  @override
   Future<EpisodesItem> getPage(
     int subjectId, {
     required String? sessionId,
     required int limit,
     required int offset,
-    required CancelToken cancelToken,
+    required SubjectEpisodesCancellation cancellation,
     bool forceRefresh = false,
     bool fallbackToCache = true,
   }) async {
+    final cancelToken = CancelToken();
+    void cancel() {
+      if (!cancelToken.isCancelled) cancelToken.cancel();
+    }
+
+    cancellation.addListener(cancel);
+    if (cancellation.isCancelled) cancel();
+    try {
+      return await _getPage(
+        subjectId,
+        sessionId: sessionId,
+        limit: limit,
+        offset: offset,
+        cancelToken: cancelToken,
+        forceRefresh: forceRefresh,
+        fallbackToCache: fallbackToCache,
+      );
+    } catch (_) {
+      if (cancellation.isCancelled) throw cancellation.cancelError;
+      rethrow;
+    } finally {
+      cancellation.removeListener(cancel);
+    }
+  }
+
+  Future<EpisodesItem> _getPage(
+    int subjectId, {
+    required String? sessionId,
+    required int limit,
+    required int offset,
+    required CancelToken cancelToken,
+    required bool forceRefresh,
+    required bool fallbackToCache,
+  }) async {
     final prefix = _prefix(subjectId, sessionId);
     while (true) {
-      await _cacheReady;
+      final ready = _cacheReady;
+      await ready;
+      // 观看状态写入会排入新的缓存任务；必须等它完成后再读取或请求。
+      if (!identical(ready, _cacheReady)) continue;
       if (cancelToken.isCancelled) throw cancelToken.cancelError!;
       final revision = _revision;
       var generation = _generations[prefix] ?? 0;
-      bool isCurrent() =>
-          revision == _revision && generation == (_generations[prefix] ?? 0);
+      bool isCurrent() => revision == _revision && generation == (_generations[prefix] ?? 0);
       if (!forceRefresh) {
         final cached = JsonResponseCache.read(
           Storage.subjectEpisodesCache,
@@ -112,21 +183,39 @@ class SubjectEpisodesRepository extends _$SubjectEpisodesRepository {
     }
   }
 
+  @override
+  Future<void> clearCache() {
+    _revision++;
+    _cacheReady = _cacheReady
+        .then((_) => JsonResponseCache.clear(Storage.subjectEpisodesCache))
+        .catchError((Object error, StackTrace stackTrace) {
+      LiggLogger().e(
+        '清理剧集缓存失败',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    });
+    return _cacheReady;
+  }
+
   Future<int> _invalidatePages(String prefix) {
     final generation = (_generations[prefix] ?? 0) + 1;
     _generations[prefix] = generation;
     _cacheReady = _cacheReady.then((_) async {
       final box = Storage.subjectEpisodesCache;
-      await box.deleteAll(box.keys
-          .whereType<String>()
-          .where((key) => key.startsWith(prefix))
-          .toList());
-    }).catchError((Object error) {
-      debugPrint('清理条目剧集缓存失败：$error');
+      await box
+          .deleteAll(box.keys.whereType<String>().where((key) => key.startsWith(prefix)).toList());
+    }).catchError((Object error, StackTrace stackTrace) {
+      LiggLogger().e(
+        '清理条目剧集缓存失败',
+        error: error,
+        stackTrace: stackTrace,
+      );
     });
     return _cacheReady.then((_) => generation);
   }
 
+  @override
   Future<void> updateEpisodeWatched(
     int subjectId,
     int episodeId, {
@@ -134,10 +223,10 @@ class SubjectEpisodesRepository extends _$SubjectEpisodesRepository {
     required bool watched,
   }) async {
     await FlowApi.updateEpisodeWatchedService(episodeId, watched: watched);
-    await cacheWatched(subjectId,
-        sessionId: sessionId, episodeId: episodeId, watched: watched);
+    await cacheWatched(subjectId, sessionId: sessionId, episodeId: episodeId, watched: watched);
   }
 
+  @override
   Future<void> markAllEpisodesWatched(
     int subjectId, {
     required String? sessionId,
@@ -155,6 +244,7 @@ class SubjectEpisodesRepository extends _$SubjectEpisodesRepository {
   }) {
     final prefix = _prefix(subjectId, sessionId);
     _generations[prefix] = (_generations[prefix] ?? 0) + 1;
+    JsonResponseCache.markUpdated(Storage.subjectEpisodesCache);
     _cacheReady = _cacheReady.then((_) async {
       final box = Storage.subjectEpisodesCache;
       final updates = <String, String>{};
@@ -162,26 +252,37 @@ class SubjectEpisodesRepository extends _$SubjectEpisodesRepository {
         if (entry.key is! String || !(entry.key as String).startsWith(prefix)) {
           continue;
         }
+        final decoded = _readCachedPage(
+          entry.value,
+          failureMessage: '更新剧集分页缓存失败',
+        );
+        if (decoded == null) continue;
         try {
-          final cached = jsonDecode(entry.value) as Map<String, dynamic>;
-          final page = EpisodesItem.fromJson(cached['data']);
-          cached['data'] = page
+          final cached = decoded.raw;
+          cached['data'] = decoded.page
               .copyWith(
-                  data: page.data
-                      .map((episode) =>
-                          episodeId == null || episode.id == episodeId
-                              ? episode.copyWith(watched: watched)
-                              : episode)
+                  data: decoded.page.data
+                      .map((episode) => episodeId == null || episode.id == episodeId
+                          ? episode.copyWith(watched: watched)
+                          : episode)
                       .toList())
               .toJson();
           updates[entry.key as String] = jsonEncode(cached);
-        } catch (error) {
-          debugPrint('更新剧集分页缓存失败：$error');
+        } catch (error, stackTrace) {
+          LiggLogger().e(
+            '更新剧集分页缓存失败',
+            error: error,
+            stackTrace: stackTrace,
+          );
         }
       }
       await box.putAll(updates);
-    }).catchError((Object error) {
-      debugPrint('更新剧集缓存失败：$error');
+    }).catchError((Object error, StackTrace stackTrace) {
+      LiggLogger().e(
+        '更新剧集缓存失败',
+        error: error,
+        stackTrace: stackTrace,
+      );
     });
     return _cacheReady;
   }

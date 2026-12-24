@@ -1,6 +1,6 @@
 import 'package:anime_flow/core/network/core/flow_response.dart';
 import 'package:anime_flow/features/anime_info/presentation/widgets/episodes_drawer.dart';
-import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_providers_api.dart';
 import 'package:anime_flow/shared/models/enums/collect_type.dart';
 import 'package:anime_flow/shared/navigation/args/video_resource_download_route_args.dart';
 import 'package:anime_flow/shared/widgets/collection_menu.dart';

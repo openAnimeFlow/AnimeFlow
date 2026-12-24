@@ -268,9 +268,7 @@ void main() {
     final progress = PlaybackProgressManager(
       history: history,
       autoMarkEnabled: () => true,
-      markEpisodeWatched: (episodeId) async => marked.add(episodeId),
-      onEpisodeWatched: (
-          {required subjectId, required episodeId, required watched}) {},
+      updateEpisodeWatched: (episodeId) async => marked.add(episodeId),
     );
     final session = _Session(factory, progress: progress);
     await session.playbackCoordinator.initialize();
@@ -792,7 +790,6 @@ class _Session extends PlaySession {
           preferences: StoredPlayPreferences(),
           platform: NativePlaybackPlatform(),
           history: history ?? HivePlayHistoryRepository(),
-          markEpisodeWatched: (_) async {},
           playStateActions: state,
           readPlayState: () => state._value,
           episodesActions: _Episodes(),
@@ -813,8 +810,6 @@ class _Session extends PlaySession {
           engineFactory: factory.create,
           createFaceDetector: createFaceDetector,
           isFaceModelReady: isFaceModelReady,
-          setEpisodeWatched: (
-              {required subjectId, required episodeId, required watched}) {},
         ) {
     if (createFaceDetector != null) {
       init();
@@ -831,11 +826,7 @@ class _Session extends PlaySession {
             : PlaybackProgressManager(
                 history: history,
                 autoMarkEnabled: () => false,
-                markEpisodeWatched: (_) async {},
-                onEpisodeWatched: (
-                    {required subjectId,
-                    required episodeId,
-                    required watched}) {},
+                updateEpisodeWatched: (_) async {},
               ));
   }
 }

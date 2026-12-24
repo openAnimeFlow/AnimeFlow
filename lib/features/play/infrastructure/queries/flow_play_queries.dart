@@ -10,9 +10,6 @@ import 'package:anime_flow/core/presence/presence_service.dart';
 import 'package:dio/dio.dart';
 
 class FlowPlayQueries implements PlayQueries {
-  static Future<void> markEpisodeWatched(int episodeId) =>
-      FlowApi.updateEpisodeWatchedService(episodeId, watched: true);
-
   @override
   Future<DanmakuSearchResponse> searchDanmaku(String keyword) =>
       FlowApi.searchDanmakuEpisodes(keyword);

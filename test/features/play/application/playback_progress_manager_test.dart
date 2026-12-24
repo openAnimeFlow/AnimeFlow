@@ -27,12 +27,7 @@ PlaybackProgressManager _manager(List<int> marked) {
   return PlaybackProgressManager(
     history: HivePlayHistoryRepository(),
     autoMarkEnabled: () => AppSettings.episodesProgress,
-    onEpisodeWatched: ({
-      required int subjectId,
-      required int episodeId,
-      required bool watched,
-    }) {},
-    markEpisodeWatched: (episodeId) async => marked.add(episodeId),
+    updateEpisodeWatched: (episodeId) async => marked.add(episodeId),
   );
 }
 

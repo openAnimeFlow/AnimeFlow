@@ -19,8 +19,13 @@ class JsonResponseCache {
   /// 清理前发出的请求仍可交给页面，但不能重新写入已清理的缓存。
   static int revisionOf(Box<String> box) => _revisions[box] ?? 0;
 
-  static Future<void> clear(Box<String> box) async {
+  /// 阻止此前发出的请求覆盖受控写入的新缓存内容。
+  static void markUpdated(Box<String> box) {
     _revisions[box] = revisionOf(box) + 1;
+  }
+
+  static Future<void> clear(Box<String> box) async {
+    markUpdated(box);
     await box.clear();
   }
 

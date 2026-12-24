@@ -2,7 +2,7 @@ import 'package:anime_flow/features/play/domain/play_session_actions.dart';
 import 'package:anime_flow/features/play/domain/episodes_data.dart';
 import 'package:anime_flow/features/play/application/episode_selection.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
-import 'package:anime_flow/features/subject_episodes/application/subject_episodes_provider.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_providers_api.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 export '../../domain/episodes_data.dart';
 part 'episodes_provider.g.dart';
@@ -44,16 +44,37 @@ class Episodes extends _$Episodes implements EpisodeActions {
         subjectId, subjectEpisodes, requestedEpisodeId, _currentData);
   }
 
-  /// 通过条目剧集列表的统一入口更新观看状态，复用生命周期与会话保护。
+  /// 请求更新观看状态，并在成功后同步当前剧集列表。
+  ///
+  /// 统一更新服务端与当前账号的分页缓存，Hive 更新会通知其他已打开的
+  /// 剧集列表；当前播放列表同时立即应用结果，离线快照也能响应。
   @override
   Future<void> updateEpisodeWatched(int episodeId,
       {bool watched = true}) async {
     if (!ref.mounted) return;
     final current = _currentData;
     if (current == null || current.subjectId <= 0) return;
-    await ref
-        .read(subjectEpisodesProvider(current.subjectId).notifier)
-        .updateEpisodeWatched(episodeId: episodeId, watched: watched);
+    final subjectId = current.subjectId;
+    await ref.read(episodeWatchStatusActionsProvider).updateEpisodeWatched(
+          subjectId: subjectId,
+          episodeId: episodeId,
+          watched: watched,
+        );
+    if (!ref.mounted) return;
+    final latest = _currentData;
+    if (latest == null || latest.subjectId != subjectId) return;
+
+    final episodes = latest.episodes;
+    if (episodes == null) return;
+    final index = episodes.data.indexWhere((episode) => episode.id == episodeId);
+    if (index < 0 || episodes.data[index].watched == watched) return;
+    final updatedEpisodes = [...episodes.data];
+    updatedEpisodes[index] = updatedEpisodes[index].copyWith(watched: watched);
+    state = AsyncData(
+      latest.copyWith(
+        episodes: episodes.copyWith(data: updatedEpisodes),
+      ),
+    );
   }
 
   @override

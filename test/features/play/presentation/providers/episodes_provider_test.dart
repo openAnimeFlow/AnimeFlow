@@ -1,6 +1,7 @@
 import 'package:anime_flow/shared/navigation/args/play_route_extra.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
+import 'package:anime_flow/features/subject_episodes/subject_episodes_providers_api.dart';
 import 'package:anime_flow/shared/models/player/play/offline_episode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,7 +70,65 @@ void main() {
         ['Episode 1', 'Episode 2'],
       );
     });
+
+    test('reflects a watched update in the offline episode list', () async {
+      final actions = _EpisodeWatchActions();
+      final container = ProviderContainer(
+        overrides: [
+          episodeWatchStatusActionsProvider.overrideWithValue(actions),
+          playExtraProvider.overrideWithValue(
+            const PlayRouteExtra(
+              playExtra: PlayExtra(
+                subjectId: 1,
+                subjectName: 'Subject',
+                subjectCover: 'cover',
+                subjectAliases: ['Alias'],
+              ),
+              isOfflineMode: true,
+              offlineEpisodes: [
+                (
+                  lineIndex: 0,
+                  episodeIndex: 1,
+                  episodeSort: 1,
+                  episodeUrl: 'ep1',
+                  bangumiEpisodeId: 101,
+                  episodeTitle: 'Episode 1',
+                  localMediaPath: '/tmp/ep1.mp4',
+                  localDanmakuPath: '',
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(episodesProvider.future);
+      await container
+          .read(episodesProvider.notifier)
+          .updateEpisodeWatched(101, watched: true);
+
+      final episode = container.read(episodesProvider).requireValue.episodes!.data.single;
+      expect(episode.watched, isTrue);
+      expect(actions.updates, [(subjectId: 1, episodeId: 101, watched: true)]);
+    });
   });
+}
+
+class _EpisodeWatchActions implements EpisodeWatchStatusActions {
+  final updates = <({int subjectId, int episodeId, bool watched})>[];
+
+  @override
+  Future<void> markAllEpisodesWatched({required int subjectId}) async {}
+
+  @override
+  Future<void> updateEpisodeWatched({
+    required int subjectId,
+    required int episodeId,
+    required bool watched,
+  }) async {
+    updates.add((subjectId: subjectId, episodeId: episodeId, watched: watched));
+  }
 }
 
 OfflineEpisode _episode({

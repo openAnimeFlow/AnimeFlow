@@ -38,7 +38,6 @@ final playFeatureOverrides = [
     ref.onDispose(converter.dispose);
     return converter;
   }),
-  markWatchedProvider.overrideWith((ref) => FlowPlayQueries.markEpisodeWatched),
   playerSurfaceProvider.overrideWith((ref) => (surface, fit) =>
       (surface as PlayerVideoSurface).buildVideoSurface(fit: fit)),
 ];

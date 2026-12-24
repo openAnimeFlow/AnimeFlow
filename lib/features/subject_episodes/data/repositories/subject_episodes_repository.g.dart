@@ -10,30 +10,31 @@ part of 'subject_episodes_repository.dart';
 // ignore_for_file: type=lint, type=warning
 /// 按会话保存剧集分页，避免不同账号的观看状态相互覆盖。
 
-@ProviderFor(SubjectEpisodesRepository)
-final subjectEpisodesRepositoryProvider = SubjectEpisodesRepositoryProvider._();
+@ProviderFor(HiveSubjectEpisodesRepository)
+final hiveSubjectEpisodesRepositoryProvider =
+    HiveSubjectEpisodesRepositoryProvider._();
 
 /// 按会话保存剧集分页，避免不同账号的观看状态相互覆盖。
-final class SubjectEpisodesRepositoryProvider
-    extends $NotifierProvider<SubjectEpisodesRepository, void> {
+final class HiveSubjectEpisodesRepositoryProvider
+    extends $NotifierProvider<HiveSubjectEpisodesRepository, void> {
   /// 按会话保存剧集分页，避免不同账号的观看状态相互覆盖。
-  SubjectEpisodesRepositoryProvider._()
+  HiveSubjectEpisodesRepositoryProvider._()
       : super(
           from: null,
           argument: null,
           retry: null,
-          name: r'subjectEpisodesRepositoryProvider',
+          name: r'hiveSubjectEpisodesRepositoryProvider',
           isAutoDispose: false,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
 
   @override
-  String debugGetCreateSourceHash() => _$subjectEpisodesRepositoryHash();
+  String debugGetCreateSourceHash() => _$hiveSubjectEpisodesRepositoryHash();
 
   @$internal
   @override
-  SubjectEpisodesRepository create() => SubjectEpisodesRepository();
+  HiveSubjectEpisodesRepository create() => HiveSubjectEpisodesRepository();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(void value) {
@@ -44,12 +45,12 @@ final class SubjectEpisodesRepositoryProvider
   }
 }
 
-String _$subjectEpisodesRepositoryHash() =>
-    r'81ad0b7996ce1ff4d455110ad84401ff96593fc2';
+String _$hiveSubjectEpisodesRepositoryHash() =>
+    r'eb712fb80ce6444adb0725b8e412f072d06b6c74';
 
 /// 按会话保存剧集分页，避免不同账号的观看状态相互覆盖。
 
-abstract class _$SubjectEpisodesRepository extends $Notifier<void> {
+abstract class _$HiveSubjectEpisodesRepository extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override

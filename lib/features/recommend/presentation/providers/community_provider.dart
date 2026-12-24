@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:anime_flow/core/network/api/flow_api.dart';
 import 'package:anime_flow/core/network/sse/sse_connection_status.dart';
+import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/shared/models/flow/online_count.dart';
 import 'package:anime_flow/shared/models/flow/watching_subject.dart';
 import 'package:dio/dio.dart';
@@ -95,6 +96,7 @@ void _keepSubscriptionDuringNavigation(Ref ref) {
 class CommunityWatchingSubjects extends _$CommunityWatchingSubjects {
   @override
   Future<List<WatchingSubject>> build() async {
+    ref.watch(authSessionRevisionProvider);
     _keepSubscriptionDuringNavigation(ref);
     final cancelToken = CancelToken();
     final stream = FlowApi.getWatchingSubjects(
@@ -133,6 +135,7 @@ class CommunityWatchingSubjects extends _$CommunityWatchingSubjects {
 class CommunityOnlineCount extends _$CommunityOnlineCount {
   @override
   Future<OnlineCount> build() async {
+    ref.watch(authSessionRevisionProvider);
     _keepSubscriptionDuringNavigation(ref);
     final cancelToken = CancelToken();
     final stream = FlowApi.getPresenceOnlineCount(

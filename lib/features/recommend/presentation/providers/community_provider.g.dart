@@ -34,7 +34,7 @@ final class CommunityWatchingSubjectsProvider extends $AsyncNotifierProvider<
 }
 
 String _$communityWatchingSubjectsHash() =>
-    r'f802fa31c7d18c23e65180e782785a8a250f1253';
+    r'260c7152e714a076b9b9e6ceee447b376fab8830';
 
 abstract class _$CommunityWatchingSubjects
     extends $AsyncNotifier<List<WatchingSubject>> {
@@ -78,7 +78,7 @@ final class CommunityOnlineCountProvider
 }
 
 String _$communityOnlineCountHash() =>
-    r'd04ec76c4f89b3378c39f7a17c76e822f39532e9';
+    r'c962c27b5441c8e58e467f7942331693a0b8f8be';
 
 abstract class _$CommunityOnlineCount extends $AsyncNotifier<OnlineCount> {
   FutureOr<OnlineCount> build();

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:anime_flow/core/logger/logger.dart';
+import 'package:web_socket_channel/status.dart' as status;
 
 import 'presence_protocol.dart';
 import 'presence_socket.dart';
@@ -91,7 +92,11 @@ class PresenceWebSocketSession {
         );
       }
     }
-    await _closeSocket(connection.socket, 1000, 'NORMAL_CLOSURE');
+    await _closeSocket(
+      connection.socket,
+      status.normalClosure,
+      'NORMAL_CLOSURE',
+    );
     unawaited(connection.subscription?.cancel());
     connection.markClosed();
   }
@@ -137,7 +142,7 @@ class PresenceWebSocketSession {
       if (!_isCurrent(generation)) return;
       final socket = await _connectSocket();
       if (!_isCurrent(generation)) {
-        await _closeSocket(socket, 1000, 'NORMAL_CLOSURE');
+        await _closeSocket(socket, status.normalClosure, 'NORMAL_CLOSURE');
         return;
       }
       final helloSubjectId = _subjectId;

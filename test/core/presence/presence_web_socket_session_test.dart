@@ -6,6 +6,7 @@ import 'package:anime_flow/core/presence/presence_socket.dart';
 import 'package:anime_flow/core/presence/presence_web_socket_session.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:web_socket_channel/status.dart' as status;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +44,7 @@ void main() {
       unawaited(session.suspend().then((_) => stopped = true));
       clock.flushMicrotasks();
       expect(socket.sent.last['type'], 'presence.offline');
-      unawaited(socket.remoteClose(1000));
+      unawaited(socket.remoteClose(status.normalClosure));
       clock.flushMicrotasks();
       expect(stopped, isTrue);
       clock.elapse(const Duration(minutes: 2));
@@ -120,7 +121,9 @@ void main() {
       clock.flushMicrotasks();
       session.updateSubject(12);
 
-      unawaited(first.remoteClose(1001, 'PRESENCE_SERVER_SHUTDOWN'));
+      unawaited(
+        first.remoteClose(status.goingAway, 'PRESENCE_SERVER_SHUTDOWN'),
+      );
       clock.flushMicrotasks();
       expect(
         first.sent.where((message) => message['type'] == 'presence.offline'),

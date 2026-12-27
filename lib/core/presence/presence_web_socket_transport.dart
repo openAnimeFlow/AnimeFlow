@@ -23,6 +23,9 @@ class PresenceWebSocketTransport {
   final String path;
   final Duration connectTimeout;
 
+  /// WebSocket 协议层心跳，用于及时关闭没有对端响应的半开连接。
+  static const _pingInterval = Duration(seconds: 30);
+
   Uri get _webSocketUri {
     final scheme = switch (baseUri.scheme) {
       'https' => 'wss',
@@ -59,6 +62,7 @@ class PresenceWebSocketTransport {
             webSocketUri,
             customClient: client,
             connectTimeout: connectTimeout,
+            pingInterval: _pingInterval,
           );
           await pending.ready.timeout(connectTimeout);
           return pending;

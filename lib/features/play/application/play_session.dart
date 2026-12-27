@@ -33,13 +33,16 @@ class PlaySession {
     required this.history,
     this.createFaceDetector,
     bool Function()? isFaceModelReady,
+    PlaybackPresenceOwner? presenceOwner,
   })  : _playStateActions = playStateActions,
         _readPlayState = readPlayState,
         _isFaceModelReady = isFaceModelReady,
-        _episodesActions = episodesActions;
+        _episodesActions = episodesActions,
+        _presenceOwner = presenceOwner ?? PlaybackPresenceOwner();
 
   final PlayPreferences preferences;
   final PlaybackPlatform platform;
+  final PlaybackPresenceOwner _presenceOwner;
   final PlayHistoryRepository history;
   final PlayerEngineFactory engineFactory;
   final DanmakuFaceDetectorFactory? createFaceDetector;
@@ -311,6 +314,7 @@ class PlaySession {
 
   void dispose() {
     _isDisposed = true;
+    platform.clearPresence(_presenceOwner);
     unawaited(_faceAnalysis?.dispose());
     _clearPendingSeek();
     danmaku.dispose();
@@ -392,6 +396,12 @@ class PlaySession {
       if (!isCurrent()) return null;
       _faceAnalysisSourceReady = true;
       await playbackCoordinator.play();
+      if (isCurrent()) {
+        platform.updatePresence(
+          owner: _presenceOwner,
+          subjectId: state.subjectId,
+        );
+      }
       return danmakuRequestId;
     });
     if (automaticDanmakuRequestId == null || !isCurrent()) return false;
@@ -414,14 +424,6 @@ class PlaySession {
       playing: state.playing,
       isLoggedIn: isLoggedIn,
     ));
-    if (subjectId > 0 && episodeId > 0) {
-      platform.updatePresence(
-        subjectId: subjectId,
-        episodeId: episodeId,
-        watching: state.playing || state.buffering,
-        positionSeconds: state.position.inSeconds,
-      );
-    }
   }
 
   void toggleDanmaku() {

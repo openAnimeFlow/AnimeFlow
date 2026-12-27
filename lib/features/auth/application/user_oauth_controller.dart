@@ -119,7 +119,7 @@ class UserOAuthController extends _$UserOAuthController {
       platform: SystemUtil.getDevice().toUpperCase(),
     );
     await ref.read(flowTokenRepositoryProvider).saveToken(flowToken);
-    await PresenceService.instance.heartbeatNow();
+    await PresenceService.instance.synchronizeAuthentication();
     invalidateAuthSession(ref);
     ref.read(oauthNoticeProvider.notifier).publish('Bangumi 授权登录成功');
     return flowToken;

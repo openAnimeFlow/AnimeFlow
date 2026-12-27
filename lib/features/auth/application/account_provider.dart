@@ -35,7 +35,7 @@ class AccountController {
       platform: SystemUtil.getDevice().toUpperCase(),
     );
     await _ref.read(flowTokenRepositoryProvider).saveToken(token);
-    await PresenceService.instance.heartbeatNow();
+    await PresenceService.instance.synchronizeAuthentication();
     invalidateAuthSession(_ref);
     return token;
   }
@@ -93,7 +93,7 @@ class AccountController {
     final sessionToken = await repository.getToken();
     await repository.removeToken();
     invalidateAuthSession(_ref);
-    await PresenceService.instance.heartbeatNow();
+    await PresenceService.instance.synchronizeAuthentication();
     if (!notifyServer || sessionToken == null) return;
     FlowApi.logoutService(sessionToken: sessionToken).catchError((error) {
       LiggLogger().w('服务端登出失败: $error');

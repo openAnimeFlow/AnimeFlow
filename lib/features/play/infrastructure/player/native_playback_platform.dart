@@ -27,16 +27,12 @@ class NativePlaybackPlatform implements PlaybackPlatform {
   @override
   void vibrate() => HapticFeedback.heavyImpact();
   @override
-  void updatePresence(
-          {required int subjectId,
-          required int episodeId,
-          required bool watching,
-          required int positionSeconds}) =>
-      PresenceService.instance.setPlaybackContext(
-          subjectId: subjectId,
-          episodeId: episodeId,
-          watching: watching,
-          positionSeconds: positionSeconds);
+  void updatePresence({
+    required PlaybackPresenceOwner owner,
+    required int subjectId,
+  }) =>
+      PresenceService.instance.setPlaybackSubject(owner, subjectId);
   @override
-  void clearPresence() => PresenceService.instance.clearPlaybackContext();
+  void clearPresence(PlaybackPresenceOwner owner) =>
+      PresenceService.instance.clearPlaybackSubject(owner);
 }

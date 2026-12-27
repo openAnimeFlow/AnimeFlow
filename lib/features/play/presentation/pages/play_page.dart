@@ -115,7 +115,6 @@ class _PlayPageState extends ConsumerState<PlayPage>
     playSession.setFaceAnalysisForeground(false);
     _offlinePlayback.dispose();
     unawaited(_screenAwake.dispose());
-    playSession.platform.clearPresence();
     if (_subscribedRouteObserver) {
       appRouteObserver.unsubscribe(this);
     }

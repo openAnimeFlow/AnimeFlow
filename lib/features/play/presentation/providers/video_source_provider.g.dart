@@ -34,6 +34,7 @@ final class VideoSourceNotifierProvider
             VideoSourceNotifierProvider.$allTransitiveDependencies3,
             VideoSourceNotifierProvider.$allTransitiveDependencies4,
             VideoSourceNotifierProvider.$allTransitiveDependencies5,
+            VideoSourceNotifierProvider.$allTransitiveDependencies6,
           },
         );
 
@@ -47,6 +48,8 @@ final class VideoSourceNotifierProvider
       PlaySessionProvider.$allTransitiveDependencies2;
   static final $allTransitiveDependencies5 =
       PlaySessionProvider.$allTransitiveDependencies3;
+  static final $allTransitiveDependencies6 =
+      PlaySessionProvider.$allTransitiveDependencies4;
 
   @override
   String debugGetCreateSourceHash() => _$videoSourceNotifierHash();
@@ -65,7 +68,7 @@ final class VideoSourceNotifierProvider
 }
 
 String _$videoSourceNotifierHash() =>
-    r'7b7d0eda8793007701f925b648d7cec9618eb7a0';
+    r'92ec1e5a6adbeec5950cda46cdcd438ed1a99fe9';
 
 abstract class _$VideoSourceNotifier extends $Notifier<VideoSourceState> {
   VideoSourceState build();

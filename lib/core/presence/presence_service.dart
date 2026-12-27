@@ -1,34 +1,48 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anime_flow/core/settings/storage_key.dart';
+import 'package:anime_flow/core/auth/repository/flow_token_storage.dart';
 import 'package:anime_flow/core/logger/logger.dart';
-import 'package:anime_flow/core/network/api/flow_api.dart';
+import 'package:anime_flow/core/network/api_path.dart';
+import 'package:anime_flow/core/network/core/dio_factory.dart';
+import 'package:anime_flow/core/network/flow/flow_endpoint_pool.dart';
+import 'package:anime_flow/core/network/interceptors/flow_refresh_token_interceptor.dart';
+import 'package:anime_flow/core/presence/playback_presence_registry.dart';
+import 'package:anime_flow/core/presence/presence_protocol.dart';
+import 'package:anime_flow/core/presence/presence_web_socket_session.dart';
+import 'package:anime_flow/core/presence/presence_web_socket_transport.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
+import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
 
-/// 应用级在线状态服务。
+/// 应用级在线状态服务，将前台生命周期和登录身份同步到 WebSocket 会话。
 class PresenceService with WidgetsBindingObserver {
-  PresenceService._();
+  PresenceService._() {
+    _authenticationChanged = _handleAuthenticationChanged;
+  }
 
   static final PresenceService instance = PresenceService._();
   static const Uuid _uuid = Uuid();
 
   String? get presenceId => _presenceId;
 
-  static const _heartbeatInterval = Duration(minutes: 1);
+  late final void Function() _authenticationChanged;
 
-  Timer? _timer;
+  void _handleAuthenticationChanged() {
+    final session = _session;
+    if (session != null) {
+      unawaited(session.synchronizeAuthentication());
+    }
+  }
+
   String? _visitorId;
   String? _presenceId;
   String? _appVersion;
   int? _subjectId;
-  int? _episodeId;
-  int? _positionSeconds;
-  String _status = 'online';
+  final PlaybackPresenceRegistry _playbackPresence = PlaybackPresenceRegistry();
+  PresenceWebSocketSession? _session;
   bool _started = false;
-  Future<void> _presenceRequestTail = Future<void>.value();
 
   Future<void> start({required String appVersion}) async {
     if (_started) return;
@@ -36,116 +50,110 @@ class PresenceService with WidgetsBindingObserver {
     _appVersion = appVersion;
     _visitorId = await _getOrCreateId(StorageKey.visitorId, 'v');
     _presenceId = await _getOrCreateId(StorageKey.presenceId, 'p');
+    if (!_started) return;
+
+    final transport = PresenceWebSocketTransport(
+      pool: FlowEndpointPool.instance,
+      baseUri: Uri.parse(DioFactory.animeFlowDio.options.baseUrl),
+      path: AnimeFlowApi.presenceWebSocket,
+    );
+    final session = PresenceWebSocketSession(
+      visitorId: _visitorId!,
+      presenceId: _presenceId!,
+      clientType: Platform.operatingSystem.toUpperCase(),
+      appVersion: _appVersion!,
+      readCredentials: _readCredentials,
+      connectSocket: transport.connect,
+      recoverUnauthorized: (rejected) => DioFactory.refreshFlowSession(
+        expectedAuthorization: rejected == null
+            ? null
+            : '${rejected.scheme} ${rejected.accessToken}',
+      ),
+    )..updateSubject(_subjectId);
+    _session = session;
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(_heartbeatInterval, (_) => _sendHeartbeat());
-    await _sendHeartbeat();
+    FlowRefreshTokenInterceptor.addTokenRefreshedListener(
+      _authenticationChanged,
+    );
+    FlowRefreshTokenInterceptor.addSessionExpiredListener(
+      _authenticationChanged,
+    );
+    await session.start();
   }
 
   Future<void> stop() async {
-    _timer?.cancel();
-    _timer = null;
-    WidgetsBinding.instance.removeObserver(this);
+    if (!_started) return;
     _started = false;
-    await _sendOffline();
+    WidgetsBinding.instance.removeObserver(this);
+    FlowRefreshTokenInterceptor.removeTokenRefreshedListener(
+      _authenticationChanged,
+    );
+    FlowRefreshTokenInterceptor.removeSessionExpiredListener(
+      _authenticationChanged,
+    );
+    final session = _session;
+    _session = null;
+    await session?.stop();
   }
 
-  /// 在登录、登出等身份变化后立即刷新一次在线身份口径。
-  Future<void> heartbeatNow() => _sendHeartbeat();
+  /// 登录、登出或令牌刷新后立即同步在线连接使用的身份。
+  Future<void> synchronizeAuthentication() async {
+    if (!_started) return;
+    await _session?.synchronizeAuthentication();
+  }
 
-  /// 更新当前播放上下文。实际网络请求仍由应用级心跳定时器统一发送。
-  void setPlaybackContext({
-    required int subjectId,
-    required int episodeId,
-    required bool watching,
-    int? positionSeconds,
-  }) {
-    if (subjectId <= 0 || episodeId <= 0) return;
-    final nextStatus = watching ? 'watching' : 'paused';
-    final changed = _subjectId != subjectId ||
-        _episodeId != episodeId ||
-        _status != nextStatus;
+  /// 更新指定播放会话正在观看的条目。
+  void setPlaybackSubject(Object owner, int subjectId) {
+    _playbackPresence.update(owner, subjectId);
+    _synchronizePlaybackSubject();
+  }
+
+  /// 移除指定播放会话；仍有下层播放页时恢复其条目。
+  void clearPlaybackSubject(Object owner) {
+    _playbackPresence.clear(owner);
+    _synchronizePlaybackSubject();
+  }
+
+  void _synchronizePlaybackSubject() {
+    final subjectId = _playbackPresence.currentSubjectId;
+    if (_subjectId == subjectId) return;
     _subjectId = subjectId;
-    _episodeId = episodeId;
-    _positionSeconds = positionSeconds;
-    _status = nextStatus;
-    if (changed && _started) {
-      unawaited(_sendHeartbeat());
-    }
-  }
-
-  void clearPlaybackContext() {
-    final changed =
-        _subjectId != null || _episodeId != null || _status != 'online';
-    _subjectId = null;
-    _episodeId = null;
-    _positionSeconds = null;
-    _status = 'online';
-    if (changed && _started) {
-      unawaited(_sendHeartbeat());
-    }
+    _session?.updateSubject(subjectId);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final session = _session;
+    if (!_started || session == null) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        _timer ??= Timer.periodic(_heartbeatInterval, (_) => _sendHeartbeat());
-        unawaited(_sendHeartbeat());
+        unawaited(session.resume());
       case AppLifecycleState.inactive:
-        // 桌面端窗口失去焦点仍可能在播放，不能视为离线。
-        _timer ??= Timer.periodic(_heartbeatInterval, (_) => _sendHeartbeat());
-        unawaited(_sendHeartbeat());
+        // 桌面窗口失焦不代表用户离开，保持当前连接。
+        break;
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
-        _timer?.cancel();
-        _timer = null;
-        unawaited(_sendOffline());
+        unawaited(session.suspend());
     }
   }
 
-  Future<void> _sendHeartbeat() async {
-    if (!_started || _visitorId == null || _presenceId == null) return;
-    await _enqueuePresenceRequest(() async {
-      // stop() may have been called while an earlier request was in flight.
-      if (!_started || _visitorId == null || _presenceId == null) return;
-      try {
-        await FlowApi.presenceHeartbeat(
-          visitorId: _visitorId!,
-          presenceId: _presenceId!,
-          clientType: Platform.operatingSystem.toUpperCase(),
-          appVersion: _appVersion,
-          subjectId: _subjectId,
-          episodeId: _episodeId,
-          positionSeconds: _positionSeconds,
-          status: _status,
-        );
-      } catch (error, stackTrace) {
-        LiggLogger().w('在线状态心跳失败', error: error, stackTrace: stackTrace);
-      }
-    });
-  }
-
-  Future<void> _sendOffline() async {
-    final presenceId = _presenceId;
-    if (presenceId == null) return;
-    await _enqueuePresenceRequest(() async {
-      try {
-        await FlowApi.presenceOffline(presenceId: presenceId);
-      } catch (error, stackTrace) {
-        LiggLogger().w('结束在线状态失败', error: error, stackTrace: stackTrace);
-      }
-    });
-  }
-
-  /// 心跳和下线共用一个队列，保证下线请求不会与旧心跳并发发送。
-  Future<void> _enqueuePresenceRequest(
-    Future<void> Function() request,
-  ) {
-    final pending = _presenceRequestTail.then((_) => request());
-    // 单次请求失败不能阻塞后续的心跳或下线请求。
-    _presenceRequestTail = pending.catchError((_) {});
-    return pending;
+  Future<PresenceCredentials?> _readCredentials() async {
+    try {
+      final token = await FlowTokenStorage.instance.getToken();
+      if (token == null) return null;
+      return PresenceCredentials(
+        scheme: token.tokenType,
+        accessToken: token.accessToken,
+      );
+    } catch (error, stackTrace) {
+      LiggLogger().w(
+        '读取在线状态登录凭证失败',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
+    }
   }
 
   Future<String> _getOrCreateId(String key, String prefix) async {

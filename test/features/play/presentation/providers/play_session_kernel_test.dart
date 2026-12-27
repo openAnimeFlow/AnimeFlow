@@ -6,6 +6,7 @@ import 'package:anime_flow/features/play/domain/player/upscale_preset.dart';
 import 'package:anime_flow/features/play/domain/player/player_capabilities.dart';
 import 'package:anime_flow/features/play/domain/play_request.dart';
 import 'package:anime_flow/features/play/domain/episodes_data.dart';
+import 'package:anime_flow/features/play/domain/playback_platform.dart';
 import 'package:anime_flow/features/play/application/offline_playback.dart';
 import 'package:anime_flow/features/play/application/play_session.dart';
 import 'package:anime_flow/features/play/domain/play_state.dart';
@@ -209,6 +210,39 @@ void main() {
       Uri.file(_localPath(1)).toString(),
       Uri.file(_localPath(3)).toString(),
     ]);
+  });
+
+  test(
+      'presence updates when playback opens instead of on play state callbacks',
+      () async {
+    final factory = _Factory();
+    final state = _State();
+    final platform = _PresencePlatform();
+    final session = _Session(factory, state: state, platform: platform);
+    await session.playbackCoordinator.initialize();
+    addTearDown(session.playbackCoordinator.dispose);
+
+    await session.replacePlayback(() => _request(1));
+    expect(platform.updatedSubjects, [1]);
+
+    await session.replacePlayback(() => _request(2, subjectId: 2));
+    expect(platform.updatedSubjects, [1, 2]);
+
+    session.handlePlayStateChanged(
+      state._value.copyWith(
+        playing: false,
+        position: const Duration(seconds: 10),
+      ),
+      isLoggedIn: true,
+    );
+    session.handlePlayStateChanged(
+      state._value.copyWith(
+        playing: true,
+        position: const Duration(seconds: 20),
+      ),
+      isLoggedIn: true,
+    );
+    expect(platform.updatedSubjects, [1, 2]);
   });
 
   test('a request invalidated during creation releases the unopened player',
@@ -753,10 +787,11 @@ void main() {
   });
 }
 
-PlayRequest _request(int episode, {int offset = 0}) => PlayRequest(
+PlayRequest _request(int episode, {int offset = 0, int subjectId = 1}) =>
+    PlayRequest(
       source: PlaybackSource.localFile(_localPath(episode)),
       offset: offset,
-      subjectId: 1,
+      subjectId: subjectId,
       episodeIndex: episode,
       episodeSort: episode,
       episodeId: episode,
@@ -774,21 +809,23 @@ class _Session extends PlaySession {
     _State? state,
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
+    PlaybackPlatform? platform,
     DanmakuFaceDetectorFactory? createFaceDetector,
     bool Function()? isFaceModelReady,
-  }) : this._(factory, state ?? _State(), history, progress, createFaceDetector,
-            isFaceModelReady);
+  }) : this._(factory, state ?? _State(), history, progress, platform,
+            createFaceDetector, isFaceModelReady);
 
   _Session._(
     _Factory factory,
     _State state,
     PlayHistoryRepository? history,
     PlaybackProgressManager? progress,
+    PlaybackPlatform? platform,
     DanmakuFaceDetectorFactory? createFaceDetector,
     bool Function()? isFaceModelReady,
   ) : super(
           preferences: StoredPlayPreferences(),
-          platform: NativePlaybackPlatform(),
+          platform: platform ?? NativePlaybackPlatform(),
           history: history ?? HivePlayHistoryRepository(),
           playStateActions: state,
           readPlayState: () => state._value,
@@ -842,6 +879,18 @@ class _DanmakuStore implements DanmakuStore {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _PresencePlatform extends NativePlaybackPlatform {
+  final updatedSubjects = <int>[];
+
+  @override
+  void updatePresence({
+    required PlaybackPresenceOwner owner,
+    required int subjectId,
+  }) {
+    updatedSubjects.add(subjectId);
+  }
 }
 
 class _FaceDetector implements DanmakuFaceDetector {
@@ -1029,6 +1078,14 @@ class _Progress implements PlaybackProgressManager {
   Future<void> save({
     Duration? position,
     PlayHistoryEventType eventType = PlayHistoryEventType.defaults,
+  }) async {}
+
+  @override
+  Future<void> updatePlaybackState({
+    required Duration position,
+    required Duration duration,
+    required bool playing,
+    required bool isLoggedIn,
   }) async {}
 
   @override

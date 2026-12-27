@@ -33,6 +33,24 @@ class FlowRefreshTokenInterceptor extends Interceptor {
 
   static void Function()? onSessionExpired;
   static void Function()? onTokenRefreshed;
+  static final Set<void Function()> _sessionExpiredListeners = {};
+  static final Set<void Function()> _tokenRefreshedListeners = {};
+
+  static void addSessionExpiredListener(void Function() listener) {
+    _sessionExpiredListeners.add(listener);
+  }
+
+  static void removeSessionExpiredListener(void Function() listener) {
+    _sessionExpiredListeners.remove(listener);
+  }
+
+  static void addTokenRefreshedListener(void Function() listener) {
+    _tokenRefreshedListeners.add(listener);
+  }
+
+  static void removeTokenRefreshedListener(void Function() listener) {
+    _tokenRefreshedListeners.remove(listener);
+  }
 
   /// Prevent a refresh started before logout from restoring the old session.
   static void invalidatePendingRefresh(TokenRepository<FlowToken> repository) {
@@ -51,10 +69,6 @@ class FlowRefreshTokenInterceptor extends Interceptor {
     }
     try {
       if (!await _refreshTokenIfNeeded(response.requestOptions)) {
-        if (_isPresenceRequest(response.requestOptions)) {
-          return handler
-              .resolve(await _retryWithoutFlowToken(response.requestOptions));
-        }
         return handler.next(response);
       }
       handler.resolve(await _retryRequest(response.requestOptions));
@@ -75,10 +89,6 @@ class FlowRefreshTokenInterceptor extends Interceptor {
     }
     try {
       if (!await _refreshTokenIfNeeded(err.requestOptions)) {
-        if (_isPresenceRequest(err.requestOptions)) {
-          return handler
-              .resolve(await _retryWithoutFlowToken(err.requestOptions));
-        }
         return handler.next(err);
       }
       handler.resolve(await _retryRequest(err.requestOptions));
@@ -124,9 +134,6 @@ class FlowRefreshTokenInterceptor extends Interceptor {
   bool _hasAuthorization(RequestOptions options) =>
       options.headers[Constants.authorization]?.toString().isNotEmpty == true;
 
-  bool _isPresenceRequest(RequestOptions options) =>
-      options.path.startsWith('/api/v1/presence/');
-
   bool _allowsFlowRefresh(dynamic data) {
     final reason = data is Map ? data['authReason'] : null;
     return reason == 'access_token_expired';
@@ -142,22 +149,41 @@ class FlowRefreshTokenInterceptor extends Interceptor {
   }
 
   Future<bool> _refreshTokenIfNeeded(RequestOptions options) {
+    return _shareRefresh(
+      expectedAuthorization:
+          options.headers[Constants.authorization]?.toString(),
+    );
+  }
+
+  /// Refresh the current session for transports without an HTTP request,
+  /// such as the presence WebSocket.
+  Future<bool> refreshCurrentSession({String? expectedAuthorization}) =>
+      _shareRefresh(expectedAuthorization: expectedAuthorization);
+
+  Future<bool> _shareRefresh({String? expectedAuthorization}) {
     final state = _states[_flowTokenRepository] ??= _RefreshState();
     // Publish the shared Future before the first asynchronous storage read.
-    return state.future ??=
-        _refreshSession(options, state, state.generation).whenComplete(() {
+    return state.future ??= _refreshSession(
+      state,
+      state.generation,
+      expectedAuthorization: expectedAuthorization,
+    ).whenComplete(() {
       state.future = null;
     });
   }
 
   Future<bool> _refreshSession(
-      RequestOptions options, _RefreshState state, int generation) async {
+    _RefreshState state,
+    int generation, {
+    String? expectedAuthorization,
+  }) async {
     try {
       final oldToken = await _flowTokenRepository.getToken();
       if (oldToken == null || state.generation != generation) return false;
       // A late 401 may belong to the access token replaced by another request.
-      if (options.headers[Constants.authorization] !=
-          '${oldToken.tokenType} ${oldToken.accessToken}') {
+      if (expectedAuthorization != null &&
+          expectedAuthorization !=
+              '${oldToken.tokenType} ${oldToken.accessToken}') {
         return true;
       }
       if (oldToken.refreshToken.isEmpty) {
@@ -177,7 +203,7 @@ class FlowRefreshTokenInterceptor extends Interceptor {
       }
       if (!await _isCurrent(oldToken, state, generation)) return false;
       await _flowTokenRepository.saveToken(newToken);
-      onTokenRefreshed?.call();
+      _notifyTokenRefreshed();
       return true;
     } catch (error) {
       // Temporary refresh and storage failures preserve the current session.
@@ -190,7 +216,21 @@ class FlowRefreshTokenInterceptor extends Interceptor {
       FlowToken oldToken, _RefreshState state, int generation) async {
     if (!await _isCurrent(oldToken, state, generation)) return;
     await _flowTokenRepository.removeToken();
+    _notifySessionExpired();
+  }
+
+  void _notifyTokenRefreshed() {
+    onTokenRefreshed?.call();
+    for (final listener in List.of(_tokenRefreshedListeners)) {
+      listener();
+    }
+  }
+
+  void _notifySessionExpired() {
     onSessionExpired?.call();
+    for (final listener in List.of(_sessionExpiredListeners)) {
+      listener();
+    }
   }
 
   Future<bool> _isCurrent(
@@ -216,19 +256,6 @@ class FlowRefreshTokenInterceptor extends Interceptor {
       },
       extra: {...options.extra, _retriedKey: true},
       data: data is FormData ? data.clone() : data,
-    ));
-  }
-
-  Future<Response<dynamic>> _retryWithoutFlowToken(RequestOptions options) {
-    final headers = <String, dynamic>{...options.headers};
-    headers.remove(Constants.authorization);
-    return _dio.fetch(options.copyWith(
-      headers: headers,
-      extra: {
-        ...options.extra,
-        skipKey: true,
-        _retriedKey: true,
-      },
     ));
   }
 }

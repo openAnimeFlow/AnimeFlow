@@ -55,39 +55,6 @@ class FlowApi {
       _client.openEventStream(
           AnimeFlowApi.bangumiCollectionSyncEvents, cancelToken);
 
-  /// 更新当前客户端在线状态。允许匿名请求，登录 token 会由 FlowClient 自动附带。
-  static Future<void> presenceHeartbeat({
-    required String visitorId,
-    required String presenceId,
-    required String clientType,
-    String? appVersion,
-    int? subjectId,
-    int? episodeId,
-    int? positionSeconds,
-    String status = 'online',
-  }) async {
-    await _client.put(
-      '${AnimeFlowApi.presence}/$presenceId',
-      data: {
-        'visitorId': visitorId,
-        'clientType': clientType,
-        if (appVersion != null && appVersion.isNotEmpty)
-          'appVersion': appVersion,
-        'status': status,
-        if (subjectId != null) 'subjectId': subjectId,
-        if (episodeId != null) 'episodeId': episodeId,
-        if (positionSeconds != null) 'positionSeconds': positionSeconds,
-      },
-    );
-  }
-
-  /// 主动移除当前客户端在线状态；服务端 TTL 仍是最终离线判定。
-  static Future<void> presenceOffline({required String presenceId}) async {
-    await _client.delete(
-      '${AnimeFlowApi.presence}/$presenceId',
-    );
-  }
-
   static Stream<OnlineCount> getPresenceOnlineCount(CancelToken cancelToken,
       {void Function(SseConnectionStatus status)? onStatus}) async* {
     var hasReceivedEvent = false;

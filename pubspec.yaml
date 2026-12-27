@@ -94,6 +94,7 @@ dependencies:
 
   # 网络通信与文本解析
   dio: ^5.10.0 # 提供支持拦截器、取消请求和文件传输的 HTTP 客户端。
+  web_socket_channel: ^3.0.3 # 提供 WebSocket 连接与流式消息通道。
   cookie_jar: ^4.0.9 # 管理 HTTP Cookie，并支持 Cookie 持久化。
   crypto: ^3.0.6 # 提供常用密码学哈希、摘要和 HMAC 算法。
   uuid: ^4.5.1 # 生成标准格式的 UUID 标识符。

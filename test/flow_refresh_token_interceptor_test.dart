@@ -243,6 +243,44 @@ void main() {
     expect(refreshes, 1);
   });
 
+  test('non-HTTP transports share refresh and notify token listeners',
+      () async {
+    final repository = Repository();
+    final started = Completer<void>();
+    final result = Completer<FlowToken>();
+    var refreshes = 0;
+    var listenerCalls = 0;
+
+    Future<FlowToken> refresh({required String refreshToken}) {
+      refreshes++;
+      started.complete();
+      return result.future;
+    }
+
+    final dio = Dio();
+    addTearDown(() => dio.close(force: true));
+    final interceptor = FlowRefreshTokenInterceptor(
+      dio,
+      repository,
+      refreshToken: refresh,
+    );
+    void listener() => listenerCalls++;
+    FlowRefreshTokenInterceptor.addTokenRefreshedListener(listener);
+    addTearDown(
+      () => FlowRefreshTokenInterceptor.removeTokenRefreshedListener(listener),
+    );
+
+    final first = interceptor.refreshCurrentSession();
+    await started.future;
+    final second = interceptor.refreshCurrentSession();
+    result.complete(token('new'));
+
+    expect(await Future.wait([first, second]), [isTrue, isTrue]);
+    expect(refreshes, 1);
+    expect(listenerCalls, 1);
+    expect(repository.value?.accessToken, 'new');
+  });
+
   for (final http401 in [false, true]) {
     test('persistent ${http401 ? 'HTTP' : 'business'} 401 retries only once',
         () async {
@@ -362,9 +400,16 @@ void main() {
       () async {
     final repository = Repository();
     var expired = 0;
+    var expiredListeners = 0;
     FlowRefreshTokenInterceptor.onSessionExpired = () {
       expired++;
     };
+    void expiredListener() => expiredListeners++;
+    FlowRefreshTokenInterceptor.addSessionExpiredListener(expiredListener);
+    addTearDown(
+      () => FlowRefreshTokenInterceptor.removeSessionExpiredListener(
+          expiredListener),
+    );
     final dio = client(repository, ({required refreshToken}) async {
       throw const AnimeFlowApiException(
           code: 401,
@@ -375,6 +420,7 @@ void main() {
     expect(repository.value, isNull);
     expect(repository.removals, 1);
     expect(expired, 1);
+    expect(expiredListeners, 1);
   });
 
   for (final invalid in [false, true]) {

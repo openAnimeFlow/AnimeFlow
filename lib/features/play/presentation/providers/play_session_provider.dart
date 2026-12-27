@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:anime_flow/features/play/application/play_session.dart';
 import 'package:anime_flow/features/play/domain/play_state.dart';
+import 'package:anime_flow/features/play/domain/playback_platform.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/features/user/user_api.dart';
@@ -17,16 +18,15 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'play_session_provider.g.dart';
 
+/// 跟随播放页路由作用域；播放会话重建时仍保持原来的页面顺序。
+@Riverpod(dependencies: [playExtra])
+PlaybackPresenceOwner playPresenceOwner(Ref ref) {
+  ref.watch(playExtraProvider);
+  return PlaybackPresenceOwner();
+}
+
 /// 在装配处将业务会话连接到路由内的状态和 UI 实现。
-@Riverpod(
-  dependencies: [
-    playExtra,
-    PlayStateNotifier,
-    DanmakuStateNotifier,
-    VideoUiNotifier,
-    Episodes,
-  ],
-)
+@Riverpod(dependencies: [playExtra, PlayStateNotifier, DanmakuStateNotifier, VideoUiNotifier, Episodes])
 PlaySession playSession(Ref ref) {
   ref.watch(playExtraProvider);
   // 模式变化由下方 ref.listen 处理，不能 watch 重建整个播放会话。
@@ -66,6 +66,7 @@ PlaySession playSession(Ref ref) {
     createFaceDetector: ref.read(danmakuFaceDetectorFactoryProvider),
     isFaceModelReady: () => ref.mounted && ref.read(faceModelReady),
     engineFactory: ref.read(playerEngineFactoryProvider),
+    presenceOwner: ref.watch(playPresenceOwnerProvider),
   )..init();
 
   final analysis = controller.faceAnalysis;

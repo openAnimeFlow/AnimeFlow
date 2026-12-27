@@ -22,6 +22,7 @@ class DioFactory {
   static Dio? _downloadDio;
   static Dio? _animeFlowDio;
   static Dio? _animeFlowRefreshDio;
+  static FlowRefreshTokenInterceptor? _animeFlowTokenInterceptor;
 
   static Dio get apiDio => _apiDio ??= _create(
         NetworkConfig.fromSettings(),
@@ -35,16 +36,36 @@ class DioFactory {
     if (_animeFlowDio != null) return _animeFlowDio!;
     final dio = _createAnimeFlowTransport();
     final refreshClient = FlowTokenRefreshClient(animeFlowRefreshDio);
-    dio.interceptors.add(
-      FlowRefreshTokenInterceptor(dio, FlowTokenStorage.instance,
-          refreshToken: refreshClient.refresh),
+    final interceptor = FlowRefreshTokenInterceptor(
+      dio,
+      FlowTokenStorage.instance,
+      refreshToken: refreshClient.refresh,
     );
+    _animeFlowTokenInterceptor = interceptor;
+    dio.interceptors.add(interceptor);
     return _animeFlowDio = dio;
   }
 
   /// Dedicated refresh transport. It never installs the session interceptor.
   static Dio get animeFlowRefreshDio =>
       _animeFlowRefreshDio ??= _createAnimeFlowTransport();
+
+  /// 供 WebSocket 等非 HTTP 传输复用同一份令牌刷新状态。
+  static Future<bool> refreshFlowSession({
+    String? expectedAuthorization,
+  }) async {
+    final existing = _animeFlowTokenInterceptor;
+    if (existing != null) {
+      return existing.refreshCurrentSession(
+        expectedAuthorization: expectedAuthorization,
+      );
+    }
+    // 确保 Flow 拦截器已创建并注册到会话刷新协调器。
+    animeFlowDio;
+    return _animeFlowTokenInterceptor!.refreshCurrentSession(
+      expectedAuthorization: expectedAuthorization,
+    );
+  }
 
   static Dio _createAnimeFlowTransport() {
     final dio = _create(
@@ -125,6 +146,7 @@ class DioFactory {
     _downloadDio = null;
     _animeFlowDio = null;
     _animeFlowRefreshDio = null;
+    _animeFlowTokenInterceptor = null;
   }
 
   static Dio _create(

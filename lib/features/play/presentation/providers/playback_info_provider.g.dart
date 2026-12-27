@@ -34,6 +34,7 @@ final class PlaybackInfoProvider
             PlaybackInfoProvider.$allTransitiveDependencies3,
             PlaybackInfoProvider.$allTransitiveDependencies4,
             PlaybackInfoProvider.$allTransitiveDependencies5,
+            PlaybackInfoProvider.$allTransitiveDependencies6,
           },
         );
 
@@ -42,9 +43,11 @@ final class PlaybackInfoProvider
   static final $allTransitiveDependencies2 = episodesProvider;
   static final $allTransitiveDependencies3 = playSessionProvider;
   static final $allTransitiveDependencies4 =
-      PlaySessionProvider.$allTransitiveDependencies2;
+      PlaySessionProvider.$allTransitiveDependencies1;
   static final $allTransitiveDependencies5 =
       PlaySessionProvider.$allTransitiveDependencies3;
+  static final $allTransitiveDependencies6 =
+      PlaySessionProvider.$allTransitiveDependencies4;
 
   @override
   String debugGetCreateSourceHash() => _$playbackInfoHash();
@@ -62,7 +65,7 @@ final class PlaybackInfoProvider
   }
 }
 
-String _$playbackInfoHash() => r'd6fbe631d8fcc71cd24ab7ca88cf8a88282511b4';
+String _$playbackInfoHash() => r'46d370401be281ca4b76cbe0615b2fcee864e232';
 
 abstract class _$PlaybackInfo extends $Notifier<PlaybackInfoState> {
   PlaybackInfoState build();

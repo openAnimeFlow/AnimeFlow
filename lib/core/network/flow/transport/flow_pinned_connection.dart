@@ -60,10 +60,14 @@ class FlowPinnedConnection {
   /// 候选地址当前是否可用，返回 false 的地址会被跳过。
   final bool Function(String address)? isAddressAvailable;
 
+  // WebSocket.connect 会把未指定端口的 wss 转成 port 为 0 的 https URI。
+  static int _effectivePort(Uri uri) =>
+      uri.port != 0 ? uri.port : (uri.scheme == 'https' ? 443 : 80);
+
   bool matches(Uri uri) =>
       uri.scheme == 'https' &&
       uri.host == endpoint.host &&
-      uri.port == endpoint.port;
+      _effectivePort(uri) == _effectivePort(endpoint);
 
   HttpClient createClient() => HttpClient(context: securityContext)
     ..idleTimeout = const Duration(seconds: 15)
@@ -74,6 +78,7 @@ class FlowPinnedConnection {
     final context = FlowConnectionContext.current;
     final budget = context?.budget ?? const Duration(seconds: 8);
     final isTarget = matches(uri) && proxyHost == null;
+    final port = _effectivePort(uri);
     final targets = <String?>[
       if (isTarget)
         ...addresses.where((ip) => isAddressAvailable?.call(ip) ?? true),
@@ -123,7 +128,7 @@ class FlowPinnedConnection {
           if (remaining < timeout) timeout = remaining;
           final attempt = FlowSocketDialer(
             host: proxyHost ?? address ?? uri.host,
-            port: proxyPort ?? uri.port,
+            port: proxyPort ?? port,
             tlsHost:
                 proxyHost == null && uri.scheme == 'https' ? uri.host : null,
             securityContext: securityContext,

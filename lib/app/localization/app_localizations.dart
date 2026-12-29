@@ -1488,6 +1488,18 @@ abstract class AppLocalizations {
   /// **'集数'**
   String get playbackInfoEpisode;
 
+  /// No description provided for @playbackInfoVideoUrl.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'视频 URL'**
+  String get playbackInfoVideoUrl;
+
+  /// No description provided for @playbackInfoUserAgent.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'User-Agent'**
+  String get playbackInfoUserAgent;
+
   /// No description provided for @playbackInfoProgress.
   ///
   /// In zh_Hans, this message translates to:

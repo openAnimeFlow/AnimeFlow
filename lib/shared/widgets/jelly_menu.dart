@@ -114,11 +114,8 @@ class _JellyMenuState<T> extends State<JellyMenu<T>>
   late final width = AnimationController.unbounded(vsync: this);
   late final height = AnimationController.unbounded(vsync: this);
   final _portal = OverlayPortalController();
-  final _link = LayerLink();
   final _targetKey = GlobalKey();
   Alignment _anchor = Alignment.topRight;
-  Rect _initialTarget = Rect.zero;
-  Size _initialOverlaySize = Size.zero;
   Size _triggerSize = Size.zero;
   Widget? _overlayTrigger;
   bool open = false;
@@ -179,8 +176,6 @@ class _JellyMenuState<T> extends State<JellyMenu<T>>
       null => below >= above,
     };
     _anchor = Alignment(towardRight ? -1 : 1, towardBottom ? -1 : 1);
-    _initialTarget = origin & _triggerSize;
-    _initialOverlaySize = overlay.size;
     _portal.show();
     toggle(true);
   }
@@ -268,64 +263,58 @@ class _JellyMenuState<T> extends State<JellyMenu<T>>
             onTap: _open,
             child: trigger,
           );
-    final target = CompositedTransformTarget(
+    final target = Opacity(
       key: _targetKey,
-      link: _link,
-      child: Opacity(
-        opacity: _portal.isShowing ? 0 : 1,
-        child: Material(
-          elevation: widget.elevation,
-          color: triggerColor,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: Tooltip(
-            message: widget.tooltip,
-            child: triggerControl,
-          ),
+      opacity: _portal.isShowing ? 0 : 1,
+      child: Material(
+        elevation: widget.elevation,
+        color: triggerColor,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: Tooltip(
+          message: widget.tooltip,
+          child: triggerControl,
         ),
       ),
     );
     final keyboardAvoidance = widget.keyboardAvoidance;
-    if (keyboardAvoidance != null) {
-      return OverlayPortal.overlayChildLayoutBuilder(
-        controller: _portal,
-        overlayChildBuilder: (context, layout) => _buildOverlay(
-          triggerColor,
-          triggerChild,
-          _keyboardPlacement(context, layout, keyboardAvoidance),
-        ),
-        child: target,
-      );
-    }
-    return OverlayPortal(
+    return OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
-      overlayChildBuilder: (context) =>
-          _buildOverlay(triggerColor, triggerChild, _followerPlacement()),
+      overlayChildBuilder: (context, layout) => _buildOverlay(
+        triggerColor,
+        triggerChild,
+        switch (keyboardAvoidance) {
+          final options? => _keyboardPlacement(context, layout, options),
+          null => _layoutPlacement(layout),
+        },
+      ),
       child: target,
     );
   }
 
-  _MenuPlacement _followerPlacement() {
+  _MenuPlacement _layoutPlacement(OverlayChildLayoutInfo layout) {
+    final target = MatrixUtils.transformRect(
+      layout.childPaintTransform,
+      Offset.zero & layout.childSize,
+    );
+    final overlaySize = layout.overlaySize;
     final anchor = _anchor;
+    final opensDown = anchor.y < 0;
+    final opensRight = anchor.x < 0;
     return (
       anchor: anchor,
       available: _availableSpace(
-        _initialTarget,
-        _initialOverlaySize,
+        target,
+        overlaySize,
         anchor,
-        anchor.y < 0
-            ? _initialOverlaySize.height - _initialTarget.top
-            : _initialTarget.bottom,
+        opensDown ? overlaySize.height - target.top : target.bottom,
       ),
-      positionMenu: (surface) => Align(
-            alignment: Alignment.topLeft,
-            child: CompositedTransformFollower(
-              link: _link,
-              showWhenUnlinked: false,
-              targetAnchor: anchor,
-              followerAnchor: anchor,
-              child: surface,
-            ),
+      positionMenu: (surface) => Positioned(
+            left: opensRight ? target.left : null,
+            right: opensRight ? null : overlaySize.width - target.right,
+            top: opensDown ? target.top : null,
+            bottom: opensDown ? null : overlaySize.height - target.bottom,
+            child: surface,
           ),
     );
   }

@@ -259,6 +259,8 @@
   "playbackInfoStatus": "Status",
   "playbackInfoMediaTitle": "Title",
   "playbackInfoEpisode": "Episode",
+  "playbackInfoVideoUrl": "Video URL",
+  "playbackInfoUserAgent": "User-Agent",
   "playbackInfoProgress": "Progress",
   "playbackInfoResolution": "Resolution",
   "playbackInfoFrameRate": "Frame rate",

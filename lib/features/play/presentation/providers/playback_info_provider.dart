@@ -16,6 +16,8 @@ final class PlaybackInfoState {
     required this.subjectTitle,
     required this.episodeTitle,
     required this.episodeNumber,
+    required this.videoUrl,
+    required this.userAgent,
     required this.diagnostics,
   });
 
@@ -23,6 +25,8 @@ final class PlaybackInfoState {
   final String subjectTitle;
   final String? episodeTitle;
   final double? episodeNumber;
+  final String? videoUrl;
+  final String? userAgent;
   final PlaybackDiagnostics? diagnostics;
 }
 
@@ -51,6 +55,8 @@ class PlaybackInfo extends _$PlaybackInfo {
         subjectTitle: subjectTitle,
         episodeTitle: episode.$2,
         episodeNumber: (episode.$1 ?? 0) > 0 ? episode.$3 : null,
+        videoUrl: session.currentSource?.uri.toString(),
+        userAgent: session.currentSource?.userAgent,
         diagnostics: diagnostics,
       );
     }

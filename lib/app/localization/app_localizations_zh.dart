@@ -757,6 +757,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackInfoEpisode => '集数';
 
   @override
+  String get playbackInfoVideoUrl => '视频 URL';
+
+  @override
+  String get playbackInfoUserAgent => 'User-Agent';
+
+  @override
   String get playbackInfoProgress => '进度';
 
   @override
@@ -3540,6 +3546,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get playbackInfoEpisode => '集数';
+
+  @override
+  String get playbackInfoVideoUrl => '视频 URL';
+
+  @override
+  String get playbackInfoUserAgent => 'User-Agent';
 
   @override
   String get playbackInfoProgress => '进度';
@@ -6327,6 +6339,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get playbackInfoEpisode => '集數';
 
   @override
+  String get playbackInfoVideoUrl => '影片 URL';
+
+  @override
+  String get playbackInfoUserAgent => 'User-Agent';
+
+  @override
   String get playbackInfoProgress => '進度';
 
   @override
@@ -9110,6 +9128,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get playbackInfoEpisode => '集數';
+
+  @override
+  String get playbackInfoVideoUrl => '影片 URL';
+
+  @override
+  String get playbackInfoUserAgent => 'User-Agent';
 
   @override
   String get playbackInfoProgress => '進度';

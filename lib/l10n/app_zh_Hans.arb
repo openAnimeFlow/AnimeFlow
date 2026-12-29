@@ -261,6 +261,8 @@
   "playbackInfoStatus": "状态",
   "playbackInfoMediaTitle": "标题",
   "playbackInfoEpisode": "集数",
+  "playbackInfoVideoUrl": "视频 URL",
+  "playbackInfoUserAgent": "User-Agent",
   "playbackInfoProgress": "进度",
   "playbackInfoResolution": "分辨率",
   "playbackInfoFrameRate": "帧率",

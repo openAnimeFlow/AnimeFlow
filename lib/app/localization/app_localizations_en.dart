@@ -766,6 +766,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackInfoEpisode => 'Episode';
 
   @override
+  String get playbackInfoVideoUrl => 'Video URL';
+
+  @override
+  String get playbackInfoUserAgent => 'User-Agent';
+
+  @override
   String get playbackInfoProgress => 'Progress';
 
   @override

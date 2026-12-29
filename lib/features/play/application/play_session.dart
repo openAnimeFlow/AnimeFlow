@@ -74,6 +74,7 @@ class PlaySession {
 
   /// 当前播放会话使用的统一播放源
   PlaybackSource? _currentSource;
+  PlaybackSource? get currentSource => _currentSource;
 
   /// 记录原始倍速
   double? _speedBeforeBoost;

@@ -9,6 +9,7 @@ import 'package:anime_flow/features/play/presentation/providers/play_provider.da
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/playback_info_provider.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -194,6 +195,15 @@ class _VideoSettingsMenuState extends ConsumerState<VideoSettingsMenu> {
 class _PlaybackInfoPage extends ConsumerWidget {
   const _PlaybackInfoPage();
 
+  Future<void> _copyValue(
+    BuildContext context,
+    String value,
+    AppLocalizations l10n,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (context.mounted) NotificationToast.show(l10n.copied);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -242,52 +252,101 @@ class _PlaybackInfoPage extends ConsumerWidget {
     final height = diagnostics?.height;
     final fps = diagnostics?.framesPerSecond;
     final inputBytesPerSecond = diagnostics?.inputBytesPerSecond;
-    final rows = <(String, String?)>[
-      (l10n.playerKernel, l10n.kernelLabel(playback.kernel)),
-      (l10n.playbackInfoStatus, status),
-      (l10n.playbackInfoMediaTitle, info.subjectTitle),
-      (l10n.playbackInfoEpisode, episode),
-      (l10n.playbackInfoProgress, progress),
-      (l10n.playbackRate, '${formatNumber(playback.rate)}×'),
+    final userAgent = info.userAgent?.trim();
+    final rows = <({String label, String? value, String? copyValue})>[
       (
-        l10n.playbackInfoResolution,
-        width != null && height != null ? '$width × $height' : null,
+        label: l10n.playerKernel,
+        value: l10n.kernelLabel(playback.kernel),
+        copyValue: null,
+      ),
+      (label: l10n.playbackInfoStatus, value: status, copyValue: null),
+      (
+        label: l10n.playbackInfoMediaTitle,
+        value: info.subjectTitle,
+        copyValue: info.subjectTitle,
       ),
       (
-        l10n.playbackInfoFrameRate,
-        fps == null ? null : '${formatNumber(fps)} fps',
+        label: l10n.playbackInfoEpisode,
+        value: episode,
+        copyValue: episode,
       ),
-      (l10n.playbackInfoVideoCodec, diagnostics?.videoCodec),
       (
-        l10n.playbackInfoVideoBitrate,
-        Utils.formatBitrate(
+        label: l10n.playbackInfoVideoUrl,
+        value: info.videoUrl,
+        copyValue: info.videoUrl,
+      ),
+      (
+        label: l10n.playbackInfoUserAgent,
+        value: userAgent,
+        copyValue: userAgent,
+      ),
+      (
+        label: l10n.playbackInfoProgress,
+        value: progress,
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackRate,
+        value: '${formatNumber(playback.rate)}×',
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackInfoResolution,
+        value: width != null && height != null ? '$width × $height' : null,
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackInfoFrameRate,
+        value: fps == null ? null : '${formatNumber(fps)} fps',
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackInfoVideoCodec,
+        value: diagnostics?.videoCodec,
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackInfoVideoBitrate,
+        value: Utils.formatBitrate(
           diagnostics?.videoBitsPerSecond,
           locale: l10n.localeName,
         ),
+        copyValue: null,
       ),
-      (l10n.playbackInfoAudioCodec, diagnostics?.audioCodec),
       (
-        l10n.playbackInfoAudioBitrate,
-        Utils.formatBitrate(
+        label: l10n.playbackInfoAudioCodec,
+        value: diagnostics?.audioCodec,
+        copyValue: null,
+      ),
+      (
+        label: l10n.playbackInfoAudioBitrate,
+        value: Utils.formatBitrate(
           diagnostics?.audioBitsPerSecond,
           locale: l10n.localeName,
         ),
+        copyValue: null,
       ),
-      (l10n.playbackInfoAudioFormat, audioFormat),
       (
-        l10n.hardwareDecoding,
-        diagnostics?.hardwareDecoder == 'no'
+        label: l10n.playbackInfoAudioFormat,
+        value: audioFormat,
+        copyValue: null,
+      ),
+      (
+        label: l10n.hardwareDecoding,
+        value: diagnostics?.hardwareDecoder == 'no'
             ? l10n.playbackInfoSoftwareDecoding
             : diagnostics?.hardwareDecoder,
+        copyValue: null,
       ),
       (
-        l10n.playbackInfoInputRate,
-        inputBytesPerSecond == null
+        label: l10n.playbackInfoInputRate,
+        value: inputBytesPerSecond == null
             ? null
             : Utils.formatBitrate(
                 inputBytesPerSecond * 8,
                 locale: l10n.localeName,
               ),
+        copyValue: null,
       ),
     ];
     final theme = Theme.of(context);
@@ -297,29 +356,37 @@ class _PlaybackInfoPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          for (final (label, value) in rows)
-            if (value != null && value.trim().isNotEmpty)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      label,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+          for (final row in rows)
+            if (row.value case final value? when value.trim().isNotEmpty)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: switch (row.copyValue) {
+                  final copyValue? when copyValue.trim().isNotEmpty => () =>
+                      _copyValue(context, copyValue, l10n),
+                  _ => null,
+                },
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        row.label,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      value,
-                      style: theme.textTheme.bodySmall,
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        value,
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
         ],
       ),

@@ -12,9 +12,9 @@ class TagView extends StatefulWidget {
 
   const TagView({
     super.key,
-    this.fontWeight = FontWeight.w400,
     required this.tags,
-    this.numbersWeight,
+    this.fontWeight = FontWeight.bold,
+    this.numbersWeight = FontWeight.bold,
     this.numbersSize,
     this.fontSize,
     this.maxVisibleCount = 11,
@@ -30,9 +30,8 @@ class _TagViewState extends State<TagView> {
   @override
   Widget build(BuildContext context) {
     final hasMore = widget.tags.length > widget.maxVisibleCount;
-    final visibleTags = _isExpanded
-        ? widget.tags
-        : widget.tags.take(widget.maxVisibleCount).toList();
+    final visibleTags =
+        _isExpanded ? widget.tags : widget.tags.take(widget.maxVisibleCount).toList();
 
     return SizedBox(
       width: double.infinity,
@@ -40,7 +39,38 @@ class _TagViewState extends State<TagView> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          ...visibleTags.map((tag) => _buildTag(tag)),
+          ...visibleTags.map(
+            (tag) => Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Theme.of(context).dividerColor,
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    tag.name,
+                    style: TextStyle(
+                      fontWeight: widget.fontWeight,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${tag.count}',
+                    style: TextStyle(
+                      fontSize: widget.numbersSize,
+                      fontWeight: widget.numbersWeight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           // 展开/收起按钮
           if (hasMore)
             GestureDetector(
@@ -51,10 +81,7 @@ class _TagViewState extends State<TagView> {
               },
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: Theme.of(context).colorScheme.primary,
@@ -70,9 +97,7 @@ class _TagViewState extends State<TagView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _isExpanded
-                            ? '收起'
-                            : '+${widget.tags.length - widget.maxVisibleCount}',
+                        _isExpanded ? '收起' : '+${widget.tags.length - widget.maxVisibleCount}',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
@@ -94,40 +119,6 @@ class _TagViewState extends State<TagView> {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTag(Tags tag) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).dividerColor,
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            tag.name,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: widget.fontWeight,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '${tag.count}',
-            style: TextStyle(
-              fontSize: widget.numbersSize,
-              fontWeight: widget.numbersWeight,
-            ),
-          ),
         ],
       ),
     );

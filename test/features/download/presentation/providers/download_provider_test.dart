@@ -5,8 +5,10 @@ import 'package:anime_flow/features/download/domain/download_repository.dart';
 import 'package:anime_flow/features/download/domain/download_danmaku.dart';
 import 'package:anime_flow/features/download/domain/download_directory_failure.dart';
 import 'package:anime_flow/features/download/application/download_manager.dart';
+import 'package:anime_flow/features/download/application/video_source_resolver_pool.dart';
 import 'package:anime_flow/features/download/data/repositories/download_repository.dart';
 import 'package:anime_flow/features/download/presentation/providers/download_provider.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 import 'package:anime_flow/features/download/data/storage/download_hive_adapters.dart';
 import 'package:anime_flow/features/download/domain/download_episode.dart';
@@ -39,8 +41,7 @@ void main() {
       expect(state.totalTasks, 1);
       expect(repository.records.single.subjectName, 'Subject');
       expect(repository.records.single.subjectCover, 'cover');
-      expect(
-          manager.requests.single.networkMediaUrl, 'https://cdn.test/ep1.m3u8');
+      expect(manager.requests.single.networkMediaUrl, 'https://cdn.test/ep1.m3u8');
       expect(resolverPool.resolveCount, 0);
       expect(
         repository.records.single.episodes.values.single.status,
@@ -48,8 +49,7 @@ void main() {
       );
     });
 
-    test('fills missing cover when downloading another episode of a record',
-        () async {
+    test('fills missing cover when downloading another episode of a record', () async {
       final repository = _FakeDownloadRepository();
       final record = DownloadRecord(
         subjectId: 1,
@@ -73,12 +73,10 @@ void main() {
           );
 
       expect(repository.getRecord(record.key)?.subjectCover, 'cover');
-      expect(repository.getRecord(record.key)?.episodes['ep0']?.status,
-          DownloadStatus.completed);
+      expect(repository.getRecord(record.key)?.episodes['ep0']?.status, DownloadStatus.completed);
     });
 
-    test('resolves media url before enqueue when networkMediaUrl is empty',
-        () async {
+    test('resolves media url before enqueue when networkMediaUrl is empty', () async {
       final repository = _FakeDownloadRepository();
       final manager = _FakeDownloadManager();
       final resolverPool = _FakeResolverPool(
@@ -98,8 +96,7 @@ void main() {
           );
 
       expect(resolverPool.resolveCount, 1);
-      expect(manager.requests.single.networkMediaUrl,
-          'https://cdn.test/resolved.m3u8');
+      expect(manager.requests.single.networkMediaUrl, 'https://cdn.test/resolved.m3u8');
     });
 
     test('resets incomplete downloads to paused on build', () async {
@@ -140,8 +137,7 @@ void main() {
       expect(episodes['completed']?.status, DownloadStatus.completed);
     });
 
-    test('delete episode cancels task, deletes files, and removes record entry',
-        () async {
+    test('delete episode cancels task, deletes files, and removes record entry', () async {
       final repository = _FakeDownloadRepository();
       final manager = _FakeDownloadManager();
       final resolverPool = _FakeResolverPool();
@@ -166,17 +162,14 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(downloadControllerProvider.notifier)
-          .deleteEpisode(record.key, 'ep1');
+      await container.read(downloadControllerProvider.notifier).deleteEpisode(record.key, 'ep1');
 
       expect(manager.cancelled, [(record.key, 'ep1')]);
       expect(manager.deletedEpisodes.single.episodeUrl, 'ep1');
       expect(repository.getRecord(record.key), isNull);
     });
 
-    test('resume waits for the paused worker to exit before enqueueing',
-        () async {
+    test('resume waits for the paused worker to exit before enqueueing', () async {
       final repository = _FakeDownloadRepository();
       final exit = Completer<void>();
       final manager = _FakeDownloadManager()..cancelCompletion = exit.future;
@@ -190,24 +183,20 @@ void main() {
       final params = _params(networkMediaUrl: 'https://cdn.test/ep1.m3u8');
       final controller = container.read(downloadControllerProvider.notifier);
       await controller.startDownload(params);
-      await controller.pause(
-          params.recordKey, manager.requests.single.episodeUrl);
+      await controller.pause(params.recordKey, manager.requests.single.episodeUrl);
       final resumed = controller.resume(params);
       expect(manager.cancelled, hasLength(1));
       expect(manager.requests, hasLength(1));
-      expect(repository.records.single.episodes.values.single.status,
-          DownloadStatus.paused);
+      expect(repository.records.single.episodes.values.single.status, DownloadStatus.paused);
       exit.complete();
       await resumed;
       expect(manager.requests, hasLength(2));
       expect(manager.requests.last.networkMediaUrl, params.networkMediaUrl);
-      expect(repository.records.single.episodes.values.single.status,
-          DownloadStatus.downloading);
+      expect(repository.records.single.episodes.values.single.status, DownloadStatus.downloading);
       expect(resolverPool.resolveCount, 0);
     });
 
-    test('pause immediately persists paused status and refreshes state',
-        () async {
+    test('pause immediately persists paused status and refreshes state', () async {
       final repository = _FakeDownloadRepository();
       final manager = _FakeDownloadManager();
       final resolverPool = _FakeResolverPool();
@@ -243,12 +232,7 @@ void main() {
         DownloadStatus.paused,
       );
       expect(
-        container
-            .read(downloadControllerProvider)
-            .records
-            .single
-            .episodes['ep1']
-            ?.status,
+        container.read(downloadControllerProvider).records.single.episodes['ep1']?.status,
         DownloadStatus.paused,
       );
     });
@@ -294,9 +278,7 @@ void main() {
       await danmakuService.waitForDownload();
       await Future<void>.delayed(Duration.zero);
 
-      final episode = repository
-          .getRecord(request.recordKey)!
-          .episodes[request.episodeUrl]!;
+      final episode = repository.getRecord(request.recordKey)!.episodes[request.episodeUrl]!;
       expect(danmakuService.requestedSubjectIds, [1]);
       expect(episode.danDanBangumiID, 2026);
       expect(episode.danmakuDownloaded, isTrue);
@@ -307,9 +289,7 @@ void main() {
       const DownloadDirectoryAccessException(),
       const DownloadDirectoryNotWritableException(),
     ]) {
-      test(
-          'danmaku storage failure keeps completed video and cache (${failure.code})',
-          () async {
+      test('danmaku storage failure keeps completed video and cache (${failure.code})', () async {
         final repository = _FakeDownloadRepository();
         final manager = _FakeDownloadManager();
         final service = _FakeDownloadDanmakuService(
@@ -338,8 +318,7 @@ void main() {
         final container = ProviderContainer(overrides: [
           downloadRepositoryProvider.overrideWithValue(repository),
           downloadManagerProvider.overrideWithValue(manager),
-          videoSourceResolverPoolProvider
-              .overrideWithValue(_FakeResolverPool()),
+          videoSourceResolverPoolProvider.overrideWithValue(_FakeResolverPool()),
           downloadDanmakuServiceProvider.overrideWithValue(service),
         ]);
         addTearDown(container.dispose);
@@ -400,16 +379,13 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      final episode = repository
-          .getRecord(request.recordKey)!
-          .episodes[request.episodeUrl]!;
+      final episode = repository.getRecord(request.recordKey)!.episodes[request.episodeUrl]!;
       expect(danmakuService.requestedSubjectIds, isEmpty);
       expect(episode.danmakuDownloaded, isFalse);
       expect(episode.localDanmakuPath, isEmpty);
     });
 
-    test('persists danmaku for a completed episode without redownloading video',
-        () async {
+    test('persists danmaku for a completed episode without redownloading video', () async {
       final directory = await Directory.systemTemp.createTemp('danmaku_test_');
       Hive.init(directory.path);
       Hive.registerDownloadAdapters();
@@ -435,8 +411,7 @@ void main() {
         sourceName: 'source',
         sourceBaseUrl: 'https://source.test',
         episodes: {
-          'ep1': _episode('ep1', DownloadStatus.completed)
-            ..downloadDirectory = 'downloads/ep1',
+          'ep1': _episode('ep1', DownloadStatus.completed)..downloadDirectory = 'downloads/ep1',
         },
         createdAt: DateTime(2026),
       );
@@ -451,9 +426,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(downloadControllerProvider.notifier)
-          .downloadDanmaku(record.key, 'ep1');
+      await container.read(downloadControllerProvider.notifier).downloadDanmaku(record.key, 'ep1');
       await danmakuService.waitForDownload();
 
       await box.close();
@@ -529,8 +502,7 @@ class _FakeDownloadRepository implements IDownloadRepository {
     if (record == null) {
       return;
     }
-    record.episodes = Map<String, DownloadEpisode>.from(record.episodes)
-      ..[episodeUrl] = episode;
+    record.episodes = Map<String, DownloadEpisode>.from(record.episodes)..[episodeUrl] = episode;
   }
 
   @override
@@ -622,8 +594,7 @@ class _FakeDownloadManager implements IDownloadManager {
   double getSpeed(String recordKey, String episodeUrl) => 0;
 
   @override
-  String? getLocalMediaPath(DownloadEpisode? episode) =>
-      episode?.localMediaPath;
+  String? getLocalMediaPath(DownloadEpisode? episode) => episode?.localMediaPath;
 
   @override
   bool isDownloading(String recordKey, String episodeUrl) => false;

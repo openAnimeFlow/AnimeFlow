@@ -2,18 +2,20 @@ import 'dart:async';
 
 import 'package:anime_flow/core/video_source/application/chapter_collection_service.dart';
 import 'package:anime_flow/core/video_source/application/search_result_rank_service.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
 import 'package:anime_flow/features/play/domain/play_request.dart';
 import 'package:anime_flow/features/play/domain/local_video_files.dart';
 import 'package:anime_flow/features/play/domain/play_source_selection.dart';
 import 'package:anime_flow/core/utils/source_url.dart' show resolveSourceUrl;
-import 'package:anime_flow/core/video_source/domain/episode_source_matcher.dart';
-import 'package:anime_flow/core/video_source/domain/selected_video_source.dart';
+import 'package:anime_flow/core/video_source/domain/video_source_catalog.dart';
 import 'package:anime_flow/features/play/domain/player/playback_phase.dart';
 import 'package:anime_flow/features/play/domain/player/playback_source.dart';
 import 'package:anime_flow/features/play/domain/player/video_validation_exception.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 import 'package:anime_flow/shared/models/player/play/video/episode_resources_item.dart';
 import 'package:anime_flow/shared/models/player/play/video/resources_item.dart';
+import 'package:anime_flow/shared/models/player/play/video/video_source_presentation_adapter.dart';
+import 'package:anime_flow/shared/models/video_source/selected_video_source.dart';
 import 'package:anime_flow/core/logger/app_log.dart';
 
 import 'package:anime_flow/features/play/application/play_history_service.dart';
@@ -44,8 +46,7 @@ mixin VideoSourceWorkflow {
     FutureOr<PlayRequest?> Function() resolveRequest, {
     bool Function()? shouldUseResult,
   });
-  void setPlaybackPhase(PlaybackPhase phase,
-      {PlaybackNotice notice = PlaybackNotice.none});
+  void setPlaybackPhase(PlaybackPhase phase, {PlaybackNotice notice = PlaybackNotice.none});
 
   static const _maxSearchItems = 5;
   static const _maxConcurrentSearches = 5;
@@ -63,8 +64,7 @@ mixin VideoSourceWorkflow {
   final Set<String> _attemptedAutoLoadUrls = {};
 
   bool _requiresCaptcha(PlayWebsite config) {
-    return config.antiCrawlerConfig.enabled &&
-        !sourceRepository.hasCookies(config.name);
+    return config.antiCrawlerConfig.enabled && !sourceRepository.hasCookies(config.name);
   }
 
   void disposeSearch() {
@@ -112,8 +112,7 @@ mixin VideoSourceWorkflow {
       userManuallySelected: keepSelection ? state.userManuallySelected : false,
       isSearchCompleted: false,
       selectedWebsiteIndex: 0,
-      selectedPlaybackSource:
-          keepSelection ? state.selectedPlaybackSource : null,
+      selectedPlaybackSource: keepSelection ? state.selectedPlaybackSource : null,
     );
 
     final eligibleConfigs = <PlayWebsite>[];
@@ -150,13 +149,12 @@ mixin VideoSourceWorkflow {
 
   void _syncVideoResources(List<PlayWebsite> configs) {
     final previousResources = {
-      for (final resource in state.videoResources)
-        resource.websiteName: resource,
+      for (final resource in state.videoResources) resource.websiteName: resource,
     };
-    final selectedWebsiteName = state.selectedWebsiteIndex >= 0 &&
-            state.selectedWebsiteIndex < state.videoResources.length
-        ? state.videoResources[state.selectedWebsiteIndex].websiteName
-        : null;
+    final selectedWebsiteName =
+        state.selectedWebsiteIndex >= 0 && state.selectedWebsiteIndex < state.videoResources.length
+            ? state.videoResources[state.selectedWebsiteIndex].websiteName
+            : null;
 
     final syncedResources = configs.map((config) {
       final previous = previousResources[config.name];
@@ -175,10 +173,8 @@ mixin VideoSourceWorkflow {
         websiteIcon: config.iconUrl,
         baseUrl: config.baseUrl,
         searchUrl: config.searchUrl,
-        needsCaptcha:
-            config.antiCrawlerConfig.enabled ? previous.needsCaptcha : false,
-        antiCrawlerConfig:
-            config.antiCrawlerConfig.enabled ? config.antiCrawlerConfig : null,
+        needsCaptcha: config.antiCrawlerConfig.enabled ? previous.needsCaptcha : false,
+        antiCrawlerConfig: config.antiCrawlerConfig.enabled ? config.antiCrawlerConfig : null,
       );
     }).toList(growable: false);
     final selectedIndex = selectedWebsiteName == null
@@ -206,8 +202,7 @@ mixin VideoSourceWorkflow {
         episodeResources: const [],
         isLoading: false,
         errorMessage: null,
-        needsCaptcha: captchaEnabled &&
-            !sourceRepository.hasCookies(resource.websiteName),
+        needsCaptcha: captchaEnabled && !sourceRepository.hasCookies(resource.websiteName),
         antiCrawlerConfig: captchaEnabled ? anti : null,
       );
     }).toList(growable: false);
@@ -269,8 +264,7 @@ mixin VideoSourceWorkflow {
       episodeResources: const [],
       errorMessage: null,
       needsCaptcha: false,
-      antiCrawlerConfig:
-          config.antiCrawlerConfig.enabled ? config.antiCrawlerConfig : null,
+      antiCrawlerConfig: config.antiCrawlerConfig.enabled ? config.antiCrawlerConfig : null,
     );
     await _getResources(
       retryKeyword,
@@ -299,8 +293,7 @@ mixin VideoSourceWorkflow {
         return;
       }
 
-      final names =
-          rawSearchList.map((item) => item.name).toList(growable: false);
+      final names = rawSearchList.map((item) => item.name).toList(growable: false);
       final rankService = SearchResultRankService(
         searchTerm: keyword,
         subjectName: subject.subjectName,
@@ -317,8 +310,18 @@ mixin VideoSourceWorkflow {
               ))
           .toList(growable: false);
 
-      final collection =
-          await ChapterCollectionService(fetcher: config.chapters).collect(
+      final collection = await ChapterCollectionService(
+        fetcher: config.chapters,
+        shouldRethrow: (error) =>
+            error is RuleRequestCancelledException || error is CaptchaRequiredException,
+        onCandidateFailure: (candidate, error) {
+          logWarning(
+            'VideoSource: ${config.name} '
+            '获取「${candidate.name}」剧集失败，已跳过',
+            error: error,
+          );
+        },
+      ).collect(
         candidates: [
           for (final entry in searchEntries)
             ChapterCandidate(
@@ -327,9 +330,7 @@ mixin VideoSourceWorkflow {
               matchRatio: entry.matchRatio,
             ),
         ],
-        websiteName: config.name,
-        isActive: () =>
-            active && _isRequestCurrent(config.name, sessionId, requestToken),
+        isActive: () => active && _isRequestCurrent(config.name, sessionId, requestToken),
       );
 
       if (!active) return;
@@ -347,7 +348,7 @@ mixin VideoSourceWorkflow {
       _updateResourceStatus(
         config.name,
         isLoading: false,
-        episodeResources: collection.resources,
+        episodeResources: collection.chapters.toEpisodeResourcesItems(),
         needsCaptcha: false,
       );
       autoSelectAvailableResource(preferCurrentWebsite: true);
@@ -405,9 +406,8 @@ mixin VideoSourceWorkflow {
     }
 
     var nextIndex = 0;
-    final workerCount = configs.length < _maxConcurrentSearches
-        ? configs.length
-        : _maxConcurrentSearches;
+    final workerCount =
+        configs.length < _maxConcurrentSearches ? configs.length : _maxConcurrentSearches;
 
     Future<void> worker() async {
       while (true) {
@@ -438,8 +438,7 @@ mixin VideoSourceWorkflow {
   }
 
   bool _isRequestCurrent(String websiteName, int sessionId, int requestToken) {
-    return _searchSessionId == sessionId &&
-        _websiteRequestTokens[websiteName] == requestToken;
+    return _searchSessionId == sessionId && _websiteRequestTokens[websiteName] == requestToken;
   }
 
   void _updateResourceStatus(
@@ -510,19 +509,16 @@ mixin VideoSourceWorkflow {
         return;
       }
       final episodeId = episode.id;
-      final manualSource =
-          episodeId > 0 ? state.manualEpisodeSources[episodeId] : null;
+      final manualSource = episodeId > 0 ? state.manualEpisodeSources[episodeId] : null;
       if (manualSource != null) {
         unawaited(openSelectedSource(manualSource));
         return;
       }
-      final preferredWebsiteName = state.webSiteTitle.isNotEmpty
-          ? state.webSiteTitle
-          : _preferredAutoSelectWebsiteName;
+      final preferredWebsiteName =
+          state.webSiteTitle.isNotEmpty ? state.webSiteTitle : _preferredAutoSelectWebsiteName;
       _autoLoadAvailableResource(
         force: force,
-        preferredWebsiteName:
-            preferCurrentWebsite ? preferredWebsiteName : null,
+        preferredWebsiteName: preferCurrentWebsite ? preferredWebsiteName : null,
       );
     });
   }
@@ -538,8 +534,7 @@ mixin VideoSourceWorkflow {
   void resetAutoSelectionForCurrentEpisode() {
     _videoPageLoadToken++;
     _resolution?.cancel();
-    final preferredWebsiteName =
-        state.webSiteTitle.isNotEmpty ? state.webSiteTitle : null;
+    final preferredWebsiteName = state.webSiteTitle.isNotEmpty ? state.webSiteTitle : null;
     _resetAutoSelectionAttempts();
     _preferredAutoSelectWebsiteName = preferredWebsiteName;
     state = state.copyWith(selectedPlaybackSource: null);
@@ -584,12 +579,11 @@ mixin VideoSourceWorkflow {
         }
 
         final candidates = EpisodeSourceMatcher.buildCandidates(
-          state.videoResources,
+          state.videoResources.toVideoSourceCatalog(),
           episodeIndex: episode.index,
           preferredWebsiteName: preferredWebsiteName,
         ).where((candidate) {
-          final url = resolveSourceUrl(
-              candidate.resource.baseUrl, candidate.episode.like);
+          final url = resolveSourceUrl(candidate.website.baseUrl, candidate.episode.url);
           return !_attemptedAutoLoadUrls.contains(url);
         }).toList(growable: false);
 
@@ -598,18 +592,17 @@ mixin VideoSourceWorkflow {
         }
 
         final candidate = candidates.first;
-        final candidateUrl = resolveSourceUrl(
-            candidate.resource.baseUrl, candidate.episode.like);
+        final candidateUrl = resolveSourceUrl(candidate.website.baseUrl, candidate.episode.url);
         _attemptedAutoLoadUrls.add(candidateUrl);
 
         state = state.copyWith(
           selectedWebsiteIndex: candidate.websiteIndex,
         );
         final source = OnlineEpisodeSource(SelectedVideoSource(
-          websiteName: candidate.resource.websiteName,
-          websiteIcon: candidate.resource.websiteIcon,
-          resourceTitle: candidate.resourceItem.subjectsTitle,
-          lineName: candidate.resourceItem.lineNames,
+          websiteName: candidate.website.websiteName,
+          websiteIcon: candidate.website.websiteIcon,
+          resourceTitle: candidate.chapter.resourceTitle,
+          lineName: candidate.chapter.lineName,
           videoUrl: candidateUrl,
         ));
 
@@ -763,10 +756,8 @@ mixin VideoSourceWorkflow {
     bool Function() isCurrent,
   ) async {
     final cancellation = _resolution = VideoSourceCancellation();
-    setPlaybackPhase(PlaybackPhase.resolving,
-        notice: PlaybackNotice.resolvingSource);
-    final offset = await history.resumePosition(
-        selectedSubject.subjectId, selectedEpisode.id);
+    setPlaybackPhase(PlaybackPhase.resolving, notice: PlaybackNotice.resolvingSource);
+    final offset = await history.resumePosition(selectedSubject.subjectId, selectedEpisode.id);
     if (!isCurrent()) return null;
     final source = await resolver.resolve(VideoSourceResolveRequest(
       episodeUrl: url,
@@ -775,13 +766,11 @@ mixin VideoSourceWorkflow {
       timeout: const Duration(seconds: 15),
     ));
     if (!isCurrent()) return null;
-    setPlaybackPhase(PlaybackPhase.resolved,
-        notice: PlaybackNotice.sourceReady);
+    setPlaybackPhase(PlaybackPhase.resolved, notice: PlaybackNotice.sourceReady);
     return (
       source: switch (source.location) {
         VideoSourceLocation.localFile => PlaybackSource.localFile(source.url),
-        VideoSourceLocation.network =>
-          PlaybackSource.network(uri: Uri.parse(source.url)),
+        VideoSourceLocation.network => PlaybackSource.network(uri: Uri.parse(source.url)),
       },
       offset: source.offset,
     );

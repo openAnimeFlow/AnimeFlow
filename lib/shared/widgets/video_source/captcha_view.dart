@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:anime_flow/core/video_source/domain/captcha_session.dart';
+import 'package:anime_flow/core/webview/captcha/application/captcha_session.dart';
 import 'package:anime_flow/shared/models/player/play/video/captcha_challenge.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/shared/models/player/play/video/resources_item.dart';
@@ -161,10 +161,7 @@ class _CaptchaViewState extends State<CaptchaView> {
   Future<void> _reloadCaptchaImage() async {
     final config = widget.resource.antiCrawlerConfig;
     final provider = _provider;
-    if (config == null ||
-        provider == null ||
-        !_sessionActive ||
-        _isAutoVerifying) {
+    if (config == null || provider == null || !_sessionActive || _isAutoVerifying) {
       return;
     }
     _verifyTimer?.cancel();
@@ -214,8 +211,7 @@ class _CaptchaViewState extends State<CaptchaView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.shield_outlined,
-                size: 48, color: Theme.of(context).colorScheme.primary),
+            Icon(Icons.shield_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 16),
             Text(l10n.siteRequiresCaptcha(resource.websiteName),
                 style: Theme.of(context).textTheme.bodyMedium),
@@ -223,8 +219,7 @@ class _CaptchaViewState extends State<CaptchaView> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (widget.createSession != null &&
-                    resource.antiCrawlerConfig != null) ...[
+                if (widget.createSession != null && resource.antiCrawlerConfig != null) ...[
                   FilledButton.icon(
                     onPressed: _startVerification,
                     icon: const Icon(Icons.verified_user_outlined, size: 18),
@@ -252,14 +247,12 @@ class _CaptchaViewState extends State<CaptchaView> {
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
             Text(l10n.siteAutoVerifying(resource.websiteName),
-                style: Theme.of(context).textTheme.bodyMedium,
-                textAlign: TextAlign.center),
+                style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             TextButton(
               onPressed: _cancel,
-              child: Text(l10n.cancel,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.outline)),
+              child:
+                  Text(l10n.cancel, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
             ),
           ],
         ),
@@ -272,9 +265,7 @@ class _CaptchaViewState extends State<CaptchaView> {
         child: SingleChildScrollView(
           child: Padding(
             padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                bottom: widget.keyboardInsetHandled ? 0 : keyboardInset),
+                left: 16, right: 16, bottom: widget.keyboardInsetHandled ? 0 : keyboardInset),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
@@ -308,8 +299,7 @@ class _CaptchaViewState extends State<CaptchaView> {
                           width: double.infinity,
                           base64Decode(_imageData!.split(',').last),
                           fit: BoxFit.contain,
-                          errorBuilder: (ctx, err, _) =>
-                              Text(l10n.imageDecodeFailed),
+                          errorBuilder: (ctx, err, _) => Text(l10n.imageDecodeFailed),
                         ),
                       ),
                     ),
@@ -322,8 +312,7 @@ class _CaptchaViewState extends State<CaptchaView> {
                     decoration: InputDecoration(
                       labelText: l10n.enterCaptcha,
                       border: const OutlineInputBorder(),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     onSubmitted: _isSubmitting ? null : (_) => _submit(),
                   ),
@@ -334,20 +323,16 @@ class _CaptchaViewState extends State<CaptchaView> {
                       TextButton(
                         onPressed: _cancel,
                         child: Text(l10n.cancel,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.outline)),
+                            style: TextStyle(color: Theme.of(context).colorScheme.outline)),
                       ),
                       const SizedBox(width: 12),
                       FilledButton(
-                        onPressed: (_imageData == null || _isSubmitting)
-                            ? null
-                            : _submit,
+                        onPressed: (_imageData == null || _isSubmitting) ? null : _submit,
                         child: _isSubmitting
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
+                                child: CircularProgressIndicator(strokeWidth: 2))
                             : Text(l10n.submit),
                       ),
                     ],

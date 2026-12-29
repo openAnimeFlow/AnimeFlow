@@ -3,15 +3,17 @@ import 'dart:math' as math;
 
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/utils/source_url.dart';
-import 'package:anime_flow/core/video_source/domain/episode_source_matcher.dart';
-import 'package:anime_flow/core/video_source/domain/selected_video_source.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
+import 'package:anime_flow/core/video_source/domain/video_source_catalog.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
-import 'package:anime_flow/core/video_source/infrastructure/webview_captcha_session.dart';
 import 'package:anime_flow/features/download/application/download_resource_search.dart';
 import 'package:anime_flow/features/download/presentation/providers/download_provider.dart';
 import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
 import 'package:anime_flow/features/download/domain/download_status.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
+import 'package:anime_flow/shared/models/player/play/video/video_source_presentation_adapter.dart';
+import 'package:anime_flow/shared/models/video_source/selected_video_source.dart';
+import 'package:anime_flow/shared/providers/captcha_session_provider.dart';
 import 'package:anime_flow/shared/widgets/video_source/video_source_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,12 +32,10 @@ class DownloadResourceDialog extends ConsumerStatefulWidget {
   final EpisodeData episode;
 
   @override
-  ConsumerState<DownloadResourceDialog> createState() =>
-      _DownloadResourceDialogState();
+  ConsumerState<DownloadResourceDialog> createState() => _DownloadResourceDialogState();
 }
 
-class _DownloadResourceDialogState
-    extends ConsumerState<DownloadResourceDialog> {
+class _DownloadResourceDialogState extends ConsumerState<DownloadResourceDialog> {
   late final DownloadResourceSearch _search;
   VideoSourceSelection? _selection;
   VideoSourceCancellation? _cancellation;
@@ -77,16 +77,22 @@ class _DownloadResourceDialogState
   void _resolveFirstMatch() {
     if (_selection != null || _submitting) return;
     final candidates = EpisodeSourceMatcher.buildCandidates(
-      _search.resources,
+      _search.resources.toVideoSourceCatalog(),
       episodeIndex: widget.episode.sort,
     );
     if (candidates.isEmpty) return;
     final candidate = candidates.first;
+    final website = _search.resources[candidate.websiteIndex];
+    final line = website.episodeResources[candidate.chapterIndex];
+    final episode = EpisodeSourceMatcher.findEpisode(
+      line.episodes,
+      candidate.episode.episodeSort,
+    )!;
     unawaited(_resolve((
-      website: candidate.resource,
-      line: candidate.resourceItem,
-      episode: candidate.episode,
-      url: resolveSourceUrl(candidate.resource.baseUrl, candidate.episode.like),
+      website: website,
+      line: line,
+      episode: episode,
+      url: resolveSourceUrl(website.baseUrl, episode.like),
     )));
   }
 
@@ -107,16 +113,13 @@ class _DownloadResourceDialogState
       _resolving = true;
     });
     try {
-      final result = await ref.read(videoSourceResolverPoolProvider).resolve(
-            VideoSourceResolveRequest(
-                episodeUrl: selection.url, cancellation: cancellation),
+      final result = await ref.read(downloadResourceResolverPoolProvider).resolve(
+            VideoSourceResolveRequest(episodeUrl: selection.url, cancellation: cancellation),
           );
       if (!mounted || cancellation.isCancelled) return;
       final uri = Uri.tryParse(result.url);
       if (result.location == VideoSourceLocation.network &&
-          (uri == null ||
-              !uri.hasAuthority ||
-              !['http', 'https'].contains(uri.scheme))) {
+          (uri == null || !uri.hasAuthority || !['http', 'https'].contains(uri.scheme))) {
         throw const VideoSourceNotFoundException();
       }
       setState(() => _mediaUrl = result.url);
@@ -148,16 +151,14 @@ class _DownloadResourceDialogState
         sourceBaseUrl: selection.website.baseUrl,
         lineIndex: selection.website.episodeResources.indexOf(selection.line),
         episodeUrl: selection.url,
-        episodeTitle:
-            episode.nameCN.trim().isNotEmpty ? episode.nameCN : episode.name,
+        episodeTitle: episode.nameCN.trim().isNotEmpty ? episode.nameCN : episode.name,
         bangumiEpisodeId: episode.id,
         episodeSort: episode.sort.toDouble(),
         episodeIndex: selection.episode.episodeSort,
         networkMediaUrl: mediaUrl,
       );
       final repository = ref.read(downloadRepositoryProvider);
-      final existing =
-          repository.getRecord(params.recordKey)?.episodes[selection.url];
+      final existing = repository.getRecord(params.recordKey)?.episodes[selection.url];
       if (existing != null &&
           (DownloadStatus.isActive(existing.status) ||
               existing.status == DownloadStatus.completed)) {
@@ -165,8 +166,7 @@ class _DownloadResourceDialogState
         return;
       }
       await ref.read(downloadControllerProvider.notifier).startDownload(params);
-      final result =
-          repository.getRecord(params.recordKey)?.episodes[selection.url];
+      final result = repository.getRecord(params.recordKey)?.episodes[selection.url];
       if (result == null || result.status == DownloadStatus.failed) {
         throw StateError(result?.errorMessage ?? l10n.downloadFailedStatus);
       }
@@ -187,6 +187,8 @@ class _DownloadResourceDialogState
 
   @override
   Widget build(BuildContext context) {
+    // 弹窗存活期间保留解析池；关闭弹窗后由 autoDispose 释放 WebView。
+    ref.watch(downloadResourceResolverPoolProvider);
     final l10n = AppLocalizations.of(context);
     final selection = _selection;
     return Dialog(
@@ -218,13 +220,11 @@ class _DownloadResourceDialogState
                       videoUrl: selection.url,
                     ),
               onSearch: (keyword) => unawaited(_runSearch(keyword)),
-              onRetry: (name, {keyword}) =>
-                  unawaited(_retry(name, keyword: keyword)),
-              createCaptchaSession: WebviewCaptchaSession.new,
+              onRetry: (name, {keyword}) => unawaited(_retry(name, keyword: keyword)),
+              createCaptchaSession: ref.read(captchaSessionFactoryProvider),
               onCaptchaVerified: (name) {
                 final token = _searchToken;
-                unawaited(
-                    Future<void>.delayed(const Duration(seconds: 3), () async {
+                unawaited(Future<void>.delayed(const Duration(seconds: 3), () async {
                   if (mounted && token == _searchToken) await _retry(name);
                 }));
               },
@@ -232,17 +232,12 @@ class _DownloadResourceDialogState
             ),
           )),
           if (_search.loading) const LinearProgressIndicator(),
-          if (_search.error != null ||
-              (!_search.loading && _search.resources.isEmpty))
+          if (_search.error != null || (!_search.loading && _search.resources.isEmpty))
             Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
-                  Text(_search.error == null
-                      ? l10n.noPlayableSourceHint
-                      : l10n.error),
-                  TextButton(
-                      onPressed: () => _runSearch(_search.keyword),
-                      child: Text(l10n.retry)),
+                  Text(_search.error == null ? l10n.noPlayableSourceHint : l10n.error),
+                  TextButton(onPressed: () => _runSearch(_search.keyword), child: Text(l10n.retry)),
                 ])),
           if (selection != null) ...[
             const Divider(height: 1),
@@ -264,31 +259,25 @@ class _DownloadResourceDialogState
                       Text(l10n.downloadResolving),
                     ],
                     if (_mediaUrl != null)
-                      Text(_mediaUrl!,
-                          maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(_mediaUrl!, maxLines: 2, overflow: TextOverflow.ellipsis),
                     if (_error != null)
                       Text('${l10n.error}: $_error',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error)),
+                          style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     const SizedBox(height: 8),
                     Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                       if (_error != null && !_resolving)
                         TextButton(
-                            onPressed:
-                                _submitting ? null : () => _resolve(selection),
+                            onPressed: _submitting ? null : () => _resolve(selection),
                             child: Text(l10n.retry)),
                       FilledButton.icon(
-                        onPressed: _mediaUrl == null || _submitting
-                            ? null
-                            : _startDownload,
+                        onPressed: _mediaUrl == null || _submitting ? null : _startDownload,
                         icon: _submitting
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
+                                child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.download_rounded),
                         label: Text(l10n.startDownload),
                       ),

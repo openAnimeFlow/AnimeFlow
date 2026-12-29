@@ -3,12 +3,19 @@ import 'dart:io';
 
 import 'package:anime_flow/app/app.dart';
 import 'package:anime_flow/features/download/composition/download_bindings.dart';
+import 'package:anime_flow/features/play/composition/play_overrides.dart';
+import 'package:anime_flow/features/play/infrastructure/player/player_engine_factory.dart';
+import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/recommend/composition/wallpaper_bindings.dart';
-import 'composition/player_bindings.dart';
-import 'composition/video_source_bindings.dart';
 import 'package:anime_flow/app/router/go_app_navigator.dart';
 import 'package:anime_flow/app/router/app_router.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
+import 'package:anime_flow/core/video_source/infrastructure/webview_video_source_session.dart';
+import 'package:anime_flow/core/webview/captcha/infrastructure/webview_captcha_session.dart';
+import 'package:anime_flow/core/webview/video/video_webview_controller_factory.dart';
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
+import 'package:anime_flow/shared/providers/captcha_session_provider.dart';
+import 'package:anime_flow/shared/providers/video_source_provider_factory.dart';
 import 'package:anime_flow/features/app_update/application/app_info_provider.dart';
 import 'package:anime_flow/features/shaders/shaders_controller.dart';
 import 'package:anime_flow/features/subject_episodes/composition/subject_episodes_providers.dart';
@@ -41,8 +48,7 @@ Future<void> bootstrap() async {
     await rebaseIosDownloadPaths(Storage.downloads);
   }
   await restoreDownloadDirectoryAccess();
-  CachedNetworkImageProvider.defaultCacheManager =
-      AnimeImageCacheManager.instance;
+  CachedNetworkImageProvider.defaultCacheManager = AnimeImageCacheManager.instance;
   await DownloadForegroundService.initialize();
   await SelectedFont.initOnStartup();
   appPackageInfo = await PackageInfo.fromPlatform();
@@ -55,8 +61,7 @@ Future<void> bootstrap() async {
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     await windowManager.ensureInitialized();
     final windowOptions = WindowOptions(
-      titleBarStyle:
-          Platform.isWindows ? TitleBarStyle.hidden : TitleBarStyle.normal,
+      titleBarStyle: Platform.isWindows ? TitleBarStyle.hidden : TitleBarStyle.normal,
       minimumSize: Platform.isWindows ? const Size(400, 600) : null,
       center: true,
     );
@@ -70,8 +75,30 @@ Future<void> bootstrap() async {
       retry: (retryCount, error) =>
           ProviderContainer.defaultRetry(retryCount, error, maxRetries: 2),
       overrides: [
-        ...videoSourceOverrides,
-        ...playerOverrides,
+        videoSourceProviderFactoryProvider.overrideWithValue(
+          () => VideoSourceResolver(
+            sessionFactory: () => WebViewVideoSourceSession(
+              controllerFactory: VideoWebviewControllerFactory.getController,
+            ),
+          ),
+        ),
+        captchaSessionFactoryProvider.overrideWithValue(
+          WebviewCaptchaSession.new,
+        ),
+        ...playFeatureOverrides,
+        playerEngineFactoryProvider.overrideWith(
+          (ref) => (
+            kernel, {
+            required adBlocker,
+            required hardwareDecoder,
+          }) =>
+              createNativePlayerEngine(
+                kernel,
+                adBlocker: adBlocker,
+                hardwareDecoder: hardwareDecoder,
+                loadShadersDirectory: () => ref.read(shadersDirectoryProvider.future),
+              ),
+        ),
         ...wallpaperFeatureOverrides,
         ...downloadFeatureOverrides,
         ...subjectEpisodesFeatureOverrides,

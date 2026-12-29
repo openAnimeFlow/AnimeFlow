@@ -11,19 +11,24 @@ import 'package:anime_flow/features/play/presentation/providers/play_dependencie
 import 'package:anime_flow/features/play/presentation/providers/play_session_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/play_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
-import 'package:anime_flow/core/video_source/domain/video_source.dart';
-import 'package:anime_flow/core/video_source/application/video_source_providers.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
+import 'package:anime_flow/shared/providers/video_source_provider_factory.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 export '../../application/video_source_state.dart';
 
 part 'video_source_provider.g.dart';
 
 @Riverpod(dependencies: [Episodes, playExtra, playSession, PlayStateNotifier])
-class VideoSourceNotifier extends _$VideoSourceNotifier
-    with VideoSourceWorkflow {
+class VideoSourceNotifier extends _$VideoSourceNotifier with VideoSourceWorkflow {
+  late IVideoSourceProvider _resolver;
+
   @override
   VideoSourceState build() {
-    ref.onDispose(disposeSearch);
+    final resolver = _resolver = ref.watch(videoSourceProviderFactoryProvider)();
+    ref.onDispose(() {
+      disposeSearch();
+      unawaited(resolver.dispose());
+    });
     return const VideoSourceState();
   }
 
@@ -52,14 +57,13 @@ class VideoSourceNotifier extends _$VideoSourceNotifier
   }
 
   @override
-  PlaySourceRepository get sourceRepository =>
-      ref.read(playSourceRepositoryProvider);
+  PlaySourceRepository get sourceRepository => ref.read(playSourceRepositoryProvider);
 
   @override
   PlayHistoryService get history => ref.read(playHistoryServiceProvider);
 
   @override
-  IVideoSourceProvider get resolver => ref.read(playbackVideoSourceProvider);
+  IVideoSourceProvider get resolver => _resolver;
 
   @override
   LocalVideoFiles get localVideoFiles => ref.read(localVideoFilesProvider);
@@ -75,9 +79,6 @@ class VideoSourceNotifier extends _$VideoSourceNotifier
           );
 
   @override
-  void setPlaybackPhase(PlaybackPhase phase,
-          {PlaybackNotice notice = PlaybackNotice.none}) =>
-      ref
-          .read(playStateProvider.notifier)
-          .setPlaybackPhase(phase, notice: notice);
+  void setPlaybackPhase(PlaybackPhase phase, {PlaybackNotice notice = PlaybackNotice.none}) =>
+      ref.read(playStateProvider.notifier).setPlaybackPhase(phase, notice: notice);
 }

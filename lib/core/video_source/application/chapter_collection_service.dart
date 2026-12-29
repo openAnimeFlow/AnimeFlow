@@ -1,11 +1,18 @@
-import 'package:anime_flow/core/crawler/rule_exceptions.dart';
-import 'package:anime_flow/core/logger/app_log.dart';
-import 'package:anime_flow/shared/models/player/play/video/episode_resources_item.dart';
+import 'package:anime_flow/core/video_source/domain/video_chapter.dart';
 
 /// 一次章节抓取要用的规则。
-typedef ChapterFetcher = Future<List<CrawlerEpisodeResourcesItem>> Function(
+typedef ChapterFetcher = Future<List<VideoChapterLine>> Function(
   String sourceUrl,
 );
+
+/// 单个候选抓取失败时通知调用方记录日志。
+typedef ChapterFailureHandler = void Function(
+  ChapterCandidate candidate,
+  Object error,
+);
+
+/// 哪些异常必须中断整个抓取流程。
+typedef ChapterRethrowPolicy = bool Function(Object error);
 
 /// 搜索命中的一个候选条目。
 class ChapterCandidate {
@@ -20,15 +27,30 @@ class ChapterCandidate {
   final double matchRatio;
 }
 
+/// 候选下的单条线路，可映射为各个 feature 自己的展示模型。
+class CollectedChapterSource {
+  const CollectedChapterSource({
+    required this.subjectsTitle,
+    required this.lineName,
+    required this.episodes,
+    required this.matchRatio,
+  });
+
+  final String subjectsTitle;
+  final String lineName;
+  final List<VideoEpisode> episodes;
+  final double matchRatio;
+}
+
 /// 候选条目的抓取结果。
 class ChapterCollectionResult {
   const ChapterCollectionResult({
-    required this.resources,
+    required this.chapters,
     required this.failedCount,
     this.lastError,
   });
 
-  final List<EpisodeResourcesItem> resources;
+  final List<CollectedChapterSource> chapters;
 
   /// 抓取失败的候选数量（不含中断流程的验证码异常）。
   final int failedCount;
@@ -39,47 +61,46 @@ class ChapterCollectionResult {
   /// 所有候选都失败。
   ///
   /// 这种情况要报错，而不是静默展示成「没有结果」。
-  bool get allFailed => resources.isEmpty && failedCount > 0;
+  bool get allFailed => chapters.isEmpty && failedCount > 0;
 }
 
 /// 逐条抓取候选条目的剧集资源。
 ///
 /// 单个条目失败（详情接口报错、字段缺失导致解析失败等）只跳过该条目，
 /// 不影响其它候选——否则一个异常条目会让整个数据源没有任何结果。
-/// 需要人工验证时直接抛出 [CaptchaRequiredException]，由上层切换验证流程。
+/// 需要中断链路的异常由 [ChapterRethrowPolicy] 判定后直接上抛。
 class ChapterCollectionService {
-  ChapterCollectionService({required ChapterFetcher fetcher})
-      : _fetch = fetcher;
+  const ChapterCollectionService({
+    required ChapterFetcher fetcher,
+    ChapterRethrowPolicy? shouldRethrow,
+    ChapterFailureHandler? onCandidateFailure,
+  })  : _fetch = fetcher,
+        _shouldRethrow = shouldRethrow,
+        _onCandidateFailure = onCandidateFailure;
+
   final ChapterFetcher _fetch;
+  final ChapterRethrowPolicy? _shouldRethrow;
+  final ChapterFailureHandler? _onCandidateFailure;
 
   Future<ChapterCollectionResult> collect({
     required List<ChapterCandidate> candidates,
-    required String websiteName,
     bool Function()? isActive,
   }) async {
-    final resources = <EpisodeResourcesItem>[];
+    final resources = <CollectedChapterSource>[];
     Object? lastError;
     var failedCount = 0;
 
     for (final candidate in candidates) {
       if (isActive != null && !isActive()) break;
 
-      final List<CrawlerEpisodeResourcesItem> chapters;
+      final List<VideoChapterLine> chapters;
       try {
         chapters = await _fetch(candidate.link);
-      } on RuleRequestCancelledException {
-        rethrow;
-      } on CaptchaRequiredException {
-        // 验证码要中断整条链路，不能只跳过当前条目。
-        rethrow;
       } catch (error) {
+        if (_shouldRethrow?.call(error) ?? false) rethrow;
         failedCount++;
         lastError = error;
-        logWarning(
-          'ChapterCollectionService: $websiteName '
-          '获取「${candidate.name}」剧集失败，已跳过',
-          error: error,
-        );
+        _onCandidateFailure?.call(candidate, error);
         continue;
       }
 
@@ -87,10 +108,10 @@ class ChapterCollectionService {
 
       for (final chapter in chapters) {
         resources.add(
-          EpisodeResourcesItem(
-            lineNames: chapter.lineNames,
-            episodes: chapter.episodes,
+          CollectedChapterSource(
             subjectsTitle: candidate.name,
+            lineName: chapter.lineName,
+            episodes: chapter.episodes,
             matchRatio: candidate.matchRatio,
           ),
         );
@@ -98,7 +119,7 @@ class ChapterCollectionService {
     }
 
     return ChapterCollectionResult(
-      resources: resources,
+      chapters: resources,
       failedCount: failedCount,
       lastError: lastError,
     );

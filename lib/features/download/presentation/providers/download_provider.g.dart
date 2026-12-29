@@ -181,7 +181,57 @@ final class VideoSourceResolverPoolProvider extends $FunctionalProvider<
 }
 
 String _$videoSourceResolverPoolHash() =>
-    r'4f59afa10ea0192bad3387b6f1eb6f40c0e93acc';
+    r'71dcab84ad884a641e64653e7723f8515ca75544';
+
+/// 下载资源弹窗内的交互解析，与弹窗生命周期绑定。
+
+@ProviderFor(downloadResourceResolverPool)
+final downloadResourceResolverPoolProvider =
+    DownloadResourceResolverPoolProvider._();
+
+/// 下载资源弹窗内的交互解析，与弹窗生命周期绑定。
+
+final class DownloadResourceResolverPoolProvider extends $FunctionalProvider<
+    IVideoSourceResolverPool,
+    IVideoSourceResolverPool,
+    IVideoSourceResolverPool> with $Provider<IVideoSourceResolverPool> {
+  /// 下载资源弹窗内的交互解析，与弹窗生命周期绑定。
+  DownloadResourceResolverPoolProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'downloadResourceResolverPoolProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$downloadResourceResolverPoolHash();
+
+  @$internal
+  @override
+  $ProviderElement<IVideoSourceResolverPool> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  IVideoSourceResolverPool create(Ref ref) {
+    return downloadResourceResolverPool(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(IVideoSourceResolverPool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<IVideoSourceResolverPool>(value),
+    );
+  }
+}
+
+String _$downloadResourceResolverPoolHash() =>
+    r'd2f1f268425f2d4238a960a56c3f07c18083d00d';
 
 @ProviderFor(DownloadController)
 final downloadControllerProvider = DownloadControllerProvider._();

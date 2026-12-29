@@ -26,7 +26,7 @@ PlaybackPresenceOwner playPresenceOwner(Ref ref) {
 }
 
 /// 在装配处将业务会话连接到路由内的状态和 UI 实现。
-@Riverpod(dependencies: [playExtra, PlayStateNotifier, DanmakuStateNotifier, VideoUiNotifier, Episodes])
+@Riverpod(dependencies: [playExtra, PlayStateNotifier, DanmakuStateNotifier, VideoUiNotifier, Episodes, playPresenceOwner])
 PlaySession playSession(Ref ref) {
   ref.watch(playExtraProvider);
   // 模式变化由下方 ref.listen 处理，不能 watch 重建整个播放会话。

@@ -1,4 +1,3 @@
-import 'package:anime_flow/core/video_source/infrastructure/webview_captcha_session.dart';
 import 'package:anime_flow/features/play/infrastructure/player/native_playback_device.dart';
 import 'package:anime_flow/features/play/infrastructure/source/crawler_source_repository.dart';
 import 'package:anime_flow/features/play/infrastructure/source/native_local_video_files.dart';
@@ -27,9 +26,9 @@ final playFeatureOverrides = [
   playPreferencesProvider.overrideWith((ref) => StoredPlayPreferences()),
   playbackPlatformProvider.overrideWith((ref) => NativePlaybackPlatform()),
   playQueriesProvider.overrideWith((ref) => FlowPlayQueries()),
-  playSourceRepositoryProvider.overrideWith((ref) => CrawlerSourceRepository(ref.watch(sourceRepositoryProvider).getSources)),
+  playSourceRepositoryProvider.overrideWith(
+      (ref) => CrawlerSourceRepository(ref.watch(sourceRepositoryProvider).getSources)),
   playbackDeviceProvider.overrideWith((ref) => NativePlaybackDevice()),
-  captchaSessionFactoryProvider.overrideWith((ref) => WebviewCaptchaSession.new),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
   danmakuFaceModelStoreProvider.overrideWithValue(_faceModel),
   danmakuFaceDetectorFactoryProvider.overrideWithValue(_faceModel.openDetector),
@@ -38,6 +37,6 @@ final playFeatureOverrides = [
     ref.onDispose(converter.dispose);
     return converter;
   }),
-  playerSurfaceProvider.overrideWith((ref) => (surface, fit) =>
-      (surface as PlayerVideoSurface).buildVideoSurface(fit: fit)),
+  playerSurfaceProvider.overrideWith(
+      (ref) => (surface, fit) => (surface as PlayerVideoSurface).buildVideoSurface(fit: fit)),
 ];

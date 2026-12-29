@@ -1,11 +1,11 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/logger/app_log.dart';
 import 'package:anime_flow/core/utils/source_url.dart';
-import 'package:anime_flow/core/video_source/domain/captcha_session.dart';
-import 'package:anime_flow/core/video_source/domain/episode_source_matcher.dart';
-import 'package:anime_flow/core/video_source/domain/selected_video_source.dart';
+import 'package:anime_flow/core/video_source/domain/video_source_catalog.dart';
+import 'package:anime_flow/core/webview/captcha/application/captcha_session.dart';
 import 'package:anime_flow/shared/models/player/play/video/episode_resources_item.dart';
 import 'package:anime_flow/shared/models/player/play/video/resources_item.dart';
+import 'package:anime_flow/shared/models/video_source/selected_video_source.dart';
 import 'package:anime_flow/shared/widgets/animation_network_image.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
@@ -91,18 +91,15 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   late final ScrollController _fallbackScrollController;
   final _websiteScrollController = ScrollController();
 
-  ScrollController get _scrollController =>
-      widget.scrollController ?? _fallbackScrollController;
+  ScrollController get _scrollController => widget.scrollController ?? _fallbackScrollController;
 
   Color get _controlBackgroundColor {
     final theme = Theme.of(context);
     return theme.cardTheme.color ?? theme.colorScheme.surfaceContainerHighest;
   }
 
-  Set<String> get _subjectAliases => widget.subjectAliases
-      .map((alias) => alias.trim())
-      .where((alias) => alias.isNotEmpty)
-      .toSet();
+  Set<String> get _subjectAliases =>
+      widget.subjectAliases.map((alias) => alias.trim()).where((alias) => alias.isNotEmpty).toSet();
 
   @override
   void initState() {
@@ -124,9 +121,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
       final subjectName = widget.subjectName;
       _searchController.text = subjectName;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            widget.subjectName == subjectName &&
-            _searchController.text == subjectName) {
+        if (mounted && widget.subjectName == subjectName && _searchController.text == subjectName) {
           widget.onSearchDraftChanged?.call(subjectName);
         }
       });
@@ -213,9 +208,8 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
             (resource) => resource.websiteName == websiteName,
           );
     final suggestedIndex = widget.selectedWebsiteIndex;
-    final validIndex = suggestedIndex >= 0 && suggestedIndex < dataSource.length
-        ? suggestedIndex
-        : 0;
+    final validIndex =
+        suggestedIndex >= 0 && suggestedIndex < dataSource.length ? suggestedIndex : 0;
     final autoIndex = matchedIndex >= 0 ? matchedIndex : validIndex;
 
     if (_followAutoSelectedWebsite) {
@@ -254,8 +248,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final resources = widget.resources;
-    final selectedIndex =
-        resources.isEmpty ? null : _resolveSelectedWebsiteIndex(resources);
+    final selectedIndex = resources.isEmpty ? null : _resolveSelectedWebsiteIndex(resources);
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
@@ -263,9 +256,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
           16,
           0,
           16,
-          widget.keyboardInsetHandled
-              ? 0
-              : MediaQuery.viewInsetsOf(context).bottom,
+          widget.keyboardInsetHandled ? 0 : MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           spacing: 10,
@@ -378,19 +369,15 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                 style: TextButton.styleFrom(
                   alignment: AlignmentDirectional.centerStart,
                   foregroundColor: colors.onSurface,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   minimumSize: const Size(0, 48),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => select(alias),
                 icon: alias == currentKeyword
-                    ? Icon(Icons.check_rounded,
-                        size: 18, color: colors.primary)
-                    : Icon(Icons.search_rounded,
-                        size: 18, color: colors.onSurfaceVariant),
-                label: Text(alias,
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ? Icon(Icons.check_rounded, size: 18, color: colors.primary)
+                    : Icon(Icons.search_rounded, size: 18, color: colors.onSurfaceVariant),
+                label: Text(alias, maxLines: 2, overflow: TextOverflow.ellipsis),
               ),
           ],
         ),
@@ -471,9 +458,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                         color: _controlBackgroundColor,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: selectedIndex == index
-                              ? colorScheme.primary
-                              : Colors.transparent,
+                          color: selectedIndex == index ? colorScheme.primary : Colors.transparent,
                           width: 2,
                         ),
                       ),
@@ -512,8 +497,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
         child: SizedBox(
           width: 12,
           height: 12,
-          child: CircularProgressIndicator(
-              strokeWidth: 2, color: colorScheme.primary),
+          child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.primary),
         ),
       );
     }
@@ -534,8 +518,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     }
     return Padding(
       padding: const EdgeInsets.only(left: 4),
-      child: Icon(Icons.check_circle_outline,
-          size: 14, color: colorScheme.primary),
+      child: Icon(Icons.check_circle_outline, size: 14, color: colorScheme.primary),
     );
   }
 
@@ -553,9 +536,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
         resource: selectedResource,
         subjectName: widget.subjectName,
         createSession: widget.createCaptchaSession,
-        onVerified: onVerified == null
-            ? () => retry(websiteName)
-            : () => onVerified(websiteName),
+        onVerified: onVerified == null ? () => retry(websiteName) : () => onVerified(websiteName),
         onRetry: () => retry(websiteName),
         keyboardInsetHandled: widget.keyboardInsetHandled,
       );
@@ -588,21 +569,18 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     if (episodeResources.isEmpty) {
       final siteSearchController = _siteSearchControllerFor(selectedResource);
       return _buildResourceStatusView(
-        icon: Icon(Icons.search_off_rounded,
-            size: 44, color: colorScheme.onSurfaceVariant),
+        icon: Icon(Icons.search_off_rounded, size: 44, color: colorScheme.onSurfaceVariant),
         title: l10n.resourceNotFoundForSite(selectedResource.websiteName),
         message: l10n.noPlayableSourceHint,
         action: _buildSiteSearchAction(
           controller: siteSearchController,
-          onSearch: () =>
-              _retrySiteSearch(selectedResource, siteSearchController),
+          onSearch: () => _retrySiteSearch(selectedResource, siteSearchController),
         ),
       );
     }
     final episodeNumber = widget.episodeNumber;
     final lineNames = _buildLineNames(episodeResources);
-    final selectedLineName =
-        lineNames.contains(_selectedLineName) ? _selectedLineName : null;
+    final selectedLineName = lineNames.contains(_selectedLineName) ? _selectedLineName : null;
     final filteredEpisodeResources = _filterResourcesByLine(
       episodeResources,
       selectedLineName,
@@ -611,9 +589,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     final matchedResources = [
       if (episodeNumber != null)
         for (final item in filteredEpisodeResources)
-          if (EpisodeSourceMatcher.findEpisode(item.episodes, episodeNumber) !=
-              null)
-            item,
+          if (EpisodeSourceMatcher.findEpisode(item.episodes, episodeNumber) != null) item,
     ];
     final allCount = filteredEpisodeResources.fold<int>(
       0,
@@ -653,8 +629,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
             ),
           ),
           Expanded(
-            child: episodeNumber == null ||
-                    _sourceEpisodeMode == _SourceEpisodeMode.all
+            child: episodeNumber == null || _sourceEpisodeMode == _SourceEpisodeMode.all
                 ? _buildAllEpisodeSources(
                     episodeResources: filteredEpisodeResources,
                     selectedResource: selectedResource,
@@ -666,8 +641,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                     episodeNumber: episodeNumber,
                     hasExcludedEpisodes: filteredEpisodeResources.any(
                       (item) => item.episodes.any((episode) =>
-                          !EpisodeSourceMatcher.matchesEpisode(
-                              episode, episodeNumber)),
+                          !EpisodeSourceMatcher.matchesEpisode(episode, episodeNumber)),
                     ),
                   ),
           ),
@@ -795,8 +769,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                   for (final item in items)
                     TextButton(
                       style: itemStyle,
-                      onPressed:
-                          item == selectedLineName ? null : () => select(item),
+                      onPressed: item == selectedLineName ? null : () => select(item),
                       child: Row(
                         children: [
                           Icon(
@@ -891,9 +864,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
           color: colorScheme.onSurfaceVariant,
         ),
         title: l10n.noPlayableSourceForEpisode,
-        message: hasExcludedEpisodes
-            ? l10n.episodeNotInResultsHint
-            : l10n.episodeNoSourceHint,
+        message: hasExcludedEpisodes ? l10n.episodeNotInResultsHint : l10n.episodeNoSourceHint,
       );
     }
 
@@ -931,8 +902,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
       return item.episodes.map((ep) => (resource: item, episode: ep));
     }).toList(growable: false);
     expandedItems.sort((a, b) {
-      final sortCompare =
-          a.episode.episodeSort.compareTo(b.episode.episodeSort);
+      final sortCompare = a.episode.episodeSort.compareTo(b.episode.episodeSort);
       if (sortCompare != 0) {
         return _sortDescending ? -sortCompare : sortCompare;
       }
@@ -1012,8 +982,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                     Text(
                       message,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                       textAlign: TextAlign.center,
                     ),
@@ -1109,11 +1078,8 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
         fillColor: _controlBackgroundColor,
         hintText: l10n.manualSearchResource,
         isDense: true,
-        border: openMenu == null
-            ? const OutlineInputBorder()
-            : InputBorder.none,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: openMenu == null ? const OutlineInputBorder() : InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         suffixIconConstraints: openMenu == null
             ? null
             : const BoxConstraints(
@@ -1164,13 +1130,11 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
   }
 
   /// 线路名与资源标题是否与已选资源一致。
-  bool _isSameSourceMeta(
-      EpisodeResourcesItem item, SelectedVideoSource source) {
+  bool _isSameSourceMeta(EpisodeResourcesItem item, SelectedVideoSource source) {
     if (source.lineName.isNotEmpty && source.lineName != item.lineNames) {
       return false;
     }
-    if (source.resourceTitle.isNotEmpty &&
-        source.resourceTitle != item.subjectsTitle) {
+    if (source.resourceTitle.isNotEmpty && source.resourceTitle != item.subjectsTitle) {
       return false;
     }
     return true;
@@ -1194,8 +1158,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
     var fallbackIndex = -1;
     for (var index = 0; index < length; index++) {
       final episode = episodeAt(index);
-      if (episodeNumber != null &&
-          !EpisodeSourceMatcher.matchesEpisode(episode, episodeNumber)) {
+      if (episodeNumber != null && !EpisodeSourceMatcher.matchesEpisode(episode, episodeNumber)) {
         continue;
       }
       if (resolveSourceUrl(baseUrl, episode.like) != source.videoUrl) {
@@ -1223,9 +1186,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: isSelected
-            ? Border.all(width: 2.5, color: colorScheme.primary)
-            : null,
+        border: isSelected ? Border.all(width: 2.5, color: colorScheme.primary) : null,
       ),
       child: Card.filled(
         color: _controlBackgroundColor,
@@ -1303,8 +1264,7 @@ class _VideoSourceDialogState extends State<VideoSourceDialog> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          Icon(Icons.link,
-                              size: 16, color: colorScheme.onSurfaceVariant),
+                          Icon(Icons.link, size: 16, color: colorScheme.onSurfaceVariant),
                         ],
                       ),
                     ),

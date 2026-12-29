@@ -1,6 +1,6 @@
 import 'package:anime_flow/shared/models/player/play/video/captcha_challenge.dart';
-import 'package:anime_flow/shared/models/player/play/video/episode_resources_item.dart';
 import 'package:anime_flow/shared/models/player/play/video/search_resources_item.dart';
+import 'package:anime_flow/core/video_source/domain/video_chapter.dart';
 
 abstract interface class PlayWebsite {
   String get name;
@@ -9,7 +9,7 @@ abstract interface class PlayWebsite {
   String get searchUrl;
   CaptchaChallenge get antiCrawlerConfig;
   Future<List<SearchResourcesItem>> search(String keyword);
-  Future<List<CrawlerEpisodeResourcesItem>> chapters(String link);
+  Future<List<VideoChapterLine>> chapters(String link);
 }
 
 abstract interface class PlaySourceRepository {

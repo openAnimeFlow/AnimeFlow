@@ -18,6 +18,9 @@ import 'package:anime_flow/features/play/presentation/providers/danmaku_state_pr
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_source_provider.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_ui_provider.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
+import 'package:anime_flow/core/video_source/domain/video_source.dart';
+import 'package:anime_flow/shared/providers/video_source_provider_factory.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,22 +41,29 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late ProviderContainer root;
   late List<_Engine> engines;
+  late List<_Resolver> resolvers;
   setUpAll(() => Storage.setting = _Settings());
 
   setUp(() {
     // 本测试只验证 Provider 生命周期，不调用原生音量和亮度接口。
     debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     engines = [];
+    resolvers = [];
     root = ProviderContainer(overrides: [
       ...playFeatureOverrides,
       ...subjectEpisodesFeatureOverrides,
-      playerEngineFactoryProvider.overrideWithValue((kernel,
-          {required adBlocker, required hardwareDecoder}) {
+      playerEngineFactoryProvider
+          .overrideWithValue((kernel, {required adBlocker, required hardwareDecoder}) {
         final engine = _Engine(kernel);
         engines.add(engine);
         return engine;
       }),
       videoUiProvider.overrideWith(_VideoUi.new),
+      videoSourceProviderFactoryProvider.overrideWithValue(() {
+        final resolver = _Resolver();
+        resolvers.add(resolver);
+        return resolver;
+      }),
     ]);
   });
   tearDown(() {
@@ -78,15 +88,15 @@ void main() {
     return container;
   }
 
-  test('page subscriptions retain hidden playback and release the whole chain',
-      () async {
+  test('page subscriptions retain hidden playback and release the whole chain', () async {
     final container = route(1);
-    final sourceOwner =
-        container.listen(videoSourceProvider.notifier, (_, __) {});
+    final sourceOwner = container.listen(videoSourceProvider.notifier, (_, __) {});
     final sessionOwner = container.listen(playSessionProvider, (_, __) {});
     final session = sessionOwner.read();
     final source = sourceOwner.read();
     final ui = container.listen(playStateProvider, (_, __) {});
+    expect(resolvers, hasLength(1));
+    expect(resolvers.single.disposeCount, 0);
     await container.read(episodesProvider.future);
     container.read(playStateProvider.notifier).setRate(1.5);
     container.read(videoUiProvider.notifier).hideControlsUi();
@@ -104,6 +114,7 @@ void main() {
     sourceOwner.close();
     await container.pump();
     expect(container.read(videoSourceProvider.exists), isFalse);
+    expect(resolvers.single.disposeCount, 1);
     expect(engines.single.disposed.isCompleted, isFalse);
 
     sessionOwner.close();
@@ -118,8 +129,7 @@ void main() {
     expect(engines.single.disposeCount, 1);
   });
 
-  test('completion advances an offline episode and stops at the last one',
-      () async {
+  test('completion advances an offline episode and stops at the last one', () async {
     FlutterSecureStorage.setMockInitialValues({});
     Storage.playHistory = _EmptyHistory();
     final container = route(1, episodes: [
@@ -145,8 +155,8 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = originalPlatform);
 
     Future<void> completeEpisode() async {
-      final completed = session.playbackCoordinator.events
-          .firstWhere((event) => event is PlayerCompleted);
+      final completed =
+          session.playbackCoordinator.events.firstWhere((event) => event is PlayerCompleted);
       engines.single.eventController.add(const PlayerCompleted());
       await completed;
       await container.pump();
@@ -159,8 +169,7 @@ void main() {
     expect(container.read(episodesProvider).requireValue.episodeId, 102);
   });
 
-  test('disposing an old playback route preserves the next route session',
-      () async {
+  test('disposing an old playback route preserves the next route session', () async {
     final oldRoute = route(1);
     final newRoute = route(2);
     oldRoute.listen(playSessionProvider, (_, __) {});
@@ -209,6 +218,21 @@ class _Engine implements PlayerEngine {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Resolver implements IVideoSourceProvider {
+  int disposeCount = 0;
+
+  @override
+  void cancel() {}
+
+  @override
+  Future<void> dispose() async {
+    disposeCount++;
+  }
+
+  @override
+  Future<VideoSource> resolve(VideoSourceResolveRequest request) => throw UnimplementedError();
 }
 
 class _Settings implements Box<dynamic> {

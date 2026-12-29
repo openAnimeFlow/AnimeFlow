@@ -13,8 +13,9 @@ import 'package:anime_flow/features/download/application/download_danmaku_servic
 import 'package:anime_flow/features/download/infrastructure/download_foreground_service.dart';
 import 'package:anime_flow/features/download/application/download_manager.dart';
 import 'package:anime_flow/features/download/application/video_source_resolver_pool.dart';
-import 'package:anime_flow/core/video_source/application/video_source_providers.dart';
+import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
+import 'package:anime_flow/shared/providers/video_source_provider_factory.dart';
 import 'package:anime_flow/features/download/domain/download_episode.dart';
 import 'package:anime_flow/features/download/domain/download_record.dart';
 import 'package:anime_flow/features/download/domain/download_status.dart';
@@ -125,8 +126,21 @@ IDownloadDanmakuService downloadDanmakuService(Ref ref) {
 
 @Riverpod(keepAlive: true)
 IVideoSourceResolverPool videoSourceResolverPool(Ref ref) {
+  // 下载任务可能跨页面继续执行，但空闲时不应保留原生 WebView。
   final pool = VideoSourceResolverPool(
-      providerFactory: ref.watch(videoSourceProviderFactoryProvider));
+    providerFactory: ref.watch(videoSourceProviderFactoryProvider),
+    retainWorkers: false,
+  );
+  ref.onDispose(() => unawaited(pool.dispose()));
+  return pool;
+}
+
+/// 下载资源弹窗内的交互解析，与弹窗生命周期绑定。
+@Riverpod(keepAlive: false)
+IVideoSourceResolverPool downloadResourceResolverPool(Ref ref) {
+  final pool = VideoSourceResolverPool(
+    providerFactory: ref.watch(videoSourceProviderFactoryProvider),
+  );
   ref.onDispose(() => unawaited(pool.dispose()));
   return pool;
 }
@@ -175,8 +189,7 @@ class DownloadController extends _$DownloadController {
           createdAt: DateTime.now(),
         );
 
-    if (record.subjectCover.trim().isEmpty &&
-        params.subjectCover.trim().isNotEmpty) {
+    if (record.subjectCover.trim().isEmpty && params.subjectCover.trim().isNotEmpty) {
       record.subjectCover = params.subjectCover;
     }
 
@@ -185,8 +198,7 @@ class DownloadController extends _$DownloadController {
       params.episodeUrl,
     );
     final taskKey = _taskKey(params.recordKey, normalizedEpisodeUrl);
-    _downloadDanmakuByTask[taskKey] =
-        params.downloadDanmaku ?? _downloadDanmakuEnabled;
+    _downloadDanmakuByTask[taskKey] = params.downloadDanmaku ?? _downloadDanmakuEnabled;
     final existing = record.episodes[normalizedEpisodeUrl];
     final episode = existing ??
         DownloadEpisode(
@@ -269,8 +281,7 @@ class DownloadController extends _$DownloadController {
     final activeEpisodes = [
       for (final record in repository.getAllRecords())
         for (final episode in record.episodes.values)
-          if (DownloadStatus.isActive(episode.status))
-            (record.key, episode.episodeUrl),
+          if (DownloadStatus.isActive(episode.status)) (record.key, episode.episodeUrl),
     ];
     for (final (recordKey, episodeUrl) in activeEpisodes) {
       await pause(recordKey, episodeUrl);
@@ -320,9 +331,8 @@ class DownloadController extends _$DownloadController {
   }
 
   Future<void> downloadDanmaku(String recordKey, String episodeUrl) async {
-    final episode = ref
-        .read(downloadRepositoryProvider)
-        .getEpisodeByRecordKey(recordKey, episodeUrl);
+    final episode =
+        ref.read(downloadRepositoryProvider).getEpisodeByRecordKey(recordKey, episodeUrl);
     if (episode == null || episode.status != DownloadStatus.completed) {
       return;
     }
@@ -341,8 +351,7 @@ class DownloadController extends _$DownloadController {
     bool force = false,
   }) async {
     final taskKey = _taskKey(recordKey, episodeUrl);
-    final shouldDownload =
-        force || (_downloadDanmakuByTask[taskKey] ?? _downloadDanmakuEnabled);
+    final shouldDownload = force || (_downloadDanmakuByTask[taskKey] ?? _downloadDanmakuEnabled);
     if (!shouldDownload || (episode.danmakuDownloaded && !force)) {
       _downloadDanmakuByTask.remove(taskKey);
       return;
@@ -427,8 +436,7 @@ class DownloadController extends _$DownloadController {
       return '';
     }
     try {
-      final cookies =
-          await CookieManager.instance.getJar(name).loadForRequest(uri);
+      final cookies = await CookieManager.instance.getJar(name).loadForRequest(uri);
       return cookies.map((cookie) => '${cookie.name}=${cookie.value}').join(
             '; ',
           );
@@ -496,9 +504,8 @@ class DownloadController extends _$DownloadController {
   }) {
     final episodes = records.expand((record) => record.episodes.values);
     final totalTasks = episodes.length;
-    final completedTasks = episodes
-        .where((episode) => episode.status == DownloadStatus.completed)
-        .length;
+    final completedTasks =
+        episodes.where((episode) => episode.status == DownloadStatus.completed).length;
     return DownloadState(
       records: records,
       currentSpeed: speed ?? 0,

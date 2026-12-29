@@ -1,3 +1,5 @@
+import 'package:anime_flow/core/video_source/domain/video_chapter.dart';
+
 class CrawlerEpisodeResourcesItem {
   final String lineNames;
   final List<Episode> episodes;
@@ -48,11 +50,11 @@ class EpisodeResourcesItem {
   }
 }
 
-class Episode {
-  final int episodeSort;
+class Episode extends VideoEpisode {
   final String like;
 
-  Episode({required this.episodeSort, required this.like});
+  Episode({required super.episodeSort, required this.like})
+      : super(url: like);
 
   @override
   String toString() {

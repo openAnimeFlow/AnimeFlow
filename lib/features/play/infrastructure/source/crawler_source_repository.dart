@@ -1,7 +1,7 @@
 import 'package:anime_flow/features/play/domain/play_source_repository.dart';
 import 'package:anime_flow/shared/models/player/play/video/captcha_challenge.dart';
-import 'package:anime_flow/shared/models/player/play/video/episode_resources_item.dart';
 import 'package:anime_flow/shared/models/player/play/video/search_resources_item.dart';
+import 'package:anime_flow/core/video_source/domain/video_chapter.dart';
 import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
 import 'package:anime_flow/core/crawler/rule_engine.dart';
 import 'package:anime_flow/core/crawler/cookie_manager.dart';
@@ -39,6 +39,20 @@ class _Website implements PlayWebsite {
   Future<List<SearchResourcesItem>> search(String keyword) =>
       engine.search(keyword: keyword, config: config);
   @override
-  Future<List<CrawlerEpisodeResourcesItem>> chapters(String link) =>
-      engine.fetchEpisodeResources(sourceUrl: link, config: config);
+  Future<List<VideoChapterLine>> chapters(String link) async {
+    final chapters = await engine.fetchEpisodeResources(sourceUrl: link, config: config);
+    return [
+      for (final chapter in chapters)
+        VideoChapterLine(
+          lineName: chapter.lineNames,
+          episodes: [
+            for (final episode in chapter.episodes)
+              VideoEpisode(
+                episodeSort: episode.episodeSort,
+                url: episode.like,
+              ),
+          ],
+        ),
+    ];
+  }
 }

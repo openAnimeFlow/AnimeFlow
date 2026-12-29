@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:anime_flow/core/video_source/domain/captcha_session.dart';
+import 'package:anime_flow/core/webview/captcha/application/captcha_session.dart';
 import 'package:anime_flow/core/webview/captcha/captcha_webview_factory.dart';
 import 'package:anime_flow/core/crawler/cookie_manager.dart';
 import 'package:anime_flow/core/webview/captcha/captcha_webview_controller.dart';
@@ -66,8 +66,7 @@ class WebviewCaptchaSession implements CaptchaSession {
   /// [captchaXpath] 验证码图片元素的 XPath
   /// [inputXpath] 可选，验证码输入框的 XPath。如果提供，会在检测验证码前先触发输入框的 focus 事件
   @override
-  Future<void> loadForCaptcha(String url, String captchaXpath,
-      {String? inputXpath}) async {
+  Future<void> loadForCaptcha(String url, String captchaXpath, {String? inputXpath}) async {
     _pageUrl = url;
     await _ensureInitialized();
     if (_disposed || _controller == null) return;
@@ -87,8 +86,7 @@ class WebviewCaptchaSession implements CaptchaSession {
   /// 验证码提交错误后重新加载当前搜索页，以获取新图片
   /// 会取消 [submitCaptcha] 期间注册的「验证码消失」监听，避免重载过程中误触发成功回调。
   @override
-  Future<void> reloadCaptchaImage(String captchaXpath,
-      {String? inputXpath}) async {
+  Future<void> reloadCaptchaImage(String captchaXpath, {String? inputXpath}) async {
     if (_disposed || _controller == null || _pageUrl.isEmpty) return;
     _disappearedSub?.cancel();
     _disappearedSub = null;
@@ -127,10 +125,8 @@ class WebviewCaptchaSession implements CaptchaSession {
       final cookieString = await _controller!.getCookieString(_pageUrl);
       LiggLogger().i('[CaptchaProvider] Captured cookies: $cookieString');
       if (cookieString.isNotEmpty) {
-        await CookieManager.instance
-            .saveFromWebView(pluginName, _pageUrl, cookieString);
-        LiggLogger()
-            .i('[CaptchaProvider] Cookies saved for plugin: $pluginName');
+        await CookieManager.instance.saveFromWebView(pluginName, _pageUrl, cookieString);
+        LiggLogger().i('[CaptchaProvider] Cookies saved for plugin: $pluginName');
       }
       await _controller!.unloadPage();
       onVerified();
@@ -140,8 +136,7 @@ class WebviewCaptchaSession implements CaptchaSession {
     _disappearedSub = _controller!.onCaptchaDisappeared.listen((_) {
       onDisappeared();
     });
-    await _controller!
-        .submitCaptchaInteract(captchaCode, inputXpath, buttonXpath);
+    await _controller!.submitCaptchaInteract(captchaCode, inputXpath, buttonXpath);
   }
 
   /// 加载页面并自动点击验证按钮
@@ -168,13 +163,10 @@ class WebviewCaptchaSession implements CaptchaSession {
       handled = true;
       _disappearedSub?.cancel();
       final cookieString = await _controller!.getCookieString(_pageUrl);
-      LiggLogger()
-          .i('[CaptchaProvider] (type2) Captured cookies: $cookieString');
+      LiggLogger().i('[CaptchaProvider] (type2) Captured cookies: $cookieString');
       if (cookieString.isNotEmpty) {
-        await CookieManager.instance
-            .saveFromWebView(pluginName, _pageUrl, cookieString);
-        LiggLogger().i(
-            '[CaptchaProvider] (type2) Cookies saved for plugin: $pluginName');
+        await CookieManager.instance.saveFromWebView(pluginName, _pageUrl, cookieString);
+        LiggLogger().i('[CaptchaProvider] (type2) Cookies saved for plugin: $pluginName');
       }
       await _controller!.unloadPage();
       onVerified();
@@ -186,8 +178,7 @@ class WebviewCaptchaSession implements CaptchaSession {
     });
 
     await _controller!.loadPageForButtonClick(url, buttonXpath);
-    LiggLogger()
-        .i('[CaptchaProvider] (type2) Page loading for button click: $url');
+    LiggLogger().i('[CaptchaProvider] (type2) Page loading for button click: $url');
   }
 
   /// 保存 Cookie 并取消加载页面
@@ -200,13 +191,10 @@ class WebviewCaptchaSession implements CaptchaSession {
     final controller = _controller;
     if (controller == null || _pageUrl.isEmpty) return;
     final cookieString = await controller.getCookieString(_pageUrl);
-    LiggLogger()
-        .i('[CaptchaProvider] Captured cookies on cancel: $cookieString');
+    LiggLogger().i('[CaptchaProvider] Captured cookies on cancel: $cookieString');
     if (cookieString.isNotEmpty) {
-      await CookieManager.instance
-          .saveFromWebView(pluginName, _pageUrl, cookieString);
-      LiggLogger().i(
-          '[CaptchaProvider] Cookies saved on cancel for plugin: $pluginName');
+      await CookieManager.instance.saveFromWebView(pluginName, _pageUrl, cookieString);
+      LiggLogger().i('[CaptchaProvider] Cookies saved on cancel for plugin: $pluginName');
     }
     await controller.unloadPage();
   }

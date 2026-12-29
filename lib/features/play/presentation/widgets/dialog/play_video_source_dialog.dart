@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/logger/app_log.dart';
-import 'package:anime_flow/core/video_source/domain/selected_video_source.dart';
 import 'package:anime_flow/features/play/domain/play_source_selection.dart';
 import 'package:anime_flow/features/play/presentation/providers/episodes_provider.dart';
-import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/play/presentation/providers/video_source_provider.dart';
+import 'package:anime_flow/shared/models/video_source/selected_video_source.dart';
+import 'package:anime_flow/shared/providers/captcha_session_provider.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:anime_flow/shared/widgets/video_source/video_source_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,8 +27,7 @@ class PlayVideoSourceDialog extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
 
   @override
-  ConsumerState<PlayVideoSourceDialog> createState() =>
-      _PlayVideoSourceDialogState();
+  ConsumerState<PlayVideoSourceDialog> createState() => _PlayVideoSourceDialogState();
 }
 
 class _PlayVideoSourceDialogState extends ConsumerState<PlayVideoSourceDialog> {
@@ -83,11 +82,8 @@ class _PlayVideoSourceDialogState extends ConsumerState<PlayVideoSourceDialog> {
       scrollController: widget.scrollController,
       closeOnSelection: false,
       sourceAction: IconButton(
-        tooltip: _pickingLocalVideo
-            ? l10n.preparingLocalVideo
-            : l10n.chooseLocalVideo,
-        onPressed:
-            _pickingLocalVideo || episodeIndex <= 0 ? null : _pickLocalVideo,
+        tooltip: _pickingLocalVideo ? l10n.preparingLocalVideo : l10n.chooseLocalVideo,
+        onPressed: _pickingLocalVideo || episodeIndex <= 0 ? null : _pickLocalVideo,
         icon: _pickingLocalVideo
             ? SizedBox.square(
                 dimension: 18,
@@ -102,15 +98,14 @@ class _PlayVideoSourceDialogState extends ConsumerState<PlayVideoSourceDialog> {
       onWebsiteSelected: controller.setSelectedWebsiteIndex,
       onSearch: (keyword) => controller.initResources(
         keyword,
-        preserveCurrentPlayback:
-            ref.read(videoSourceProvider).hasSelectedSource,
+        preserveCurrentPlayback: ref.read(videoSourceProvider).hasSelectedSource,
       ),
       onRetry: (websiteName, {keyword}) {
         if (controller.active) {
           unawaited(controller.retryResources(websiteName, keyword: keyword));
         }
       },
-      createCaptchaSession: () => ref.read(captchaSessionFactoryProvider)(),
+      createCaptchaSession: ref.read(captchaSessionFactoryProvider),
       onCaptchaVerified: (websiteName) {
         controller.markCaptchaVerified(websiteName);
         unawaited(Future<void>.delayed(const Duration(seconds: 3), () async {

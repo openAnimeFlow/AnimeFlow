@@ -2,9 +2,12 @@ import 'package:anime_flow/core/crawler/captcha_page_url.dart';
 import 'package:anime_flow/core/crawler/cookie_manager.dart';
 import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
 import 'package:anime_flow/core/crawler/rule_engine.dart';
+import 'package:anime_flow/core/logger/app_log.dart';
 import 'package:anime_flow/core/video_source/application/chapter_collection_service.dart';
 import 'package:anime_flow/core/video_source/application/search_result_rank_service.dart';
+import 'package:anime_flow/core/video_source/domain/video_chapter.dart';
 import 'package:anime_flow/shared/models/player/play/video/resources_item.dart';
+import 'package:anime_flow/shared/models/player/play/video/video_source_presentation_adapter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 
@@ -68,8 +71,7 @@ class DownloadResourceSearch extends ChangeNotifier {
         }
       }
 
-      await Future.wait(
-          List.generate(configs.length.clamp(0, 5), (_) => worker()));
+      await Future.wait(List.generate(configs.length.clamp(0, 5), (_) => worker()));
     } catch (failure) {
       if (!_current(generation)) return;
       error = failure;
@@ -88,9 +90,7 @@ class DownloadResourceSearch extends ChangeNotifier {
       final query = keyword?.trim();
       await _searchWebsite(
           config,
-          query != null && query.isNotEmpty
-              ? query
-              : _siteKeywords[name] ?? this.keyword,
+          query != null && query.isNotEmpty ? query : _siteKeywords[name] ?? this.keyword,
           _generation);
       return;
     }
@@ -98,8 +98,7 @@ class DownloadResourceSearch extends ChangeNotifier {
 
   bool _current(int generation) => !_disposed && generation == _generation;
 
-  Future<void> _searchWebsite(
-      CrawlConfigItem config, String query, int generation) async {
+  Future<void> _searchWebsite(CrawlConfigItem config, String query, int generation) async {
     if (!_current(generation)) return;
     _cancellations.remove(config.name)?.cancel();
     final cancellation = CancelToken();
@@ -108,9 +107,7 @@ class DownloadResourceSearch extends ChangeNotifier {
     _requests[config.name] = token;
     _siteKeywords[config.name] = query;
     bool current() =>
-        _current(generation) &&
-        _requests[config.name] == token &&
-        !cancellation.isCancelled;
+        _current(generation) && _requests[config.name] == token && !cancellation.isCancelled;
     void update(ResourcesItem Function(ResourcesItem) change) {
       if (!current()) return;
       resources = [
@@ -129,8 +126,7 @@ class DownloadResourceSearch extends ChangeNotifier {
     try {
       final searchUrl = renderKeywordUrl(captchaPageTemplate(config), query);
       if (config.antiCrawlerConfig.enabled &&
-          !await CookieManager.instance
-              .hasUsableCookies(config.name, searchUrl)) {
+          !await CookieManager.instance.hasUsableCookies(config.name, searchUrl)) {
         throw CaptchaRequiredException(config.name);
       }
       if (!current()) return;
@@ -147,27 +143,48 @@ class DownloadResourceSearch extends ChangeNotifier {
       ).rankInIsolate(names: results.map((item) => item.name).toList());
       if (!current()) return;
       final collection = await ChapterCollectionService(
-        fetcher: (url) => _engine.fetchEpisodeResources(
-          sourceUrl: url,
-          config: config,
-          cancelToken: cancellation,
-        ),
+        fetcher: (url) async {
+          final chapters = await _engine.fetchEpisodeResources(
+            sourceUrl: url,
+            config: config,
+            cancelToken: cancellation,
+          );
+          return [
+            for (final chapter in chapters)
+              VideoChapterLine(
+                lineName: chapter.lineNames,
+                episodes: [
+                  for (final episode in chapter.episodes)
+                    VideoEpisode(
+                      episodeSort: episode.episodeSort,
+                      url: episode.like,
+                    ),
+                ],
+              ),
+          ];
+        },
+        shouldRethrow: (error) =>
+            error is RuleRequestCancelledException || error is CaptchaRequiredException,
+        onCandidateFailure: (candidate, error) {
+          logWarning(
+            'DownloadResourceSearch: ${config.name} '
+            '获取「${candidate.name}」剧集失败，已跳过',
+            error: error,
+          );
+        },
       ).collect(
         candidates: [
           for (final i in ranked.indices.take(5))
             ChapterCandidate(
-                name: results[i].name,
-                link: results[i].link,
-                matchRatio: ranked.matchRatios[i])
+                name: results[i].name, link: results[i].link, matchRatio: ranked.matchRatios[i])
         ],
-        websiteName: config.name,
         isActive: current,
       );
       if (collection.allFailed) {
         throw ChapterErrorException(config.name, cause: collection.lastError);
       }
       update((item) => item.copyWith(
-          isLoading: false, episodeResources: collection.resources));
+          isLoading: false, episodeResources: collection.chapters.toEpisodeResourcesItems()));
     } on RuleRequestCancelledException {
       // 关闭、重新搜索和单站重试都属于主动取消，不展示为请求失败。
       return;
@@ -176,8 +193,7 @@ class DownloadResourceSearch extends ChangeNotifier {
     } on NoResultException {
       update((item) => item.copyWith(isLoading: false));
     } catch (failure) {
-      update((item) =>
-          item.copyWith(isLoading: false, errorMessage: failure.toString()));
+      update((item) => item.copyWith(isLoading: false, errorMessage: failure.toString()));
     } finally {
       if (identical(_cancellations[config.name], cancellation)) {
         _cancellations.remove(config.name);

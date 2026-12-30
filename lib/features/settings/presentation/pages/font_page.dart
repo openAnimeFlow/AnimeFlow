@@ -7,7 +7,7 @@ import 'package:anime_flow/shared/models/font_item.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/rules_mirror.dart';
 import 'package:anime_flow/features/settings/presentation/providers/font_provider.dart';
-import 'package:anime_flow/features/settings/presentation/widgets/download_mirror_menu.dart';
+import 'package:anime_flow/shared/widgets/download_mirror_menu.dart';
 import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/core/utils/system_util.dart';
 import 'package:anime_flow/core/utils/utils.dart';

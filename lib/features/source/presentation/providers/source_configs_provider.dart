@@ -1,5 +1,5 @@
-import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
+import 'package:anime_flow/features/source/domain/source_store.dart';
+import 'package:anime_flow/features/source/presentation/providers/source_dependencies.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'source_configs_provider.g.dart';
@@ -7,23 +7,17 @@ part 'source_configs_provider.g.dart';
 @riverpod
 class SourceConfigs extends _$SourceConfigs {
   @override
-  Future<List<CrawlConfigItem>> build() async {
-    final repository = ref.watch(sourceRepositoryProvider);
+  Future<List<SourceInfo>> build() async {
+    final service = ref.watch(sourceServiceProvider);
 
-    final listenable = repository.listenable;
-
-    void onChanged() {
-      if (!ref.mounted) return;
+    final unsubscribe = service.onChanged(() {
       Future<void>.microtask(() {
-        if (!ref.mounted) return;
-        ref.invalidateSelf();
+        if (ref.mounted) ref.invalidateSelf();
       });
-    }
+    });
+    ref.onDispose(unsubscribe);
 
-    listenable.addListener(onChanged);
-    ref.onDispose(() => listenable.removeListener(onChanged));
-
-    return repository.getSources();
+    return service.listSources();
   }
 
   void reorder(int oldIndex, int newIndex) {

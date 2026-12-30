@@ -9,7 +9,7 @@ import 'package:anime_flow/features/play/presentation/providers/danmaku_state_pr
 import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/settings/presentation/providers/setting_provider.dart';
 import 'package:anime_flow/features/settings/presentation/providers/font_provider.dart';
-import 'package:anime_flow/features/settings/presentation/widgets/download_mirror_menu.dart';
+import 'package:anime_flow/shared/widgets/download_mirror_menu.dart';
 import 'package:anime_flow/shared/models/font_item.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';

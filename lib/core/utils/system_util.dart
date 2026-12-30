@@ -71,6 +71,9 @@ class SystemUtil {
     }
   }
 
+  static Future<void> closeApplication() =>
+      isDesktop ? windowManager.close() : SystemNavigator.pop();
+
   /// 判断是否为桌面端
   static bool get isDesktop {
     return defaultTargetPlatform == TargetPlatform.linux ||

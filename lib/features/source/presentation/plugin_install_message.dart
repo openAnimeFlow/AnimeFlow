@@ -1,5 +1,5 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
-import 'package:anime_flow/features/source/data/repositories/source_repository.dart';
+import 'package:anime_flow/features/source/domain/plugin_install_failure.dart';
 
 /// 把规则下载/更新失败转成用户可读的文案。
 ///

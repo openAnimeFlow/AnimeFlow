@@ -1,5 +1,10 @@
 import 'dart:io' show Platform;
 
+import 'package:anime_flow/app/app_version.dart';
+import 'package:anime_flow/features/auth/presentation/account_login_form.dart';
+import 'package:anime_flow/features/onboarding/presentation/onboarding_page.dart';
+import 'package:anime_flow/features/source/source_ui.dart';
+
 import 'package:anime_flow/features/shell/presentation/widgets/android_exit_scope.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/startup_page.dart';
@@ -76,7 +81,10 @@ class MainShellRoute extends StatefulShellRouteData {
     GoRouterState state,
     StatefulNavigationShell navigationShell,
   ) {
-    final page = AppShellPage(navigationShell: navigationShell);
+    final shell = AppShellPage(navigationShell: navigationShell);
+    final page = AppSettings.onboardingComplete
+        ? AppVersionUpdateListener(child: shell)
+        : shell;
     if (!Platform.isAndroid || ModalRoute.isFirstOf(context) != true) {
       return page;
     }
@@ -437,6 +445,22 @@ class FavoriteWallpapersRoute extends GoRouteData
       const FavoriteWallpapersPage();
 }
 
+@TypedGoRoute<WelcomeRoute>(path: '/welcome')
+class WelcomeRoute extends GoRouteData with $WelcomeRoute {
+  const WelcomeRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => OnboardingPage(
+    rules: const RulePicker(),
+    loginBuilder: (onSubmitting) =>
+        AccountLoginForm(showHeading: false, onSubmitting: onSubmitting),
+    onFinish: () async {
+      await AppSettings.completeOnboarding();
+      if (context.mounted) context.go(_startupLocation);
+    },
+  );
+}
+
 @TypedGoRoute<ImagePreviewRoute>(path: '/image-preview')
 class ImagePreviewRoute extends GoRouteData with $ImagePreviewRoute {
   const ImagePreviewRoute({required this.$extra});
@@ -466,19 +490,28 @@ class ImagePreviewRoute extends GoRouteData with $ImagePreviewRoute {
 // =====================================================================
 // GoRouter 实例
 // =====================================================================
+String get _startupLocation => switch (AppSettings.startupPage) {
+      StartupPage.recommend => const RecommendRoute().location,
+      StartupPage.ranking => const RankingRoute().location,
+      StartupPage.user => const UserRoute().location,
+    };
+
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   observers: [BotToastNavigatorObserver(), appRouteObserver],
-  initialLocation: switch (AppSettings.startupPage) {
-    StartupPage.recommend => const RecommendRoute().location,
-    StartupPage.ranking => const RankingRoute().location,
-    StartupPage.user => const UserRoute().location,
-  },
+  initialLocation:
+      AppSettings.onboardingComplete ? _startupLocation : const WelcomeRoute().location,
   redirect: (context, state) {
     final uri = state.uri;
     if (isOAuthAppCallbackUri(uri)) {
       final q = uri.hasQuery ? '?${uri.query}' : '';
       return '/oauth/callback$q';
+    }
+    if (state.matchedLocation == const WelcomeRoute().location && AppSettings.onboardingComplete) {
+      return _startupLocation;
+    }
+    if (!AppSettings.onboardingComplete && state.matchedLocation == const UserRoute().location) {
+      return const WelcomeRoute().location;
     }
     return null;
   },

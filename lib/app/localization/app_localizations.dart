@@ -96,6 +96,12 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
   ];
 
+  /// No description provided for @introExit.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'退出'**
+  String get introExit;
+
   /// No description provided for @upscaleTitle.
   ///
   /// In zh_Hans, this message translates to:
@@ -3237,7 +3243,7 @@ abstract class AppLocalizations {
   /// No description provided for @sponsorReasonsDescription.
   ///
   /// In zh_Hans, this message translates to:
-  /// **'服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏与贴片广告、不售卖用户数据，赞助是让项目健康运转的最好方式。'**
+  /// **'服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏广告、不售卖用户数据，赞助是让项目健康运转的最好方式。'**
   String get sponsorReasonsDescription;
 
   /// No description provided for @sponsorMethodsTitle.
@@ -5327,6 +5333,132 @@ abstract class AppLocalizations {
   /// In zh_Hans, this message translates to:
   /// **'查看 GitHub 版本'**
   String get updatesViewGithub;
+
+  /// No description provided for @introWelcome.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'今天，追哪部？'**
+  String get introWelcome;
+
+  /// No description provided for @introAbout.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'在 AnimeFlow 看每周新番，收藏想看的作品。下次打开，从上次停下的地方接着看。'**
+  String get introAbout;
+
+  /// No description provided for @introStationWelcome.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'欢迎'**
+  String get introStationWelcome;
+
+  /// No description provided for @introStationSources.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放源'**
+  String get introStationSources;
+
+  /// No description provided for @introStationAccount.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'账号'**
+  String get introStationAccount;
+
+  /// No description provided for @introWatchlist.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'收藏清单'**
+  String get introWatchlist;
+
+  /// No description provided for @introResume.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'接着看'**
+  String get introResume;
+
+  /// No description provided for @introScheduleHint.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'按播出日期，看看今天有哪些新番更新。'**
+  String get introScheduleHint;
+
+  /// No description provided for @introWatchlistHint.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'遇到想看的作品，先收进清单。'**
+  String get introWatchlistHint;
+
+  /// No description provided for @introResumeHint.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'再次打开剧集，从上次停下的地方继续。'**
+  String get introResumeHint;
+
+  /// No description provided for @introStart.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'开始使用'**
+  String get introStart;
+
+  /// No description provided for @introRules.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'选几个常看的站点'**
+  String get introRules;
+
+  /// No description provided for @introRulesBody.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'下载对应规则后，就能从这些站点查找剧集。也可以稍后在设置里添加。'**
+  String get introRulesBody;
+
+  /// No description provided for @introNoRules.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'还没下载规则'**
+  String get introNoRules;
+
+  /// No description provided for @introNoRulesBody.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'至少需要一条规则才能查找可播放的剧集。你也可以稍后在设置里添加规则。'**
+  String get introNoRulesBody;
+
+  /// No description provided for @introRulesLater.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'稍后下载'**
+  String get introRulesLater;
+
+  /// No description provided for @introChooseRules.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'返回选择'**
+  String get introChooseRules;
+
+  /// No description provided for @introNext.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'下一步'**
+  String get introNext;
+
+  /// No description provided for @introAccount.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'带上你的追番清单'**
+  String get introAccount;
+
+  /// No description provided for @introAccountBody.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'登录后可以在不同设备上同步收藏。想先看看？游客也能直接看番。'**
+  String get introAccountBody;
+
+  /// No description provided for @introGuest.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'以游客身份进入'**
+  String get introGuest;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -10,6 +10,22 @@ import 'package:anime_flow/shared/models/enums/collect_type.dart';
 
 /// 应用持久化配置的统一访问入口。
 abstract final class AppSettings {
+  static bool get onboardingComplete =>
+      getSetting<bool>(SettingKey.onboardingComplete) ?? false;
+
+  static Future<void> completeOnboarding() =>
+      setSetting(SettingKey.onboardingComplete, true);
+
+  // 在启动服务写入默认偏好之前识别升级安装。中途退出的用户保留 false。
+  static Future<void> initializeOnboarding() async {
+    if (Storage.setting.containsKey(SettingKey.onboardingComplete)) return;
+    final existing = Storage.setting.isNotEmpty ||
+        Storage.playHistory.isNotEmpty ||
+        Storage.searchHistory.isNotEmpty ||
+        Storage.downloads.isNotEmpty;
+    await setSetting(SettingKey.onboardingComplete, existing);
+  }
+
   static T? getSetting<T>(String key, {T? defaultValue}) {
     final value = Storage.setting.get(key, defaultValue: defaultValue);
     return value is T ? value : defaultValue;

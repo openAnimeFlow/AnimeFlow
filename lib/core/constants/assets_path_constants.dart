@@ -3,6 +3,7 @@ class AssetsPathConstants {
 
   /// 用于Logo
   static const String logo = 'assets/image/logo.webp',
+      coastalTrain = 'assets/image/coastal_train.jpg',
 
       /// 背景
       ambientWaveBackground = 'assets/image/ambient_wave_background.svg',

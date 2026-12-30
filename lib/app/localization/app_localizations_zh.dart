@@ -9,6 +9,9 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get introExit => '退出';
+
+  @override
   String get upscaleTitle => '超分辨率';
 
   @override
@@ -1658,7 +1661,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sponsorReasonsDescription =>
-      '服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏与贴片广告、不售卖用户数据，赞助是让项目健康运转的最好方式。';
+      '服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏广告、不售卖用户数据，赞助是让项目健康运转的最好方式。';
 
   @override
   String get sponsorMethodsTitle => '赞助方式';
@@ -2793,6 +2796,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updatesViewGithub => '查看 GitHub 版本';
+
+  @override
+  String get introWelcome => '今天，追哪部？';
+
+  @override
+  String get introAbout => '在 AnimeFlow 看每周新番，收藏想看的作品。下次打开，从上次停下的地方接着看。';
+
+  @override
+  String get introStationWelcome => '欢迎';
+
+  @override
+  String get introStationSources => '播放源';
+
+  @override
+  String get introStationAccount => '账号';
+
+  @override
+  String get introWatchlist => '收藏清单';
+
+  @override
+  String get introResume => '接着看';
+
+  @override
+  String get introScheduleHint => '按播出日期，看看今天有哪些新番更新。';
+
+  @override
+  String get introWatchlistHint => '遇到想看的作品，先收进清单。';
+
+  @override
+  String get introResumeHint => '再次打开剧集，从上次停下的地方继续。';
+
+  @override
+  String get introStart => '开始使用';
+
+  @override
+  String get introRules => '选几个常看的站点';
+
+  @override
+  String get introRulesBody => '下载对应规则后，就能从这些站点查找剧集。也可以稍后在设置里添加。';
+
+  @override
+  String get introNoRules => '还没下载规则';
+
+  @override
+  String get introNoRulesBody => '至少需要一条规则才能查找可播放的剧集。你也可以稍后在设置里添加规则。';
+
+  @override
+  String get introRulesLater => '稍后下载';
+
+  @override
+  String get introChooseRules => '返回选择';
+
+  @override
+  String get introNext => '下一步';
+
+  @override
+  String get introAccount => '带上你的追番清单';
+
+  @override
+  String get introAccountBody => '登录后可以在不同设备上同步收藏。想先看看？游客也能直接看番。';
+
+  @override
+  String get introGuest => '以游客身份进入';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -2800,6 +2866,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   AppLocalizationsZhHans() : super('zh_Hans');
 
   @override
+  String get introExit => '退出';
+
+  @override
   String get upscaleTitle => '超分辨率';
 
   @override
@@ -4449,7 +4518,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sponsorReasonsDescription =>
-      '服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏与贴片广告、不售卖用户数据，赞助是让项目健康运转的最好方式。';
+      '服务器与带宽：番剧数据、插件与版本更新都依赖服务器和 CDN，赞助用于分担这些持续开销。\n持续开发与维护：修复问题、适配新平台，打磨播放器、弹幕和插件体验。\n保持纯粹：拒绝开屏广告、不售卖用户数据，赞助是让项目健康运转的最好方式。';
 
   @override
   String get sponsorMethodsTitle => '赞助方式';
@@ -5584,11 +5653,77 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get updatesViewGithub => '查看 GitHub 版本';
+
+  @override
+  String get introWelcome => '今天，追哪部？';
+
+  @override
+  String get introAbout => '在 AnimeFlow 看每周新番，收藏想看的作品。下次打开，从上次停下的地方接着看。';
+
+  @override
+  String get introStationWelcome => '欢迎';
+
+  @override
+  String get introStationSources => '播放源';
+
+  @override
+  String get introStationAccount => '账号';
+
+  @override
+  String get introWatchlist => '收藏清单';
+
+  @override
+  String get introResume => '接着看';
+
+  @override
+  String get introScheduleHint => '按播出日期，看看今天有哪些新番更新。';
+
+  @override
+  String get introWatchlistHint => '遇到想看的作品，先收进清单。';
+
+  @override
+  String get introResumeHint => '再次打开剧集，从上次停下的地方继续。';
+
+  @override
+  String get introStart => '开始使用';
+
+  @override
+  String get introRules => '选几个常看的站点';
+
+  @override
+  String get introRulesBody => '下载对应规则后，就能从这些站点查找剧集。也可以稍后在设置里添加。';
+
+  @override
+  String get introNoRules => '还没下载规则';
+
+  @override
+  String get introNoRulesBody => '至少需要一条规则才能查找可播放的剧集。你也可以稍后在设置里添加规则。';
+
+  @override
+  String get introRulesLater => '稍后下载';
+
+  @override
+  String get introChooseRules => '返回选择';
+
+  @override
+  String get introNext => '下一步';
+
+  @override
+  String get introAccount => '带上你的追番清单';
+
+  @override
+  String get introAccountBody => '登录后可以在不同设备上同步收藏。想先看看？游客也能直接看番。';
+
+  @override
+  String get introGuest => '以游客身份进入';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   AppLocalizationsZhHantHk() : super('zh_Hant_HK');
+
+  @override
+  String get introExit => '退出';
 
   @override
   String get upscaleTitle => '超解析度';
@@ -7240,7 +7375,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get sponsorReasonsDescription =>
-      '伺服器與頻寬：番劇資料、外掛與版本更新都依賴伺服器與 CDN，贊助用於分擔這些持續開銷。\n持續開發與維護：修復問題、適配新平台，打磨播放器、彈幕與外掛體驗。\n保持純粹：拒絕開屏與貼片廣告、不販售使用者資料，贊助是讓專案健康運轉的最好方式。';
+      '伺服器與頻寬：番劇資料、外掛與版本更新都依賴伺服器與 CDN，贊助用於分擔這些持續開銷。\n持續開發與維護：修復問題、適配新平台，打磨播放器、彈幕與外掛體驗。\n保持純粹：拒絕開屏廣告、不販售使用者資料，贊助是讓專案健康運轉的最好方式。';
 
   @override
   String get sponsorMethodsTitle => '贊助方式';
@@ -8375,11 +8510,77 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get updatesViewGithub => '查看 GitHub 版本';
+
+  @override
+  String get introWelcome => '今天，追哪部？';
+
+  @override
+  String get introAbout => '在 AnimeFlow 看每週新番，收藏想看的作品。下次開啟，從上次停下的地方接著看。';
+
+  @override
+  String get introStationWelcome => '歡迎';
+
+  @override
+  String get introStationSources => '播放來源';
+
+  @override
+  String get introStationAccount => '帳號';
+
+  @override
+  String get introWatchlist => '收藏清單';
+
+  @override
+  String get introResume => '繼續觀看';
+
+  @override
+  String get introScheduleHint => '按播出日期，看看今天有哪些新番更新。';
+
+  @override
+  String get introWatchlistHint => '遇到想看的作品，先收進清單。';
+
+  @override
+  String get introResumeHint => '再次開啟劇集，從上次停下的地方繼續。';
+
+  @override
+  String get introStart => '開始使用';
+
+  @override
+  String get introRules => '選幾個常看的網站';
+
+  @override
+  String get introRulesBody => '下載對應規則後，就能從這些網站尋找集數。也可以稍後在設定中新增。';
+
+  @override
+  String get introNoRules => '尚未下載規則';
+
+  @override
+  String get introNoRulesBody => '至少需要一條規則才能搜尋可播放的集數。你也可以稍後到設定中新增規則。';
+
+  @override
+  String get introRulesLater => '稍後下載';
+
+  @override
+  String get introChooseRules => '返回選擇';
+
+  @override
+  String get introNext => '下一步';
+
+  @override
+  String get introAccount => '帶上你的追番清單';
+
+  @override
+  String get introAccountBody => '登入後可以在不同裝置上同步收藏。想先看看？訪客也能直接看動畫。';
+
+  @override
+  String get introGuest => '以訪客身分進入';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   AppLocalizationsZhHantTw() : super('zh_Hant_TW');
+
+  @override
+  String get introExit => '退出';
 
   @override
   String get upscaleTitle => '超解析度';
@@ -10031,7 +10232,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get sponsorReasonsDescription =>
-      '伺服器與頻寬：番劇資料、外掛與版本更新都依賴伺服器與 CDN，贊助用於分擔這些持續開銷。\n持續開發與維護：修復問題、適配新平台，打磨播放器、彈幕與外掛體驗。\n保持純粹：拒絕開屏與貼片廣告、不販售使用者資料，贊助是讓專案健康運轉的最好方式。';
+      '伺服器與頻寬：番劇資料、外掛與版本更新都依賴伺服器與 CDN，贊助用於分擔這些持續開銷。\n持續開發與維護：修復問題、適配新平台，打磨播放器、彈幕與外掛體驗。\n保持純粹：拒絕開屏廣告、不販售使用者資料，贊助是讓專案健康運轉的最好方式。';
 
   @override
   String get sponsorMethodsTitle => '贊助方式';
@@ -11166,4 +11367,67 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get updatesViewGithub => '查看 GitHub 版本';
+
+  @override
+  String get introWelcome => '今天，追哪部？';
+
+  @override
+  String get introAbout => '在 AnimeFlow 看每週新番，收藏想看的作品。下次開啟，從上次停下的地方接著看。';
+
+  @override
+  String get introStationWelcome => '歡迎';
+
+  @override
+  String get introStationSources => '播放來源';
+
+  @override
+  String get introStationAccount => '帳號';
+
+  @override
+  String get introWatchlist => '收藏清單';
+
+  @override
+  String get introResume => '繼續觀看';
+
+  @override
+  String get introScheduleHint => '按播出日期，看看今天有哪些新番更新。';
+
+  @override
+  String get introWatchlistHint => '遇到想看的作品，先收進清單。';
+
+  @override
+  String get introResumeHint => '再次開啟劇集，從上次停下的地方繼續。';
+
+  @override
+  String get introStart => '開始使用';
+
+  @override
+  String get introRules => '選幾個常看的網站';
+
+  @override
+  String get introRulesBody => '下載對應規則後，就能從這些網站尋找集數。也可以稍後在設定中新增。';
+
+  @override
+  String get introNoRules => '尚未下載規則';
+
+  @override
+  String get introNoRulesBody => '至少需要一條規則才能搜尋可播放的集數。你也可以稍後到設定中新增規則。';
+
+  @override
+  String get introRulesLater => '稍後下載';
+
+  @override
+  String get introChooseRules => '返回選擇';
+
+  @override
+  String get introNext => '下一步';
+
+  @override
+  String get introAccount => '帶上你的追番清單';
+
+  @override
+  String get introAccountBody => '登入後可以在不同裝置上同步收藏。想先看看？訪客也能直接看動畫。';
+
+  @override
+  String get introGuest => '以訪客身分進入';
 }

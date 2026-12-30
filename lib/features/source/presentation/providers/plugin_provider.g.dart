@@ -33,7 +33,7 @@ final class PluginCatalogProvider
   PluginCatalog create() => PluginCatalog();
 }
 
-String _$pluginCatalogHash() => r'06194d626c366811e6f3a63027ee04fecd69fa2f';
+String _$pluginCatalogHash() => r'b1e6f5e378588d1a282f3610e7c2016f869296e0';
 
 abstract class _$PluginCatalog extends $AsyncNotifier<List<PluginCatalogItem>> {
   FutureOr<List<PluginCatalogItem>> build();

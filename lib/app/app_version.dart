@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:anime_flow/app/router/app_router.dart';
 import 'package:anime_flow/features/app_update/presentation/widgets/version_update_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,14 +19,13 @@ class AppVersionUpdateListener extends ConsumerStatefulWidget {
 
 class _AppVersionUpdateListenerState
     extends ConsumerState<AppVersionUpdateListener> {
-  ProviderSubscription<AppInfoState>? _appInfoSubscription;
   late final AppInfo _appInfoNotifier;
 
   @override
   void initState() {
     super.initState();
     _appInfoNotifier = ref.read(appInfoProvider.notifier);
-    _appInfoSubscription = ref.listenManual(
+    ref.listenManual(
       appInfoProvider,
       (previous, next) async => _handlePendingVersionResult(next),
     );
@@ -42,31 +40,15 @@ class _AppVersionUpdateListenerState
     final result = state.pendingStartupVersionResult;
     if (result == null || !mounted) return;
 
-    final navigatorContext =
-        appRouter.routerDelegate.navigatorKey.currentContext;
-    if (navigatorContext == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _handlePendingVersionResult(ref.read(appInfoProvider));
-      });
-      return;
-    }
-
     _appInfoNotifier.consumeStartupVersionResult();
 
     await handleVersionCheckResult(
-      navigatorContext,
+      context,
       result,
       onStartDownload: _appInfoNotifier.performUpdateDownload,
       onDownloadedPackageAction: _appInfoNotifier.openDownloadedPackage,
       onCancelDownload: _appInfoNotifier.cancelUpdateDownload,
     );
-  }
-
-  @override
-  void dispose() {
-    _appInfoSubscription?.close();
-    super.dispose();
   }
 
   @override

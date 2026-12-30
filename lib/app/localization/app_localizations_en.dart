@@ -9,6 +9,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get introExit => 'Exit';
+
+  @override
   String get upscaleTitle => 'Upscaling';
 
   @override
@@ -1675,7 +1678,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sponsorReasonsDescription =>
-      'Servers & bandwidth: anime data, plugins, and app updates all rely on servers and CDN, and sponsorship helps cover these ongoing costs.\nOngoing development: fixing issues, supporting new platforms, and polishing the player, danmaku, and plugin experience.\nKeeping it clean: no splash or pre-roll ads and we never sell your data — sponsorship is the healthiest way to keep the project running.';
+      'Servers & bandwidth: anime data, plugins, and app updates all rely on servers and CDN, and sponsorship helps cover these ongoing costs.\nOngoing development: fixing issues, supporting new platforms, and polishing the player, danmaku, and plugin experience.\nKeeping it clean: no splash ads and we never sell your data — sponsorship is the healthiest way to keep the project running.';
 
   @override
   String get sponsorMethodsTitle => 'Ways to sponsor';
@@ -2846,4 +2849,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatesViewGithub => 'View on GitHub';
+
+  @override
+  String get introWelcome => 'Your next episode awaits';
+
+  @override
+  String get introAbout =>
+      'Find new releases on the weekly calendar, track your favorites and pick up where you left off.';
+
+  @override
+  String get introStationWelcome => 'Welcome';
+
+  @override
+  String get introStationSources => 'Sources';
+
+  @override
+  String get introStationAccount => 'Account';
+
+  @override
+  String get introWatchlist => 'Watchlist';
+
+  @override
+  String get introResume => 'Resume playback';
+
+  @override
+  String get introScheduleHint => 'See which shows air today and later this week.';
+
+  @override
+  String get introWatchlistHint => 'Save shows you want to watch for later.';
+
+  @override
+  String get introResumeHint => 'Open an episode to pick up where you left off.';
+
+  @override
+  String get introStart => 'Get started';
+
+  @override
+  String get introRules => 'Choose playback sources';
+
+  @override
+  String get introRulesBody =>
+      'Download a rule to search a site for episodes. You can add more later in Settings.';
+
+  @override
+  String get introNoRules => 'No rules installed';
+
+  @override
+  String get introNoRulesBody =>
+      'Download at least one rule to find episodes to play. You can also add rules later in Settings.';
+
+  @override
+  String get introRulesLater => 'Download later';
+
+  @override
+  String get introChooseRules => 'Choose a rule';
+
+  @override
+  String get introNext => 'Continue';
+
+  @override
+  String get introAccount => 'Keep your watchlist in sync';
+
+  @override
+  String get introAccountBody =>
+      'Sign in to manage your collection across devices. Guests can browse and watch too.';
+
+  @override
+  String get introGuest => 'Continue as guest';
 }

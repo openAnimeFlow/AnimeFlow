@@ -1,3 +1,4 @@
+import 'package:anime_flow/features/source/source.dart';
 import 'dart:convert';
 
 import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
@@ -10,8 +11,6 @@ import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/features/settings/presentation/pages/plugins/plugin_form_controller.dart';
 import 'package:anime_flow/features/settings/presentation/pages/plugins/plugin_form_validation.dart';
 import 'package:anime_flow/features/settings/presentation/pages/plugins/plugin_form_view.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
-import 'package:anime_flow/features/source/data/repositories/source_repository.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -34,7 +33,7 @@ class AddPluginsPage extends ConsumerStatefulWidget {
 class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
   final PluginFormController _form = PluginFormController();
 
-  SourceRepository get sourceRepository => ref.read(sourceRepositoryProvider);
+  SourceService<CrawlConfigItem> get sourceService => ref.read(sourceServiceProvider);
 
   /// 编辑模式下用于替换旧规则的原名。
   String? _originalKey;
@@ -62,7 +61,7 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
   }
 
   Future<void> _loadEditSource() async {
-    final editConfig = await sourceRepository.getSource(_originalKey!);
+    final editConfig = await sourceService.getSource(_originalKey!);
     if (editConfig == null || !mounted) return;
     setState(() {
       _originalApi = editConfig.api;
@@ -95,7 +94,7 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
         ApiCrawler.validateChapterConfig(item.chapterApiConfig);
       }
 
-      await sourceRepository.saveSource(item, originalName: _originalKey);
+      await sourceService.saveSource(item, originalName: _originalKey);
       return true;
     } catch (e, stackTrace) {
       // 保存失败同样进错误日志：规则问题不该只在页面上闪一下。

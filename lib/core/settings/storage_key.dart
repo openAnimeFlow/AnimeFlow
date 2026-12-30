@@ -83,6 +83,7 @@ class DownloadKey {
 }
 
 class SettingKey {
+  static const String onboardingComplete = 'onboarding_complete';
   static const String echImageLoading = 'ech_image_loading',
       rulesMirror = 'setting_rules_mirror',
       echImageRoutes = 'ech_image_routes',

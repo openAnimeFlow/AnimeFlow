@@ -29,8 +29,9 @@ import 'package:anime_flow/core/network/image/ech_http_licenses.dart';
 import 'package:anime_flow/core/network/image/image_cache_manager.dart';
 import 'package:anime_flow/core/presence/presence_service.dart';
 import 'package:anime_flow/core/logger/logger.dart';
+import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/storage.dart';
-import 'package:anime_flow/features/source/data/services/source_config_initializer.dart';
+import 'package:anime_flow/features/source/composition/source_overrides.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -44,6 +45,7 @@ Future<void> bootstrap() async {
   initializeErrorLogging();
   MediaKit.ensureInitialized();
   await Storage.init();
+  await AppSettings.initializeOnboarding();
   if (Platform.isIOS) {
     await rebaseIosDownloadPaths(Storage.downloads);
   }
@@ -76,7 +78,7 @@ Future<void> bootstrap() async {
           ProviderContainer.defaultRetry(retryCount, error, maxRetries: 2),
       overrides: [
         videoSourceProviderFactoryProvider.overrideWithValue(
-          () => VideoSourceResolver(
+              () => VideoSourceResolver(
             sessionFactory: () => WebViewVideoSourceSession(
               controllerFactory: VideoWebviewControllerFactory.getController,
             ),
@@ -85,13 +87,14 @@ Future<void> bootstrap() async {
         captchaSessionFactoryProvider.overrideWithValue(
           WebviewCaptchaSession.new,
         ),
+        ...sourceFeatureOverrides,
         ...playFeatureOverrides,
         playerEngineFactoryProvider.overrideWith(
-          (ref) => (
-            kernel, {
-            required adBlocker,
-            required hardwareDecoder,
-          }) =>
+              (ref) => (
+              kernel, {
+                required adBlocker,
+                required hardwareDecoder,
+              }) =>
               createNativePlayerEngine(
                 kernel,
                 adBlocker: adBlocker,
@@ -106,7 +109,6 @@ Future<void> bootstrap() async {
       ]);
   container.read(appInfoProvider);
   unawaited(container.read(shadersDirectoryProvider.future));
-  unawaited(SourceConfigInitializer().initialize());
 
   runApp(
     UncontrolledProviderScope(

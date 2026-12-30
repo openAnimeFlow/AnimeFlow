@@ -4,8 +4,9 @@ import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
 import 'package:anime_flow/core/settings/storage_key.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
 import 'package:anime_flow/core/settings/storage.dart';
-import 'package:anime_flow/features/source/application/providers/source_configs_provider.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
+import 'package:anime_flow/features/source/composition/source_overrides.dart';
+import 'package:anime_flow/features/source/presentation/providers/source_configs_provider.dart';
+import 'package:anime_flow/features/source/presentation/providers/source_dependencies.dart';
 import 'package:anime_flow/features/source/data/datasources/source_local_datasource.dart';
 import 'package:anime_flow/hive_registrar.g.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,13 +63,13 @@ void main() {
   });
 
   test('provider 释放后数据源变更不再访问已失效的 ref', () async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: sourceFeatureOverrides);
     addTearDown(container.dispose);
 
     final subscription = container.listen(sourceConfigsProvider, (_, __) {});
     await container.read(sourceConfigsProvider.future);
 
-    final listenable = container.read(sourceRepositoryProvider).listenable;
+    final service = container.read(sourceServiceProvider);
     subscription.close();
 
     // 释放后再写入：残留监听会在这里调用 ref.invalidateSelf() 并抛出
@@ -78,7 +79,21 @@ void main() {
 
     // 数据源本身仍然可用，说明只是 provider 的监听被正确摘除。
     expect(Storage.crawlConfigs.get('probe')?.name, 'probe');
-    expect(listenable, isNotNull);
+    expect((await service.getSource('probe'))?.name, 'probe');
+  });
+
+  test('未安装规则时返回空，保存和删除后反映本地实际状态', () async {
+    final container = ProviderContainer(overrides: sourceFeatureOverrides);
+    addTearDown(container.dispose);
+    final service = container.read(sourceServiceProvider);
+    await Storage.crawlConfigs.clear();
+    addTearDown(() => AppSettings.deleteSetting(StorageKey.crawlConfigOrder));
+
+    expect(await service.hasInstalledRules(), isFalse);
+    await service.saveSource(_config('example'));
+    expect(await service.hasInstalledRules(), isTrue);
+    await service.deleteSource('example');
+    expect(await service.hasInstalledRules(), isFalse);
   });
 
   test('reorder 同步更新状态，拖拽松手后不会跳回原顺序', () async {
@@ -87,8 +102,7 @@ void main() {
       await AppSettings.deleteSetting(StorageKey.crawlConfigOrder);
     });
 
-    // 上一个用例会往 box 里写入 probe，先清理避免顺序断言被污染。
-    await Storage.crawlConfigs.delete('probe');
+    await Storage.crawlConfigs.clear();
     for (final name in const ['a', 'b', 'c']) {
       await Storage.crawlConfigs.put(name, _config(name));
     }
@@ -98,7 +112,7 @@ void main() {
       const ['a', 'b', 'c'],
     );
 
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: sourceFeatureOverrides);
     addTearDown(container.dispose);
 
     final before = await container.read(sourceConfigsProvider.future);

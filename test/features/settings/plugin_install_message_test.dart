@@ -1,6 +1,6 @@
 import 'package:anime_flow/app/localization/app_localizations.dart';
-import 'package:anime_flow/features/settings/presentation/pages/plugins/plugin_install_message.dart';
-import 'package:anime_flow/features/source/data/repositories/source_repository.dart';
+import 'package:anime_flow/features/source/presentation/plugin_install_message.dart';
+import 'package:anime_flow/features/source/domain/plugin_install_failure.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

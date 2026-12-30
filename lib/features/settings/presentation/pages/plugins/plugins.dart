@@ -1,15 +1,12 @@
+import 'package:anime_flow/features/source/source.dart';
+import 'package:anime_flow/features/source/source_ui.dart';
 import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
 import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'dart:math' as math;
 
 import 'package:anime_flow/features/settings/presentation/providers/setting_provider.dart';
-import 'package:anime_flow/features/source/application/providers/plugin_provider.dart';
-import 'package:anime_flow/features/source/application/providers/source_configs_provider.dart';
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
-import 'package:anime_flow/features/source/data/repositories/source_repository.dart';
-import 'package:anime_flow/features/settings/presentation/pages/plugins/plugin_install_message.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
-import 'package:anime_flow/core/utils/utils.dart';
+import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
 import 'package:anime_flow/core/logger/logger.dart';
 import 'package:anime_flow/shared/widgets/animation_network_image.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
@@ -26,7 +23,7 @@ class PluginsPage extends ConsumerStatefulWidget {
 }
 
 class _PluginsPageState extends ConsumerState<PluginsPage> {
-  late final SourceRepository _sourceRepository;
+  late final SourceService<CrawlConfigItem> _sourceService;
   final Set<String> _busyPluginNames = {};
 
   /// 串行化排序写入。
@@ -35,7 +32,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
   @override
   void initState() {
     super.initState();
-    _sourceRepository = ref.read(sourceRepositoryProvider);
+    _sourceService = ref.read(sourceServiceProvider);
   }
 
   Future<void> deleteDataSource(String name) async {
@@ -63,7 +60,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await _sourceRepository.deleteSource(name);
+      await _sourceService.deleteSource(name);
       if (!mounted) return;
       NotificationToast.show(l10n.sourceDeleted(name),
           title: l10n.deleteSuccess);
@@ -82,10 +79,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
       _busyPluginNames.add(plugin.name);
     });
     try {
-      await _sourceRepository.updatePlugin(
-        pluginPath: plugin.path,
-        catalogVersion: plugin.version,
-      );
+      await _sourceService.installPlugin(plugin);
       if (!mounted) return;
       NotificationToast.show(
         l10n.pluginUpdated(plugin.name, plugin.version),
@@ -119,7 +113,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
   Future<void> _copyPlugin(String name) async {
     final l10n = AppLocalizations.of(context);
     try {
-      final content = await _sourceRepository.exportPlugin(name);
+      final content = await _sourceService.exportPlugin(name);
       await Clipboard.setData(ClipboardData(text: content));
       if (!mounted) return;
       NotificationToast.show(
@@ -137,14 +131,14 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
 
   void _onReorder(int oldIndex, int newIndex) {
     // 先同步更新列表顺序，松手后列表才会立即停在新位置；写入失败时再回滚。
-    ref.read(sourceConfigsProvider.notifier).reorder(oldIndex, newIndex);
+    ref.read(sourceManagementProvider).reorder(oldIndex, newIndex);
     _orderWriteChain =
         _orderWriteChain.then((_) => _saveReorder(oldIndex, newIndex));
   }
 
   Future<void> _saveReorder(int oldIndex, int newIndex) async {
     try {
-      await _sourceRepository.reorderSources(oldIndex, newIndex);
+      await _sourceService.reorderSources(oldIndex, newIndex);
     } catch (error, stackTrace) {
       if (!mounted) return;
       LiggLogger().e(
@@ -152,7 +146,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
         error: error,
         stackTrace: stackTrace,
       );
-      ref.invalidate(sourceConfigsProvider);
+      ref.read(sourceManagementProvider).refresh();
       final l10n = AppLocalizations.of(context);
       NotificationToast.show(
         l10n.dataSaveFailed(error.toString()),
@@ -165,14 +159,9 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final paddingOf = MediaQuery.paddingOf(context);
-    final sourceConfigs = ref.watch(sourceConfigsProvider);
-    final remotePlugins = ref.watch(pluginCatalogProvider).whenOrNull(
-              data: (plugins) => plugins,
-            ) ??
-        const <PluginCatalogItem>[];
-    final remotePluginsByName = {
-      for (final plugin in remotePlugins) plugin.name: plugin,
-    };
+    final management = ref.watch(sourceManagementProvider);
+    final sourceConfigs = management.configs;
+    final remotePluginsByName = management.catalog;
     return SettingsPageBuilder(
         builder: (context) => MediaQuery.removePadding(
               context: context,
@@ -248,9 +237,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage> {
                           final data = dataSources[index];
                           final remotePlugin = remotePluginsByName[data.name];
                           final hasUpdate = remotePlugin != null &&
-                              Utils.compareVersionNumbers(
-                                      remotePlugin.version, data.version) >
-                                  0;
+                              ruleAction(remotePlugin, data.version) == RuleAction.update;
                           final isPluginBusy =
                               _busyPluginNames.contains(data.name);
                           return Card(

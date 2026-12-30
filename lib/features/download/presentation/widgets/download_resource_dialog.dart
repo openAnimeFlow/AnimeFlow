@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:anime_flow/features/source/source.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/utils/source_url.dart';
 import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
@@ -8,7 +9,6 @@ import 'package:anime_flow/core/video_source/domain/video_source_catalog.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 import 'package:anime_flow/features/download/application/download_resource_search.dart';
 import 'package:anime_flow/features/download/presentation/providers/download_provider.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
 import 'package:anime_flow/features/download/domain/download_status.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
 import 'package:anime_flow/shared/models/player/play/video/video_source_presentation_adapter.dart';
@@ -51,7 +51,7 @@ class _DownloadResourceDialogState extends ConsumerState<DownloadResourceDialog>
     _search = DownloadResourceSearch(
       subjectName: widget.subjectName,
       subjectAliases: widget.subjectAliases,
-      loadConfigs: ref.read(sourceRepositoryProvider).getSources,
+      loadConfigs: ref.read(sourceServiceProvider).getSources,
     )..addListener(_onSearchChanged);
     unawaited(_runSearch(widget.subjectName));
   }

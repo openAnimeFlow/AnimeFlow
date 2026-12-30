@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:anime_flow/core/crawler/api_crawler.dart';
 import 'package:anime_flow/core/crawler/item/api_rule_config.dart';
 import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
@@ -8,72 +5,46 @@ import 'package:anime_flow/core/crawler/rule_api_level.dart';
 import 'package:anime_flow/core/crawler/rule_template.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 读取随应用发布的内置规则（测试工作目录为包根目录）。
-List<CrawlConfigItem> _loadBuiltinPlugins() {
-  return Directory('assets/plugins')
-      .listSync()
-      .whereType<File>()
-      .where((file) => file.path.endsWith('.json'))
-      .map(
-        (file) => CrawlConfigItem.fromJson(
-          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>,
-        ),
-      )
-      .toList();
-}
-
 void main() {
-  group('内置规则文件', () {
-    test('全部可解析、兼容当前客户端且通过规则校验', () {
-      final plugins = _loadBuiltinPlugins();
-
-      expect(plugins, isNotEmpty);
-      for (final plugin in plugins) {
-        final reason = '规则 ${plugin.name}';
-        expect(plugin.name.trim(), isNotEmpty, reason: reason);
-        expect(plugin.isRuleCompatible, isTrue, reason: reason);
-        expect(plugin.ruleCompatibility.name, 'compatible', reason: reason);
-
-        // 规则声明的级别必须覆盖其内容所需的能力。
-        final declaredApi = int.parse(plugin.api);
-        expect(
-          declaredApi,
-          greaterThanOrEqualTo(
-            RuleApiLevel.requiredFor(
-              usesApiSearch: plugin.usesApiSearch,
-              usesApiChapter: plugin.usesApiChapter,
-              usesSourceTemplate:
-                  plugin.searchApiConfig.sourceTemplate.isNotEmpty,
-            ),
-          ),
-          reason: '$reason 的 api 级别低于其内容所需',
-        );
-
-        if (plugin.usesApiSearch) {
-          expect(
-            () => ApiCrawler.validateSearchConfig(plugin.searchApiConfig),
-            returnsNormally,
-            reason: reason,
-          );
-        }
-        if (plugin.usesApiChapter) {
-          expect(
-            () => ApiCrawler.validateChapterConfig(plugin.chapterApiConfig),
-            returnsNormally,
-            reason: reason,
-          );
-        }
-      }
+  group('JSON 请求与嵌套章节规则', () {
+    final plugin = CrawlConfigItem.fromJson({
+      'api': '${RuleApiLevel.apiMode}',
+      'name': 'example',
+      'version': '1.0.0',
+      'baseUrl': 'https://example.org',
+      'searchMode': 'api',
+      'chapterMode': 'api',
+      'searchApiConfig': {
+        'request': {
+          'method': 'POST',
+          'url': 'https://example.org/search',
+          'bodyType': 'json',
+          'body': {'search_term': '{keyword}', 'page_number': 1, 'items_per_page': 24},
+        },
+        'listPath': r'$[*]',
+        'namePath': r'$.title',
+        'sourcePath': r'$.id',
+      },
+      'chapterApiConfig': {
+        'request': {
+          'method': 'POST',
+          'url': 'https://example.org/chapters',
+          'bodyType': 'json',
+          'body': {'p_id': '{source}'},
+        },
+        'format': 'nested',
+        'roadsPath': r'$.sources[*]',
+        'roadNamePath': r'$.name',
+        'episodesPath': r'$.episodes[*]',
+        'episodeNamePath': r'$.title',
+        'episodeUrlPath': r'$.id',
+        'episodePage': {'url': 'https://example.org/anime/{source}/play/{episodeUrl}'},
+      },
     });
-  });
 
-  group('xfdmnext（Kazumi API 规则转换）', () {
-    late CrawlConfigItem plugin;
-
-    setUpAll(() {
-      plugin = _loadBuiltinPlugins().firstWhere(
-        (item) => item.name == 'xfdmnext',
-      );
+    test('校验搜索和章节的 API 配置', () {
+      ApiCrawler.validateSearchConfig(plugin.searchApiConfig);
+      ApiCrawler.validateChapterConfig(plugin.chapterApiConfig);
     });
 
     test('搜索与章节都走 API 模式，POST + JSON 请求体', () {
@@ -138,8 +109,8 @@ void main() {
       expect(roads, hasLength(1));
       expect(roads.single.lineNames, '线路A');
       expect(roads.single.episodes.map((episode) => episode.like).toList(), [
-        'https://next.xifanacg.com/anime/anime-1/play/ep-1',
-        'https://next.xifanacg.com/anime/anime-1/play/ep-2',
+        'https://example.org/anime/anime-1/play/ep-1',
+        'https://example.org/anime/anime-1/play/ep-2',
       ]);
     });
 
@@ -155,7 +126,7 @@ void main() {
 
       expect(
         roads.single.episodes.single.like,
-        'https://next.xifanacg.com/anime/anime-1/play/ep-1',
+        'https://example.org/anime/anime-1/play/ep-1',
       );
       expect(roads.single.episodes.single.like, isNot(endsWith('?')));
     });

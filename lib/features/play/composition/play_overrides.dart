@@ -1,7 +1,7 @@
+import 'package:anime_flow/features/source/source.dart';
 import 'package:anime_flow/features/play/infrastructure/player/native_playback_device.dart';
 import 'package:anime_flow/features/play/infrastructure/source/crawler_source_repository.dart';
 import 'package:anime_flow/features/play/infrastructure/source/native_local_video_files.dart';
-import 'package:anime_flow/features/source/application/providers/source_repository_provider.dart';
 import 'package:anime_flow/features/play/infrastructure/queries/flow_play_queries.dart';
 import 'package:anime_flow/features/play/infrastructure/player/native_playback_platform.dart';
 import 'package:anime_flow/features/play/infrastructure/settings/stored_play_preferences.dart';
@@ -27,7 +27,7 @@ final playFeatureOverrides = [
   playbackPlatformProvider.overrideWith((ref) => NativePlaybackPlatform()),
   playQueriesProvider.overrideWith((ref) => FlowPlayQueries()),
   playSourceRepositoryProvider.overrideWith(
-      (ref) => CrawlerSourceRepository(ref.watch(sourceRepositoryProvider).getSources)),
+      (ref) => CrawlerSourceRepository(ref.watch(sourceServiceProvider).getSources)),
   playbackDeviceProvider.overrideWith((ref) => NativePlaybackDevice()),
   danmakuRepositoryProvider.overrideWith((ref) => FlowDanmakuRepository()),
   danmakuFaceModelStoreProvider.overrideWithValue(_faceModel),

@@ -1,4 +1,5 @@
 import 'package:anime_flow/features/source/source.dart';
+import 'package:anime_flow/core/files/json_file_picker.dart';
 import 'dart:convert';
 
 import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
@@ -114,69 +115,13 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
     }
   }
 
-  Future<void> _pastePluginConfig() async {
+  Future<void> _importPluginConfig({required bool fromFile}) async {
     final l10n = AppLocalizations.of(context);
+    final title = fromFile ? l10n.importPluginFile : l10n.pastePlugin;
     try {
-      final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
-      final content = clipboardData?.text ?? '';
-
-      if (!mounted) return;
-      final controller = TextEditingController(text: content);
-      final editedContent = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l10n.pastePlugin),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 360, maxWidth: 450),
-            child: TextField(
-              controller: controller,
-              minLines: 8,
-              maxLines: null,
-              keyboardType: TextInputType.multiline,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                alignLabelWithHint: true,
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-              child: Text(l10n.importPlugin),
-            ),
-          ],
-        ),
-      );
-      controller.dispose();
-      if (editedContent == null || !mounted) return;
-      if (editedContent.trim().isEmpty) {
-        throw const FormatException('剪切板中没有插件配置');
-      }
-
-      final decoded = jsonDecode(editedContent);
-      if (decoded is! Map) {
-        throw const FormatException('插件配置格式无效');
-      }
-      final config = CrawlConfigItem.fromJson(
-        Map<String, dynamic>.from(decoded),
-      );
-      if (config.name.trim().isEmpty) {
-        throw const FormatException('插件名称不能为空');
-      }
-      if (!config.isRuleCompatible) {
-        throw FormatException(
-          RuleApiLevel.describe(config.api, ruleName: config.name),
-        );
-      }
-
-      setState(() {
-        _originalApi = config.api;
-        _form.loadFrom(config);
-      });
+      final content = fromFile ? await pickJsonFile(title) : await _pastePluginConfig();
+      if (content == null || !mounted) return;
+      _loadPluginConfig(content);
     } catch (error, stackTrace) {
       if (!mounted) return;
       LiggLogger().e(
@@ -186,9 +131,78 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
       );
       NotificationToast.show(
         l10n.pluginImportFailed(error.toString()),
-        title: l10n.pastePlugin,
+        title: title,
       );
     }
+  }
+
+  Future<String?> _pastePluginConfig() async {
+    final l10n = AppLocalizations.of(context);
+
+    final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
+    final content = clipboardData?.text ?? '';
+
+    if (!mounted) return null;
+    final controller = TextEditingController(text: content);
+    final editedContent = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.pastePlugin),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 360, maxWidth: 450),
+          child: TextField(
+            controller: controller,
+            minLines: 8,
+            maxLines: null,
+            keyboardType: TextInputType.multiline,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              alignLabelWithHint: true,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: Text(l10n.importPlugin),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (editedContent == null) return null;
+    if (editedContent.trim().isEmpty) {
+      throw const FormatException('剪切板中没有插件配置');
+    }
+
+    return editedContent;
+  }
+
+  void _loadPluginConfig(String content) {
+    final decoded = jsonDecode(content);
+    if (decoded is! Map) {
+      throw const FormatException('插件配置格式无效');
+    }
+    final config = CrawlConfigItem.fromJson(
+      Map<String, dynamic>.from(decoded),
+    );
+    if (config.name.trim().isEmpty) {
+      throw const FormatException('插件名称不能为空');
+    }
+    if (!config.isRuleCompatible) {
+      throw FormatException(
+        RuleApiLevel.describe(config.api, ruleName: config.name),
+      );
+    }
+
+    setState(() {
+      _originalApi = config.api;
+      _form.loadFrom(config);
+    });
   }
 
   @override
@@ -198,12 +212,16 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
         builder: (context) => Scaffold(
               extendBodyBehindAppBar: true,
               appBar: SettingsAppBar(
-                title: Text(
-                    _originalKey != null ? l10n.editSource : l10n.addSource),
+                title: Text(_originalKey != null ? l10n.editSource : l10n.addSource),
                 actions: [
                   IconButton(
+                    tooltip: l10n.importPluginFile,
+                    onPressed: () => _importPluginConfig(fromFile: true),
+                    icon: const Icon(Icons.upload_file),
+                  ),
+                  IconButton(
                     tooltip: l10n.pastePlugin,
-                    onPressed: _pastePluginConfig,
+                    onPressed: () => _importPluginConfig(fromFile: false),
                     icon: const Icon(Icons.content_paste),
                   ),
                 ],
@@ -222,9 +240,8 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1440),
                   child: ListView(
-                    padding: (const EdgeInsets.symmetric(vertical: 10)).add(
-                        EdgeInsets.only(
-                            top: SettingsPageBuilder.topInsetOf(context))),
+                    padding: (const EdgeInsets.symmetric(vertical: 10))
+                        .add(EdgeInsets.only(top: SettingsPageBuilder.topInsetOf(context))),
                     children: PluginFormView.sections(context, _form),
                   ),
                 ),

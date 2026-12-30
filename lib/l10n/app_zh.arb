@@ -795,6 +795,7 @@
   "pluginImported": "插件 \"{name}\" 已导入",
   "pluginImportFailed": "导入插件失败：{error}"
   ,"copyPlugin": "复制插件"
+  ,"importPluginFile": "从 JSON 文件导入插件"
   ,"pastePlugin": "从剪切板导入插件"
   ,"pluginCopied": "插件 \"{name}\" 已复制到剪切板"
   ,"pluginCopyFailed": "复制插件 \"{name}\" 失败：{error}"

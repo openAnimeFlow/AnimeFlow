@@ -2034,6 +2034,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyPlugin => 'Copy plugin';
 
   @override
+  String get importPluginFile => 'Import plugin from JSON file';
+
+  @override
   String get pastePlugin => 'Import plugin from clipboard';
 
   @override

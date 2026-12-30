@@ -2009,6 +2009,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copyPlugin => '复制插件';
 
   @override
+  String get importPluginFile => '从 JSON 文件导入插件';
+
+  @override
   String get pastePlugin => '从剪切板导入插件';
 
   @override
@@ -4864,6 +4867,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get copyPlugin => '复制插件';
+
+  @override
+  String get importPluginFile => '从 JSON 文件导入插件';
 
   @override
   String get pastePlugin => '从剪切板导入插件';
@@ -7723,6 +7729,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get copyPlugin => '複製外掛';
 
   @override
+  String get importPluginFile => '從 JSON 檔案匯入外掛';
+
+  @override
   String get pastePlugin => '從剪貼簿匯入外掛';
 
   @override
@@ -10578,6 +10587,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get copyPlugin => '複製外掛';
+
+  @override
+  String get importPluginFile => '從 JSON 檔案匯入外掛';
 
   @override
   String get pastePlugin => '從剪貼簿匯入外掛';

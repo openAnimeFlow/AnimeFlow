@@ -795,6 +795,7 @@
   "pluginImported": "外掛 \"{name}\" 已匯入",
   "pluginImportFailed": "匯入外掛失敗：{error}"
   ,"copyPlugin": "複製外掛"
+  ,"importPluginFile": "從 JSON 檔案匯入外掛"
   ,"pastePlugin": "從剪貼簿匯入外掛"
   ,"pluginCopied": "外掛 \"{name}\" 已複製到剪貼簿"
   ,"pluginCopyFailed": "複製外掛 \"{name}\" 失敗：{error}"

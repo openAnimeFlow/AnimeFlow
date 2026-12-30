@@ -633,6 +633,7 @@
   "pluginImported": "Plugin \"{name}\" imported",
   "pluginImportFailed": "Failed to import plugin: {error}",
   "copyPlugin": "Copy plugin",
+  "importPluginFile": "Import plugin from JSON file",
   "pastePlugin": "Import plugin from clipboard",
   "pluginCopied": "Plugin \"{name}\" copied to clipboard",
   "pluginCopyFailed": "Failed to copy plugin \"{name}\": {error}",

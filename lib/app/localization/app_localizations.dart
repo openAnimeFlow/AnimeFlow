@@ -3864,6 +3864,12 @@ abstract class AppLocalizations {
   /// **'复制插件'**
   String get copyPlugin;
 
+  /// No description provided for @importPluginFile.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'从 JSON 文件导入插件'**
+  String get importPluginFile;
+
   /// No description provided for @pastePlugin.
   ///
   /// In zh_Hans, this message translates to:

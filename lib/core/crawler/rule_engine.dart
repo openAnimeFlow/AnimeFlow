@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:anime_flow/core/crawler/playback_reference.dart';
+import 'package:anime_flow/core/crawler/restricted_json_path.dart';
 import 'package:anime_flow/core/crawler/api_crawler.dart';
 import 'package:anime_flow/core/crawler/html_crawler.dart';
 import 'package:anime_flow/core/crawler/item/api_rule_config.dart';
@@ -97,8 +100,42 @@ class ApiRuleStrategy {
       raw,
       config.chapterApiConfig,
       source: sourceUrl,
+      playback: config.activePlaybackApi,
+      ruleName: config.name,
       baseUrl: config.baseUrl,
     );
+  }
+
+  static void validatePlayback(CrawlConfigItem config) {
+    final playback = config.activePlaybackApi;
+    if (playback == null) return;
+    RestrictedJsonPath.validate(playback.urlPath);
+    final variables = <String, Object?>{
+      'source': 'sample',
+      'episodeUrl': 'sample',
+      'roadIndex': 0,
+      'roadNumber': 1,
+      'episodeIndex': 0,
+      'episodeNumber': 1,
+    };
+    if (config.usesApiChapter) {
+      for (final key in config.chapterApiConfig.variables.keys) {
+        variables[key] = 'sample';
+      }
+    }
+    for (final entry in [...playback.roadVariables.entries, ...playback.episodeVariables.entries]) {
+      if (!config.usesApiChapter ||
+          config.chapterApiConfig.format != ApiChapterFormat.nested ||
+          variables.containsKey(entry.key)) {
+        throw ApiRuleFormatException('播放变量重复或章节模式不支持：${entry.key}');
+      }
+      RestrictedJsonPath.validate(entry.value);
+      variables[entry.key] = 'sample';
+    }
+    final uri = Uri.parse(_prepare(playback.request, variables).url);
+    if (!['http', 'https'].contains(uri.scheme)) {
+      throw const ApiRuleFormatException('播放接口需要 HTTP(S) 地址');
+    }
   }
 
   static PreparedRuleRequest _prepare(
@@ -174,14 +211,38 @@ class RuleEngine {
       prepare: () => prepare(keyword),
       finalRequest: canRetry ? () => prepare(compact) : null,
       parse: (raw) async {
-        final items = usesApi
-            ? _api.parseSearch(raw, config)
-            : await _xpath.parseSearch(raw, config);
+        final items =
+            usesApi ? _api.parseSearch(raw, config) : await _xpath.parseSearch(raw, config);
         if (items.isEmpty) throw NoResultException(config.name);
         return items;
       },
       wrapError: (cause) => SearchErrorException(config.name, cause: cause),
     );
+  }
+
+  Future<String> fetchPlayback(CrawlConfigItem config, PlaybackReference reference,
+      {CancelToken? cancelToken}) async {
+    if (!config.isRuleCompatible || reference.rule != config.name) {
+      throw const ApiRuleFormatException('播放规则不可用');
+    }
+    final playback = config.activePlaybackApi;
+    if (playback == null) throw const ApiRuleFormatException('播放规则不可用');
+    ApiRuleStrategy.validatePlayback(config);
+    final request = ApiRuleStrategy._prepare(playback.request, reference.variables)
+        .withCancelToken(cancelToken);
+    return executeRuleRequest(request, config, transport: _transport, parse: (raw) async {
+      final matches = RestrictedJsonPath.read(jsonDecode(raw), playback.urlPath);
+      for (final value in matches) {
+        if (value is! String || value.trim().isEmpty) continue;
+        final url = Uri.tryParse(value.trim());
+        if (url == null || (!url.hasScheme && !value.trim().startsWith('/'))) continue;
+        final resolved = Uri.parse(request.url).resolveUri(url);
+        if (resolved.host.isNotEmpty && ['https', 'http'].contains(resolved.scheme)) {
+          return resolved.toString();
+        }
+      }
+      throw const ApiRuleFormatException('播放接口未返回有效媒体地址');
+    });
   }
 
   /// 剧集资源列表。
@@ -190,6 +251,7 @@ class RuleEngine {
     required CrawlConfigItem config,
     CancelToken? cancelToken,
   }) {
+    ApiRuleStrategy.validatePlayback(config);
     final usesApi = config.usesApiChapter;
     return _execute<List<CrawlerEpisodeResourcesItem>>(
       config: config,
@@ -198,9 +260,36 @@ class RuleEngine {
       prepare: () => usesApi
           ? _api.prepareChapterRequest(config, sourceUrl)
           : _xpath.prepareChapterRequest(config, sourceUrl),
-      parse: usesApi
-          ? (raw) async => _api.parseChapters(raw, config, sourceUrl)
-          : (raw) => _xpath.parseChapters(raw, config),
+      parse: (raw) async {
+        final roads = usesApi
+            ? _api.parseChapters(raw, config, sourceUrl)
+            : await _xpath.parseChapters(raw, config);
+        // 嵌套 JSON 的播放请求变量已在解析节点时提取。
+        final direct = config.playbackMode == RuleMode.direct;
+        if (!direct && (usesApi || !config.usesApiPlayback)) return roads;
+        return [
+          for (final (i, road) in roads.indexed)
+            CrawlerEpisodeResourcesItem(lineNames: road.lineNames, episodes: [
+              for (final (j, episode) in road.episodes.indexed)
+                Episode(
+                  episodeSort: episode.episodeSort,
+                  like: direct
+                      ? PlaybackReference.direct(
+                          config.name,
+                          resolveSourceUrl(config.baseUrl, episode.like),
+                        ).encode()
+                      : PlaybackReference(config.name, {
+                          'source': sourceUrl,
+                          'episodeUrl': episode.like,
+                          'roadIndex': i,
+                          'roadNumber': i + 1,
+                          'episodeIndex': j,
+                          'episodeNumber': j + 1,
+                        }).encode(),
+                ),
+            ]),
+        ];
+      },
       wrapError: (cause) => ChapterErrorException(config.name, cause: cause),
     );
   }
@@ -236,8 +325,7 @@ class RuleEngine {
         buildRequest(prepare),
         config,
         transport: _transport,
-        finalRequest:
-            finalRequest == null ? null : () => buildRequest(finalRequest),
+        finalRequest: finalRequest == null ? null : () => buildRequest(finalRequest),
         parse: (raw) async {
           try {
             return await parse(raw);

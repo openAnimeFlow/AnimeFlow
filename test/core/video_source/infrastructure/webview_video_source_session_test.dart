@@ -43,9 +43,7 @@ class _Controller extends VideoWebviewController<Object> {
 void main() {
   test('adapts WebView loading, capture and page lifecycle', () async {
     final controller = _Controller()..loading = Completer<void>();
-    final session = WebViewVideoSourceSession(
-      controllerFactory: () => controller,
-    );
+    final session = WebViewVideoSourceSession(controller);
     await session.initialize();
     expect(controller.initialized.isCompleted, isTrue);
 
@@ -81,9 +79,7 @@ void main() {
 
   test('dispose waits for a pending native load before releasing the WebView', () async {
     final controller = _Controller()..loading = Completer<void>();
-    final session = WebViewVideoSourceSession(
-      controllerFactory: () => controller,
-    );
+    final session = WebViewVideoSourceSession(controller);
     await session.initialize();
     final load = session.load(
       const VideoSourceResolveRequest(episodeUrl: 'pending'),

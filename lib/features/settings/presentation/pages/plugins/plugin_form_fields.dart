@@ -38,6 +38,7 @@ class PluginFormFields {
     required String label,
     required String value,
     required ValueChanged<String> onChanged,
+    String alternative = RuleMode.xpath,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -45,12 +46,14 @@ class PluginFormFields {
         children: [
           Expanded(child: Text(label)),
           SegmentedButton<String>(
-            segments: const <ButtonSegment<String>>[
+            segments: <ButtonSegment<String>>[
               ButtonSegment<String>(
-                value: RuleMode.xpath,
-                label: Text('XPath'),
+                value: alternative,
+                label: Text(alternative == RuleMode.webview ? 'WebView' : 'XPath'),
               ),
-              ButtonSegment<String>(value: RuleMode.api, label: Text('API')),
+              const ButtonSegment<String>(value: RuleMode.api, label: Text('API')),
+              if (alternative == RuleMode.webview)
+                const ButtonSegment<String>(value: RuleMode.direct, label: Text('URL')),
             ],
             selected: <String>{value},
             showSelectedIcon: false,

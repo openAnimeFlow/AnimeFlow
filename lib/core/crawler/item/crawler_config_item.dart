@@ -52,7 +52,14 @@ class CrawlConfigItem {
   @HiveField(16)
   String api;
 
+  @HiveField(17)
+  final PlaybackApiConfig? playbackApiConfig;
+
+  @HiveField(18)
+  final String playbackMode;
+
   CrawlConfigItem({
+    this.playbackApiConfig,
     required this.version,
     required this.name,
     required this.iconUrl,
@@ -67,6 +74,7 @@ class CrawlConfigItem {
     AntiCrawlerConfig? antiCrawlerConfig,
     String? searchMode,
     String? chapterMode,
+    String? playbackMode,
     ApiSearchConfig? searchApiConfig,
     ApiChapterConfig? chapterApiConfig,
     String? api,
@@ -75,7 +83,16 @@ class CrawlConfigItem {
         chapterMode = RuleMode.normalize(chapterMode),
         searchApiConfig = searchApiConfig ?? ApiSearchConfig(),
         chapterApiConfig = chapterApiConfig ?? ApiChapterConfig(),
-        api = _normalizeApiLevel(api);
+        playbackMode = playbackMode ?? (playbackApiConfig == null ? RuleMode.webview : RuleMode.api),
+        api = api ?? RuleApiLevel.defaultApi {
+    this.api = RuleApiLevel.normalize(api, usesPlaybackApi: this.playbackMode != RuleMode.webview);
+    if (!const {RuleMode.webview, RuleMode.api, RuleMode.direct}.contains(this.playbackMode)) {
+      throw const FormatException('无效的播放模式');
+    }
+    if (usesApiPlayback && playbackApiConfig == null) {
+      throw const FormatException('缺少播放 API 配置');
+    }
+  }
 
   factory CrawlConfigItem.fromJson(Map<String, dynamic> json) {
     return CrawlConfigItem(
@@ -91,19 +108,20 @@ class CrawlConfigItem {
         lineList: json['lineList'] ?? '',
         episode: json['episode'] ?? '',
         antiCrawlerConfig: json['antiCrawlerConfig'] != null
-            ? AntiCrawlerConfig.fromJson(
-                Map<String, dynamic>.from(json['antiCrawlerConfig']))
+            ? AntiCrawlerConfig.fromJson(Map<String, dynamic>.from(json['antiCrawlerConfig']))
             : AntiCrawlerConfig.empty(),
         searchMode: json['searchMode']?.toString(),
         chapterMode: json['chapterMode']?.toString(),
+        playbackMode: json['playbackMode']?.toString(),
         searchApiConfig: json['searchApiConfig'] is Map
-            ? ApiSearchConfig.fromJson(
-                Map<String, dynamic>.from(json['searchApiConfig']))
+            ? ApiSearchConfig.fromJson(Map<String, dynamic>.from(json['searchApiConfig']))
             : null,
         chapterApiConfig: json['chapterApiConfig'] is Map
-            ? ApiChapterConfig.fromJson(
-                Map<String, dynamic>.from(json['chapterApiConfig']))
+            ? ApiChapterConfig.fromJson(Map<String, dynamic>.from(json['chapterApiConfig']))
             : null,
+        playbackApiConfig: json['playbackApiConfig'] == null
+            ? null
+            : PlaybackApiConfig.fromJson(Map<String, dynamic>.from(json['playbackApiConfig'])),
         api: json['api']?.toString());
   }
 
@@ -123,27 +141,31 @@ class CrawlConfigItem {
       'antiCrawlerConfig': antiCrawlerConfig.toJson(),
       'searchMode': searchMode,
       'chapterMode': chapterMode,
+      'playbackMode': playbackMode,
       // 持久化/导出会重写整份规则，未激活模式的一侧也必须保留。
       if (usesApiSearch || searchApiConfig.request.url.isNotEmpty)
         'searchApiConfig': searchApiConfig.toJson(),
       if (usesApiChapter || chapterApiConfig.request.url.isNotEmpty)
         'chapterApiConfig': chapterApiConfig.toJson(),
+      if (playbackApiConfig != null) 'playbackApiConfig': playbackApiConfig!.toJson(),
       'api': api,
     };
   }
 
   bool get usesApiSearch => searchMode == RuleMode.api;
 
+  bool get usesApiPlayback => playbackMode == RuleMode.api;
+
+  PlaybackApiConfig? get activePlaybackApi => usesApiPlayback ? playbackApiConfig : null;
+
   bool get usesApiChapter => chapterMode == RuleMode.api;
 
   /// 规则文件与当前客户端的兼容性，见 [RuleApiLevel.check]。
   RuleCompatibility get ruleCompatibility => RuleApiLevel.check(api);
 
-  bool get isRuleCompatible =>
-      ruleCompatibility == RuleCompatibility.compatible;
+  bool get isRuleCompatible => ruleCompatibility == RuleCompatibility.compatible;
 
-  bool get requiresNewerClient =>
-      ruleCompatibility == RuleCompatibility.requiresNewerClient;
+  bool get requiresNewerClient => ruleCompatibility == RuleCompatibility.requiresNewerClient;
 
   /// 复制并覆盖部分字段。
   ///
@@ -163,6 +185,7 @@ class CrawlConfigItem {
     AntiCrawlerConfig? antiCrawlerConfig,
     String? searchMode,
     String? chapterMode,
+    String? playbackMode,
     ApiSearchConfig? searchApiConfig,
     ApiChapterConfig? chapterApiConfig,
     String? api,
@@ -182,8 +205,10 @@ class CrawlConfigItem {
       antiCrawlerConfig: antiCrawlerConfig ?? this.antiCrawlerConfig,
       searchMode: searchMode ?? this.searchMode,
       chapterMode: chapterMode ?? this.chapterMode,
+      playbackMode: playbackMode ?? this.playbackMode,
       searchApiConfig: searchApiConfig ?? this.searchApiConfig,
       chapterApiConfig: chapterApiConfig ?? this.chapterApiConfig,
+      playbackApiConfig: playbackApiConfig,
       api: api ?? this.api,
     );
   }
@@ -192,9 +217,4 @@ class CrawlConfigItem {
   String toString() {
     return 'CrawlConfigItem{version: $version, name: $name, iconUrl: $iconUrl, baseUrl: $baseUrl, searchUrl: $searchUrl, searchList: $searchList, searchName: $searchName, searchLink: $searchLink, lineNames: $lineNames, lineList: $lineList, episode: $episode, antiCrawlerConfig: $antiCrawlerConfig, searchMode: $searchMode, chapterMode: $chapterMode, searchApiConfig: $searchApiConfig, chapterApiConfig: $chapterApiConfig, api: $api}';
   }
-}
-
-String _normalizeApiLevel(String? api) {
-  final trimmed = api?.trim() ?? '';
-  return trimmed.isEmpty ? RuleApiLevel.defaultApi : trimmed;
 }

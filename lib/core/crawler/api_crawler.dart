@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'playback_reference.dart';
 
 import 'package:anime_flow/core/crawler/item/api_rule_config.dart';
 import 'package:anime_flow/core/crawler/restricted_json_path.dart';
@@ -27,12 +28,11 @@ class ApiCrawler {
     RestrictedJsonPath.validate(config.namePath);
     RestrictedJsonPath.validate(config.sourcePath);
     if (config.sourceTemplate.isNotEmpty) {
-      RuleTemplate.render(config.sourceTemplate, {'source': 'example'},
-          encode: true);
+      RuleTemplate.render(config.sourceTemplate, {'source': 'example'}, encode: true);
     }
   }
 
-  static void validateChapterConfig(ApiChapterConfig config) {
+  static void validateChapterConfig(ApiChapterConfig config, {bool usesPlaybackApi = false}) {
     for (final path in config.variables.values) {
       RestrictedJsonPath.validate(path);
     }
@@ -59,13 +59,13 @@ class ApiCrawler {
 
     if (config.episodeUrlPath.trim().isNotEmpty) {
       RestrictedJsonPath.validate(config.episodeUrlPath);
-    } else if (config.episodePage == null) {
+    } else if (config.episodePage == null && !usesPlaybackApi) {
       throw const ApiRuleFormatException(
         '必须配置播放入口地址路径或播放页地址模板',
       );
     }
 
-    if (config.episodePage != null && config.episodePage!.url.trim().isEmpty) {
+    if (!usesPlaybackApi && config.episodePage != null && config.episodePage!.url.trim().isEmpty) {
       throw const ApiRuleFormatException('播放页地址模板不能为空');
     }
   }
@@ -86,18 +86,15 @@ class ApiCrawler {
     for (var index = 0; index < nodes.length; index++) {
       final node = nodes[index];
       try {
-        final name =
-            _stringValue(RestrictedJsonPath.readFirst(node, config.namePath));
-        final source =
-            _stringValue(RestrictedJsonPath.readFirst(node, config.sourcePath));
+        final name = _stringValue(RestrictedJsonPath.readFirst(node, config.namePath));
+        final source = _stringValue(RestrictedJsonPath.readFirst(node, config.sourcePath));
         if (name.isEmpty || source.isEmpty) {
           logger.w('ApiCrawler: 搜索节点 $index 缺少名称或链接，已跳过');
           continue;
         }
         final link = config.sourceTemplate.isEmpty
             ? source
-            : RuleTemplate.render(config.sourceTemplate, {'source': source},
-                encode: true);
+            : RuleTemplate.render(config.sourceTemplate, {'source': source}, encode: true);
         items.add(SearchResourcesItem(name: name, link: link));
       } on ApiRuleFormatException {
         rethrow;
@@ -113,8 +110,10 @@ class ApiCrawler {
     ApiChapterConfig config, {
     required String source,
     required String baseUrl,
+    PlaybackApiConfig? playback,
+    String ruleName = '',
   }) {
-    validateChapterConfig(config);
+    validateChapterConfig(config, usesPlaybackApi: playback != null);
     final document = _decodeResponse(raw);
 
     final rootVariables = <String, Object?>{'source': source};
@@ -129,8 +128,8 @@ class ApiCrawler {
     }
 
     return config.format == ApiChapterFormat.delimited
-        ? _parseDelimited(document, config, rootVariables, baseUrl)
-        : _parseNested(document, config, rootVariables, baseUrl);
+        ? _parseDelimited(document, config, rootVariables, baseUrl, playback, ruleName)
+        : _parseNested(document, config, rootVariables, baseUrl, playback, ruleName);
   }
 
   static List<CrawlerEpisodeResourcesItem> _parseNested(
@@ -138,11 +137,12 @@ class ApiCrawler {
     ApiChapterConfig config,
     Map<String, Object?> rootVariables,
     String baseUrl,
+    PlaybackApiConfig? playback,
+    String ruleName,
   ) {
     final hasRoads = config.roadsPath.trim().isNotEmpty;
-    final roadNodes = hasRoads
-        ? RestrictedJsonPath.read(document, config.roadsPath)
-        : <Object?>[document];
+    final roadNodes =
+        hasRoads ? RestrictedJsonPath.read(document, config.roadsPath) : <Object?>[document];
 
     final roads = <CrawlerEpisodeResourcesItem>[];
     for (var roadIndex = 0; roadIndex < roadNodes.length; roadIndex++) {
@@ -154,12 +154,9 @@ class ApiCrawler {
               )
             : '';
 
-        final episodeNodes =
-            RestrictedJsonPath.read(roadNode, config.episodesPath);
+        final episodeNodes = RestrictedJsonPath.read(roadNode, config.episodesPath);
         final episodes = <Episode>[];
-        for (var episodeIndex = 0;
-            episodeIndex < episodeNodes.length;
-            episodeIndex++) {
+        for (var episodeIndex = 0; episodeIndex < episodeNodes.length; episodeIndex++) {
           try {
             final episodeNode = episodeNodes[episodeIndex];
             // `episodeNamePath` 仍然参与规则校验，但当前 Episode 模型
@@ -175,6 +172,10 @@ class ApiCrawler {
             final pageUrl = _resolveEpisodeUrl(
               config,
               rootVariables,
+              playback: playback,
+              ruleName: ruleName,
+              roadNode: roadNode,
+              episodeNode: episodeNode,
               rawUrl: rawUrl,
               roadIndex: roadIndex,
               episodeIndex: episodeIndex,
@@ -222,6 +223,8 @@ class ApiCrawler {
     ApiChapterConfig config,
     Map<String, Object?> rootVariables,
     String baseUrl,
+    PlaybackApiConfig? playback,
+    String ruleName,
   ) {
     final namesValue = _stringValue(
       RestrictedJsonPath.readFirst(document, config.roadNamesPath),
@@ -239,9 +242,7 @@ class ApiCrawler {
       final entries = roadGroups[roadIndex].split(config.episodeSeparator);
       final episodes = <Episode>[];
 
-      for (var episodeIndex = 0;
-          episodeIndex < entries.length;
-          episodeIndex++) {
+      for (var episodeIndex = 0; episodeIndex < entries.length; episodeIndex++) {
         final entry = entries[episodeIndex].trim();
         if (entry.isEmpty) continue;
 
@@ -252,14 +253,14 @@ class ApiCrawler {
           );
           continue;
         }
-        final rawUrl = entry
-            .substring(separatorIndex + config.fieldSeparator.length)
-            .trim();
+        final rawUrl = entry.substring(separatorIndex + config.fieldSeparator.length).trim();
 
         try {
           final pageUrl = _resolveEpisodeUrl(
             config,
             rootVariables,
+            playback: playback,
+            ruleName: ruleName,
             rawUrl: rawUrl,
             roadIndex: roadIndex,
             episodeIndex: episodeIndex,
@@ -285,13 +286,10 @@ class ApiCrawler {
         logger.w('ApiCrawler: 线路 $roadIndex 没有有效剧集，已跳过');
         continue;
       }
-      final configuredName =
-          roadIndex < roadNames.length ? roadNames[roadIndex].trim() : '';
+      final configuredName = roadIndex < roadNames.length ? roadNames[roadIndex].trim() : '';
       roads.add(
         CrawlerEpisodeResourcesItem(
-          lineNames: configuredName.isEmpty
-              ? '播放线路${roads.length + 1}'
-              : configuredName,
+          lineNames: configuredName.isEmpty ? '播放线路${roads.length + 1}' : configuredName,
           episodes: episodes,
         ),
       );
@@ -307,17 +305,15 @@ class ApiCrawler {
   static String _resolveEpisodeUrl(
     ApiChapterConfig config,
     Map<String, Object?> rootVariables, {
+    required PlaybackApiConfig? playback,
+    required String ruleName,
+    Object? roadNode,
+    Object? episodeNode,
     required String rawUrl,
     required int roadIndex,
     required int episodeIndex,
     required String baseUrl,
   }) {
-    final page = config.episodePage;
-    if (page == null) return _resolveUrl(baseUrl, rawUrl);
-    if (page.url.trim().isEmpty) {
-      throw const ApiRuleFormatException('播放页地址模板不能为空');
-    }
-
     final variables = <String, Object?>{
       ...rootVariables,
       'episodeUrl': rawUrl,
@@ -326,6 +322,27 @@ class ApiCrawler {
       'episodeIndex': episodeIndex,
       'episodeNumber': episodeIndex + 1,
     };
+    if (playback != null) {
+      void capture(Object? node, Map<String, String> paths) {
+        for (final entry in paths.entries) {
+          final value = RestrictedJsonPath.readFirst(node, entry.value);
+          if (value is! String && value is! num && value is! bool) {
+            throw ApiRuleFormatException('播放变量 ${entry.key} 未匹配到标量');
+          }
+          variables[entry.key] = value;
+        }
+      }
+
+      capture(roadNode, playback.roadVariables);
+      capture(episodeNode, playback.episodeVariables);
+      return PlaybackReference(ruleName, variables).encode();
+    }
+    final page = config.episodePage;
+    if (page == null) return _resolveUrl(baseUrl, rawUrl);
+    if (page.url.trim().isEmpty) {
+      throw const ApiRuleFormatException('播放页地址模板不能为空');
+    }
+
     final path = RuleTemplate.render(page.url, variables, encode: true);
     final uri = Uri.tryParse(path);
     if (uri == null) {
@@ -341,8 +358,7 @@ class ApiCrawler {
     };
     // 空 map 交给 Uri.replace 会留下一个多余的 "?"，
     // 生成与规范地址不同的字符串，导致播放身份 key 不一致。
-    final pageUri =
-        mergedQuery.isEmpty ? uri : uri.replace(queryParameters: mergedQuery);
+    final pageUri = mergedQuery.isEmpty ? uri : uri.replace(queryParameters: mergedQuery);
     return _resolveUrl(baseUrl, pageUri.toString());
   }
 

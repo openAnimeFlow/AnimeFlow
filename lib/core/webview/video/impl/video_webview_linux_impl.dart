@@ -5,7 +5,7 @@ import 'package:anime_flow/core/webview/video/video_webview_controller.dart';
 import 'package:desktop_webview_window/desktop_webview_window.dart';
 
 class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
-  bool bridgeInited = false;
+  bool _useLegacyParser = false;
 
   @override
   Future<void> init() async {
@@ -28,22 +28,15 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
         ],
       ),
     );
-    bridgeInited = false;
+    _initJSBridge();
     initEventController.add(true);
-  }
-
-  Future<void> initBridge(bool useLegacyParser) async {
-    await initJSBridge(useLegacyParser);
-    bridgeInited = true;
   }
 
   @override
   Future<void> loadUrl(String url, bool useLegacyParser,
       {int offset = 0}) async {
     await unloadPage();
-    if (!bridgeInited) {
-      await initBridge(useLegacyParser);
-    }
+    _useLegacyParser = useLegacyParser;
     count = 0;
     this.offset = offset;
     isIframeLoaded = false;
@@ -60,11 +53,10 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
   @override
   Future<void> dispose() async {
     webviewController!.close();
-    bridgeInited = false;
     disposeEventControllers();
   }
 
-  Future<void> initJSBridge(bool useLegacyParser) async {
+  void _initJSBridge() {
     webviewController!.addOnWebMessageReceivedCallback((message) async {
       if (message.startsWith('playlistMessage:')) {
         try {
@@ -102,7 +94,7 @@ class VideoWebviewLinuxImpl extends VideoWebviewController<Webview> {
             !messageItem.contains('adtrafficquality')) {
           if (Utils.decodeVideoSource(messageItem) !=
                   Uri.encodeFull(messageItem) &&
-              useLegacyParser) {
+              _useLegacyParser) {
             logEventController.add('Parsing video source $messageItem');
             isIframeLoaded = true;
             isVideoSourceLoaded = true;

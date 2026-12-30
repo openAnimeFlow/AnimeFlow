@@ -5016,6 +5016,36 @@ abstract class AppLocalizations {
   /// **'字段分隔符'**
   String get apiFieldSeparator;
 
+  /// No description provided for @sectionPlayback.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放配置'**
+  String get sectionPlayback;
+
+  /// No description provided for @playbackModeLabel.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放模式'**
+  String get playbackModeLabel;
+
+  /// No description provided for @playbackUrlPath.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'播放地址 JSONPath'**
+  String get playbackUrlPath;
+
+  /// No description provided for @playbackRoadVariables.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'线路变量（JSON）'**
+  String get playbackRoadVariables;
+
+  /// No description provided for @playbackEpisodeVariables.
+  ///
+  /// In zh_Hans, this message translates to:
+  /// **'剧集变量（JSON）'**
+  String get playbackEpisodeVariables;
+
   /// No description provided for @apiVariables.
   ///
   /// In zh_Hans, this message translates to:

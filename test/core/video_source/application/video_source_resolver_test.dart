@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:anime_flow/core/crawler/playback_reference.dart';
 import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +12,12 @@ class _Session implements VideoSourceResolverSession {
   final capturesController = StreamController<VideoSourceCapture>.broadcast(sync: true);
   final loads = <VideoSourceResolveRequest>[];
   int disposals = 0;
+  int initializations = 0;
   int unloads = 0;
 
   @override
   Future<void> initialize() async {
+    initializations++;
     if (!initialized.isCompleted) initialized.complete();
     await initialization?.future;
   }
@@ -117,6 +120,7 @@ void main() {
     session.emit('second.mp4');
     expect((await second).url, 'second.mp4');
     expect(sessions, hasLength(1));
+    expect(session.initializations, 1);
     expect(session.unloads, 2);
 
     await resolver.dispose();
@@ -126,6 +130,54 @@ void main() {
       resolver.resolve(const VideoSourceResolveRequest(episodeUrl: 'after-dispose')),
       throwsA(isA<VideoSourceCancelledException>()),
     );
+  });
+
+  test('切换到直链和 API 时释放页面会话，返回页面时重新初始化', () async {
+    final sessions = <_Session>[];
+    var apiCalls = 0;
+    final resolver = VideoSourceResolver(
+      sessionFactory: () {
+        final session = _Session();
+        sessions.add(session);
+        return session;
+      },
+      resolvePlayback: (_, __) async {
+        apiCalls++;
+        return 'https://cdn.example/api.mp4';
+      },
+    );
+    addTearDown(resolver.dispose);
+
+    Future<VideoSource> resolve(String url) =>
+        resolver.resolve(VideoSourceResolveRequest(episodeUrl: url));
+    for (final direct in [true, false]) {
+      final page = resolve('https://example.com/page');
+      await Future<void>.delayed(Duration.zero);
+      final session = sessions.last;
+      expect(session.initializations, 1);
+      session.emit('https://cdn.example/page.mp4');
+      await page;
+      final reference = direct
+          ? PlaybackReference.direct('rule', 'https://cdn.example/direct.mp4')
+          : PlaybackReference('rule', {'source': '42', 'mediaUrl': 'custom'});
+      final result = await resolve(reference.encode());
+      expect(result.url, 'https://cdn.example/${direct ? 'direct' : 'api'}.mp4');
+      expect(apiCalls, direct ? 0 : 1);
+      await Future<void>.delayed(Duration.zero);
+      expect(session.disposals, 1);
+    }
+    expect(sessions, hasLength(2));
+  });
+
+  test('损坏的内部播放引用不会启动 WebView', () async {
+    final sessions = <_Session>[];
+    final resolver = _resolver(sessions);
+    addTearDown(resolver.dispose);
+    await expectLater(
+      resolver.resolve(const VideoSourceResolveRequest(episodeUrl: 'animeflow-playback://episode')),
+      throwsFormatException,
+    );
+    expect(sessions, isEmpty);
   });
 
   test('cancellation completes during initialization; disposal drains it before release', () async {

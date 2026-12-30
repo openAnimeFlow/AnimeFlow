@@ -212,7 +212,7 @@ void main() {
       expect(RuleApiLevel.legacyXpath, 1);
       expect(RuleApiLevel.apiMode, 2);
       expect(RuleApiLevel.sourceTemplate, 3);
-      expect(RuleApiLevel.current, 4);
+      expect(RuleApiLevel.current, 5);
       // 向下兼容：低级别规则仍可用。
       expect(
         RuleApiLevel.check('${RuleApiLevel.legacyXpath}'),
@@ -234,6 +234,40 @@ void main() {
         RuleApiLevel.check('${RuleApiLevel.current + 1}'),
         RuleCompatibility.requiresNewerClient,
       );
+    });
+
+    test('WebView 保留显式声明的 API 4，普通网页无需升级', () {
+      final rule = CrawlConfigItem.fromJson({'api': '4'});
+      expect(rule.playbackMode, RuleMode.webview);
+      expect(rule.isRuleCompatible, isTrue);
+      expect(rule.api, '4');
+      expect(
+        RuleApiLevel.declarationFor(
+          usesApiSearch: true,
+          usesApiChapter: true,
+          declared: rule.api,
+        ),
+        '4',
+      );
+      expect(rule.copyWith(api: '2').api, '2');
+    });
+
+    test('API 播放和直链最低要求为 5，保留更高及非法版本声明', () {
+      expect(RuleApiLevel.requiredFor(usesPlaybackApi: true), 5);
+      for (final mode in [RuleMode.api, RuleMode.direct]) {
+        final rule = CrawlConfigItem.fromJson({
+          'playbackMode': mode,
+          if (mode == RuleMode.api)
+            'playbackApiConfig': {
+              'request': {'url': 'https://example.com/play'},
+              'urlPath': r'$.url',
+            },
+        });
+        expect(rule.api, '5');
+        expect(rule.copyWith(api: '2').api, '5');
+        expect(rule.copyWith(api: '9').api, '9');
+        expect(rule.copyWith(api: 'invalid').ruleCompatibility, RuleCompatibility.invalid);
+      }
     });
 
     test('按规则内容推导应声明的 api', () {

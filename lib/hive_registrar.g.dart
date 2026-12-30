@@ -20,6 +20,7 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(CrawlConfigItemAdapter());
     registerAdapter(PlayHistoryAdapter());
     registerAdapter(PlayPositionAdapter());
+    registerAdapter(PlaybackApiConfigAdapter());
     registerAdapter(SearchHistoryAdapter());
   }
 }
@@ -34,6 +35,7 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(CrawlConfigItemAdapter());
     registerAdapter(PlayHistoryAdapter());
     registerAdapter(PlayPositionAdapter());
+    registerAdapter(PlaybackApiConfigAdapter());
     registerAdapter(SearchHistoryAdapter());
   }
 }

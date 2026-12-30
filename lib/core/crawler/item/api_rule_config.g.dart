@@ -55,6 +55,53 @@ class ApiRequestConfigAdapter extends TypeAdapter<ApiRequestConfig> {
           typeId == other.typeId;
 }
 
+class PlaybackApiConfigAdapter extends TypeAdapter<PlaybackApiConfig> {
+  @override
+  final typeId = 18;
+
+  @override
+  PlaybackApiConfig read(BinaryReader reader) {
+    final numOfFields = reader.readByte();
+    final fields = <int, dynamic>{
+      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
+    };
+    return PlaybackApiConfig(
+      request: fields[0] as ApiRequestConfig,
+      urlPath: fields[1] as String,
+      roadVariables: fields[2] == null
+          ? const {}
+          : (fields[2] as Map).cast<String, String>(),
+      episodeVariables: fields[3] == null
+          ? const {}
+          : (fields[3] as Map).cast<String, String>(),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, PlaybackApiConfig obj) {
+    writer
+      ..writeByte(4)
+      ..writeByte(0)
+      ..write(obj.request)
+      ..writeByte(1)
+      ..write(obj.urlPath)
+      ..writeByte(2)
+      ..write(obj.roadVariables)
+      ..writeByte(3)
+      ..write(obj.episodeVariables);
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlaybackApiConfigAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}
+
 class ApiSearchConfigAdapter extends TypeAdapter<ApiSearchConfig> {
   @override
   final typeId = 15;

@@ -12,23 +12,23 @@ enum RuleCompatibility {
 
 /// 规则 API 级别。
 ///
-/// 规则文件通过 `api` 字段声明「需要哪个级别的客户端」；当它高于
-/// [current] 时，说明该规则用到了当前客户端尚未实现的能力，必须在
-/// 导入/下载/加载阶段就拒绝或标记，而不是加载后静默失败。
+/// 规则通过 `api` 声明所需的最低客户端规则级别。每一级都兼容此前的能力。
+/// 导入、下载或加载时，应拒绝或标记声明级别高于 [current] 的规则。
 ///
-/// 每次规则 schema 发生**破坏性变更**（新增客户端必须理解的能力）时把
-/// [current] 加一；仅新增可选字段不需要递增。
+/// - **API 1**（[legacyXpath]）使用 XPath 从 HTML 提取搜索结果、线路和剧集，
+///   由 WebView 解析播放页。未声明 `api` 的旧规则默认使用此级别。
+/// - **API 2**（[apiMode]）支持通过 HTTP 接口获取 JSON 并用 JSONPath 提取数据。
+///   搜索和章节可通过 `searchMode`、`chapterMode` 分别选择 API 或 XPath。
+/// - **API 3**（[sourceTemplate]）支持用 `searchApiConfig.sourceTemplate`
+///   将搜索结果中的 `{source}` 拼成章节入口地址。
+/// - **API 4** 支持 WebView 捕获非 GET 响应中的 HLS 播放列表，
+///   保存到本地供播放或下载。此能力无法从配置推导，依赖它的规则需显式声明至少 4 级。
+/// - **API 5** 支持通过 `playbackMode` 选择播放方式。选集时，`api` 按
+///   `playbackApiConfig` 请求媒体地址，`direct` 直接使用章节中的媒体地址。
+///   两者均跳过 WebView，`webview` 沿用播放页解析流程。
 ///
-/// 当前编号：
-/// - [legacyXpath]（1）：只有 XPath 字段的旧规则，也是未声明 `api` 的缺省；
-/// - [apiMode]（2）：使用 API 模式（`searchMode` / `chapterMode` 为 `api`，
-///   依赖 `searchApiConfig` / `chapterApiConfig`）的规则。
-/// - [sourceTemplate]（3）：API 搜索地址使用来源模板的规则；
-/// - [current]（4）：依赖 WebView 捕获非 GET 响应并播放或下载
-///   本地化 HLS 播放列表能力的规则。
-///
-/// 判定是「规则声明的级别 <= 客户端级别」，因此高版本客户端天然兼容
-/// 低级别规则（向下兼容）。
+/// 新增客户端必须理解的能力时，先在 [requiredFor] 中保留已有能力的最低级别，
+/// 再递增 [current]。仅添加向下兼容的可选字段无需升级。
 class RuleApiLevel {
   /// 纯 XPath 规则所需的级别。
   ///
@@ -41,18 +41,20 @@ class RuleApiLevel {
   /// API 搜索地址使用来源模板所需的级别。
   static const int sourceTemplate = 3;
 
-  /// 当前客户端支持的规则 API 级别。
-  static const int current = 4;
+  /// 当前级别支持播放 API 和章节直链。
+  static const int current = 5;
 
   /// 规则未声明 `api` 字段时的默认级别（老规则视作 1）。
   static const String defaultApi = '1';
 
   /// 规则自身内容所需的最低级别。
   static int requiredFor({
-    required bool usesApiSearch,
-    required bool usesApiChapter,
+    bool usesApiSearch = false,
+    bool usesApiChapter = false,
     bool usesSourceTemplate = false,
+    bool usesPlaybackApi = false,
   }) {
+    if (usesPlaybackApi) return current;
     if (usesApiSearch && usesSourceTemplate) return sourceTemplate;
     return (usesApiSearch || usesApiChapter) ? apiMode : legacyXpath;
   }
@@ -66,15 +68,27 @@ class RuleApiLevel {
     required bool usesApiChapter,
     String? declared,
     bool usesSourceTemplate = false,
+    bool usesPlaybackApi = false,
   }) {
     final required = requiredFor(
       usesApiSearch: usesApiSearch,
       usesApiChapter: usesApiChapter,
       usesSourceTemplate: usesSourceTemplate,
+      usesPlaybackApi: usesPlaybackApi,
     );
     final parsed = int.tryParse(declared?.trim() ?? '');
     final value = (parsed != null && parsed > required) ? parsed : required;
     return value.toString();
+  }
+
+  /// 导入时保留旧规则的缺省值及非法声明，以便兼容性检查能报告原始错误。
+  static String normalize(String? declared, {required bool usesPlaybackApi}) {
+    final raw = declared?.trim() ?? '';
+    final value = raw.isEmpty ? defaultApi : raw;
+    final level = int.tryParse(value);
+    final minimum = requiredFor(usesPlaybackApi: usesPlaybackApi);
+    if (level != null && level > 0 && level < minimum) return minimum.toString();
+    return value;
   }
 
   static RuleCompatibility check(Object? rawApi) {

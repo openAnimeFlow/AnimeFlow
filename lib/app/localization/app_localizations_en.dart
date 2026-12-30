@@ -2686,6 +2686,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiFieldSeparator => 'Field separator';
 
   @override
+  String get sectionPlayback => 'Playback configuration';
+
+  @override
+  String get playbackModeLabel => 'Playback mode';
+
+  @override
+  String get playbackUrlPath => 'Media URL JSONPath';
+
+  @override
+  String get playbackRoadVariables => 'Line variables (JSON)';
+
+  @override
+  String get playbackEpisodeVariables => 'Episode variables (JSON)';
+
+  @override
   String get apiVariables => 'Variables (JSON)';
 
   @override

@@ -22,6 +22,7 @@ class PluginFormView {
       ...basicSection(context, form),
       ...searchSection(context, form),
       ...chapterSection(context, form),
+      ...playbackSection(context, form),
       ...antiCrawlerSection(context, form),
     ];
   }
@@ -59,7 +60,7 @@ class PluginFormView {
           context,
           form,
           form.searchRequest,
-          isSearch: true,
+          prefix: 'search',
         ),
         PluginFormFields.labeledField(
           context,
@@ -119,7 +120,7 @@ class PluginFormView {
         context,
         form,
         form.chapterRequest,
-        isSearch: false,
+        prefix: 'chapter',
       ),
       PluginFormFields.dropdownField<String>(
         context,
@@ -206,12 +207,13 @@ class PluginFormView {
         errorText:
             PluginFormFields.apiErrorText(context, form, 'chapterVariables'),
       ),
-      SwitchListTile(
-        title: Text(l10n.apiEpisodePage),
-        value: form.episodePageEnabled,
-        onChanged: form.setEpisodePageEnabled,
-      ),
-      if (form.episodePageEnabled) ...[
+      if (form.playbackMode != RuleMode.api)
+        SwitchListTile(
+          title: Text(l10n.apiEpisodePage),
+          value: form.episodePageEnabled,
+          onChanged: form.setEpisodePageEnabled,
+        ),
+      if (form.playbackMode != RuleMode.api && form.episodePageEnabled) ...[
         PluginFormFields.labeledField(
           context,
           controller: form.episodePageUrl,
@@ -231,14 +233,52 @@ class PluginFormView {
     ];
   }
 
+  static List<Widget> playbackSection(BuildContext context, PluginFormController form) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      PluginFormFields.sectionTitle(context, l10n.sectionPlayback),
+      PluginFormFields.modeSelector(
+        context,
+        label: l10n.playbackModeLabel,
+        alternative: RuleMode.webview,
+        value: form.playbackMode,
+        onChanged: form.setPlaybackMode,
+      ),
+      if (form.playbackMode == RuleMode.api) ...[
+        ..._apiRequestFields(context, form, form.playbackRequest, prefix: 'playback'),
+        PluginFormFields.labeledField(
+          context,
+          controller: form.playbackUrlPath,
+          label: l10n.playbackUrlPath,
+          errorText: PluginFormFields.apiErrorText(context, form, 'playbackUrlPath'),
+        ),
+        if (form.supportsPlaybackVariables) ...[
+          PluginFormFields.labeledField(
+            context,
+            controller: form.playbackRoadVariables,
+            label: l10n.playbackRoadVariables,
+            maxLines: 3,
+            errorText: PluginFormFields.apiErrorText(context, form, 'playbackRoadVariables'),
+          ),
+          PluginFormFields.labeledField(
+            context,
+            controller: form.playbackEpisodeVariables,
+            label: l10n.playbackEpisodeVariables,
+            maxLines: 3,
+            errorText: PluginFormFields.apiErrorText(context, form, 'playbackEpisodeVariables'),
+          ),
+        ],
+      ],
+    ];
+  }
+
   static List<Widget> _apiRequestFields(
     BuildContext context,
     PluginFormController form,
     ApiRequestControllers target, {
-    required bool isSearch,
+    required String prefix,
   }) {
     final l10n = AppLocalizations.of(context);
-    final prefix = isSearch ? 'search' : 'chapter';
 
     return [
       PluginFormFields.dropdownField<String>(

@@ -17,6 +17,7 @@ class CrawlConfigItemAdapter extends TypeAdapter<CrawlConfigItem> {
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
     return CrawlConfigItem(
+      playbackApiConfig: fields[17] as PlaybackApiConfig?,
       version: fields[0] as String,
       name: fields[1] as String,
       iconUrl: fields[2] as String,
@@ -31,6 +32,7 @@ class CrawlConfigItemAdapter extends TypeAdapter<CrawlConfigItem> {
       antiCrawlerConfig: fields[11] as AntiCrawlerConfig?,
       searchMode: fields[12] as String?,
       chapterMode: fields[13] as String?,
+      playbackMode: fields[18] as String?,
       searchApiConfig: fields[14] as ApiSearchConfig?,
       chapterApiConfig: fields[15] as ApiChapterConfig?,
       api: fields[16] as String?,
@@ -40,7 +42,7 @@ class CrawlConfigItemAdapter extends TypeAdapter<CrawlConfigItem> {
   @override
   void write(BinaryWriter writer, CrawlConfigItem obj) {
     writer
-      ..writeByte(17)
+      ..writeByte(19)
       ..writeByte(0)
       ..write(obj.version)
       ..writeByte(1)
@@ -74,7 +76,11 @@ class CrawlConfigItemAdapter extends TypeAdapter<CrawlConfigItem> {
       ..writeByte(15)
       ..write(obj.chapterApiConfig)
       ..writeByte(16)
-      ..write(obj.api);
+      ..write(obj.api)
+      ..writeByte(17)
+      ..write(obj.playbackApiConfig)
+      ..writeByte(18)
+      ..write(obj.playbackMode);
   }
 
   @override

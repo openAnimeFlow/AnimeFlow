@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:anime_flow/core/crawler/playback_reference.dart';
 import 'package:anime_flow/core/video_source/domain/video_source.dart';
 
 /// 超时从实际开始解析时计算，排队等待时间不计入其中。
@@ -85,9 +86,11 @@ typedef VideoSourceResolverSessionFactory = VideoSourceResolverSession Function(
 /// 串行执行视频源解析，新请求会替代尚未完成的旧请求。
 class VideoSourceResolver implements IVideoSourceProvider {
   VideoSourceResolver({
+    this.resolvePlayback,
     required VideoSourceResolverSessionFactory sessionFactory,
   }) : _sessionFactory = sessionFactory;
 
+  final Future<String> Function(PlaybackReference, Future<void> cancelled)? resolvePlayback;
   final VideoSourceResolverSessionFactory _sessionFactory;
   Future<void> _tail = Future<void>.value();
   _ResolveOperation? _active;
@@ -114,9 +117,20 @@ class VideoSourceResolver implements IVideoSourceProvider {
     try {
       operation.check();
       operation.startTimeout();
-      session = _session ??= _sessionFactory();
-      await operation.wait(session.initialize());
-      operation.check();
+      final request = operation.request;
+      final reference = PlaybackReference.fromEpisodeUrl(request.episodeUrl);
+      if (reference != null) {
+        _releaseSession();
+        final url = reference.directUrl ?? await _resolveApi(reference, operation);
+        operation.check();
+        return VideoSource(url: url, offset: request.offset, type: VideoSourceType.online);
+      }
+      session = _session;
+      if (session == null) {
+        session = _session = _sessionFactory();
+        await operation.wait(session.initialize());
+        operation.check();
+      }
 
       final source = captured = Completer<VideoSourceCapture>();
       subscription = session.captures.listen(
@@ -144,10 +158,7 @@ class VideoSourceResolver implements IVideoSourceProvider {
       operation.check();
       return resolved;
     } catch (_) {
-      if (session != null) {
-        if (identical(_session, session)) _session = null;
-        _retire(session);
-      }
+      if (session != null) _releaseSession();
       rethrow;
     } finally {
       await subscription?.cancel();
@@ -159,7 +170,16 @@ class VideoSourceResolver implements IVideoSourceProvider {
     }
   }
 
-  void _retire(VideoSourceResolverSession session) {
+  Future<String> _resolveApi(PlaybackReference reference, _ResolveOperation operation) {
+    final resolve = resolvePlayback;
+    if (resolve == null) throw const VideoSourceNotFoundException();
+    return operation.wait(resolve(reference, operation._aborted.future));
+  }
+
+  void _releaseSession() {
+    final session = _session;
+    if (session == null) return;
+    _session = null;
     final cleanup = Future<void>.sync(session.dispose).catchError(
       (Object error) {},
     );
@@ -176,9 +196,7 @@ class VideoSourceResolver implements IVideoSourceProvider {
   Future<void> _dispose() async {
     cancel();
     await _tail;
-    final session = _session;
-    _session = null;
-    if (session != null) _retire(session);
+    _releaseSession();
     await Future.wait(_retirements.toList());
   }
 }

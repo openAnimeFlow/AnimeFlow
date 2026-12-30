@@ -13,6 +13,14 @@ extension PluginFormValidation on PluginFormController {
   /// 校验当前启用模式所需的字段，返回是否可以保存。
   bool validate() {
     clearErrors();
+    if (playbackMode == RuleMode.api) {
+      _validateRequest(playbackRequest, 'playback');
+      _requireApi(playbackUrlPath, 'playbackUrlPath');
+      if (supportsPlaybackVariables) {
+        _validateJsonField(playbackRoadVariables, 'playbackRoadVariables', paths: true);
+        _validateJsonField(playbackEpisodeVariables, 'playbackEpisodeVariables', paths: true);
+      }
+    }
 
     _requireXPath(PluginFormIndex.basic);
     if (searchMode == RuleMode.xpath) {
@@ -48,17 +56,21 @@ extension PluginFormValidation on PluginFormController {
   }
 
   void _validateApiSearch() {
-    _requireApi(searchRequest.url, 'searchUrl');
+    _validateRequest(searchRequest, 'search');
     _requireApi(apiListPath, 'searchListPath');
     _requireApi(apiNamePath, 'searchNamePath');
     _requireApi(apiSourcePath, 'searchSourcePath');
-    _validateJsonField(searchRequest.headers, 'searchHeaders');
-    _validateJsonField(searchRequest.query, 'searchQuery');
-    _validateJsonField(searchRequest.body, 'searchBody');
+  }
+
+  void _validateRequest(ApiRequestControllers request, String prefix) {
+    _requireApi(request.url, '${prefix}Url');
+    _validateJsonField(request.headers, '${prefix}Headers');
+    _validateJsonField(request.query, '${prefix}Query');
+    _validateJsonField(request.body, '${prefix}Body');
   }
 
   void _validateApiChapter() {
-    _requireApi(chapterRequest.url, 'chapterUrl');
+    _validateRequest(chapterRequest, 'chapter');
     if (chapterFormat == ApiChapterFormat.delimited) {
       _requireApi(apiRoadNamesPath, 'roadNamesPath');
       _requireApi(apiRoadEpisodesPath, 'roadEpisodesPath');
@@ -67,17 +79,14 @@ extension PluginFormValidation on PluginFormController {
       _requireApi(apiFieldSeparator, 'fieldSeparator');
     } else {
       _requireApi(apiEpisodesPath, 'episodesPath');
-      if (episodePageEnabled) {
+      if (playbackMode != RuleMode.api && episodePageEnabled) {
         _requireApi(episodePageUrl, 'episodePageUrl');
-      } else {
+      } else if (playbackMode != RuleMode.api) {
         _requireApi(apiEpisodeUrlPath, 'episodeUrlPath');
       }
     }
-    _validateJsonField(chapterRequest.headers, 'chapterHeaders');
-    _validateJsonField(chapterRequest.query, 'chapterQuery');
-    _validateJsonField(chapterRequest.body, 'chapterBody');
     _validateJsonField(apiVariables, 'chapterVariables');
-    if (episodePageEnabled) {
+    if (playbackMode != RuleMode.api && episodePageEnabled) {
       _validateJsonField(episodePageQuery, 'episodePageQuery');
     }
   }
@@ -96,11 +105,14 @@ extension PluginFormValidation on PluginFormController {
     }
   }
 
-  void _validateJsonField(TextEditingController controller, String key) {
+  void _validateJsonField(TextEditingController controller, String key, {bool paths = false}) {
     final text = controller.text.trim();
     if (text.isEmpty) return;
     try {
-      jsonDecode(text);
+      final value = jsonDecode(text);
+      if (paths && (value is! Map || value.values.any((path) => path is! String))) {
+        apiErrors.add('${PluginFormController.jsonErrorPrefix}$key');
+      }
     } catch (_) {
       apiErrors.add('${PluginFormController.jsonErrorPrefix}$key');
     }

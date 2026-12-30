@@ -35,7 +35,7 @@ class PluginFormIndex {
   static const List<int> xpathChapter = [lineNames, lineList, episode];
 }
 
-/// API 请求字段的输入控制器集合（搜索与章节各一份）。
+/// API 请求字段的输入控制器集合（搜索、章节和播放各一份）。
 class ApiRequestControllers {
   String method = 'GET';
   String bodyType = ApiBodyType.none;
@@ -104,6 +104,14 @@ class PluginFormController {
   final TextEditingController apiRoadSeparator = TextEditingController();
   final TextEditingController apiEpisodeSeparator = TextEditingController();
   final TextEditingController apiFieldSeparator = TextEditingController();
+  bool get supportsPlaybackVariables =>
+      chapterMode == RuleMode.api && chapterFormat == ApiChapterFormat.nested;
+
+  String playbackMode = RuleMode.webview;
+  final playbackRequest = ApiRequestControllers();
+  final playbackUrlPath = TextEditingController(text: r'$.url');
+  final playbackRoadVariables = TextEditingController();
+  final playbackEpisodeVariables = TextEditingController();
   final TextEditingController apiVariables = TextEditingController();
   bool episodePageEnabled = false;
   final TextEditingController episodePageUrl = TextEditingController();
@@ -117,8 +125,7 @@ class PluginFormController {
   final Set<String> apiErrors = {};
   final Set<String> antiErrors = {};
 
-  bool get hasErrors =>
-      xpathErrors.isNotEmpty || apiErrors.isNotEmpty || antiErrors.isNotEmpty;
+  bool get hasErrors => xpathErrors.isNotEmpty || apiErrors.isNotEmpty || antiErrors.isNotEmpty;
 
   /// JSON 类字段的错误键前缀，渲染层据此区分「必填」与「格式错误」。
   static const String jsonErrorPrefix = 'json:';
@@ -130,6 +137,12 @@ class PluginFormController {
   void setSearchMode(String value) {
     if (searchMode == value) return;
     searchMode = value;
+    _notify();
+  }
+
+  void setPlaybackMode(String value) {
+    if (playbackMode == value) return;
+    playbackMode = value;
     _notify();
   }
 
@@ -216,6 +229,12 @@ class PluginFormController {
     _applyAntiCrawlerConfig(config.antiCrawlerConfig);
     _applySearchApiConfig(config.searchApiConfig);
     _applyChapterApiConfig(config.chapterApiConfig);
+    playbackMode = config.playbackMode;
+    final playback = config.playbackApiConfig;
+    _applyApiRequest(playbackRequest, playback?.request ?? ApiRequestConfig());
+    playbackUrlPath.text = playback?.urlPath ?? r'$.url';
+    playbackRoadVariables.text = _encodeJson(playback?.roadVariables);
+    playbackEpisodeVariables.text = _encodeJson(playback?.episodeVariables);
 
     clearErrors();
   }
@@ -303,6 +322,8 @@ class PluginFormController {
       chapterMode: chapterMode,
       searchApiConfig: _buildSearchApiConfig(),
       chapterApiConfig: _buildChapterApiConfig(),
+      playbackMode: playbackMode,
+      playbackApiConfig: _buildPlaybackApiConfig(),
       api: api,
     );
   }
@@ -358,6 +379,22 @@ class PluginFormController {
     );
   }
 
+  PlaybackApiConfig? _buildPlaybackApiConfig() {
+    if (playbackMode != RuleMode.api && playbackRequest.url.text.trim().isEmpty) {
+      return null;
+    }
+    return PlaybackApiConfig(
+      request: _buildApiRequest(playbackRequest),
+      urlPath: playbackUrlPath.text.trim(),
+      roadVariables: supportsPlaybackVariables
+          ? Map<String, String>.from(decodeJsonMap(playbackRoadVariables))
+          : const {},
+      episodeVariables: supportsPlaybackVariables
+          ? Map<String, String>.from(decodeJsonMap(playbackEpisodeVariables))
+          : const {},
+    );
+  }
+
   ApiRequestConfig _buildApiRequest(ApiRequestControllers source) {
     return ApiRequestConfig(
       method: source.method,
@@ -365,9 +402,7 @@ class PluginFormController {
       headers: decodeJsonMap(source.headers),
       query: decodeJsonMap(source.query),
       bodyType: source.bodyType,
-      body: source.bodyType == ApiBodyType.none
-          ? null
-          : decodeJsonValue(source.body),
+      body: source.bodyType == ApiBodyType.none ? null : decodeJsonValue(source.body),
     );
   }
 
@@ -451,6 +486,13 @@ class PluginFormController {
         apiRoadSeparator,
         apiEpisodeSeparator,
         apiFieldSeparator,
+        playbackRequest.url,
+        playbackRequest.headers,
+        playbackRequest.query,
+        playbackRequest.body,
+        playbackUrlPath,
+        playbackRoadVariables,
+        playbackEpisodeVariables,
         apiVariables,
         episodePageUrl,
         episodePageQuery,
@@ -470,7 +512,7 @@ class PluginFormController {
     for (final controller in xpathControllers) {
       controller.dispose();
     }
-    // apiTextControllers 已包含两份请求控制器，不要再单独释放。
+    // apiTextControllers 已包含所有请求控制器，不要再单独释放。
     for (final controller in apiTextControllers()) {
       controller.dispose();
     }

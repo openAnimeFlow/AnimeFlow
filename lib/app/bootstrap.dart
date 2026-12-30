@@ -1,21 +1,16 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:anime_flow/app/composition/playback_overrides.dart';
 import 'package:anime_flow/app/app.dart';
 import 'package:anime_flow/features/download/composition/download_bindings.dart';
 import 'package:anime_flow/features/play/composition/play_overrides.dart';
-import 'package:anime_flow/features/play/infrastructure/player/player_engine_factory.dart';
-import 'package:anime_flow/features/play/presentation/providers/play_dependencies.dart';
 import 'package:anime_flow/features/recommend/composition/wallpaper_bindings.dart';
 import 'package:anime_flow/app/router/go_app_navigator.dart';
 import 'package:anime_flow/app/router/app_router.dart';
-import 'package:anime_flow/core/video_source/application/video_source_resolver.dart';
-import 'package:anime_flow/core/video_source/infrastructure/webview_video_source_session.dart';
 import 'package:anime_flow/core/webview/captcha/infrastructure/webview_captcha_session.dart';
-import 'package:anime_flow/core/webview/video/video_webview_controller_factory.dart';
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:anime_flow/shared/providers/captcha_session_provider.dart';
-import 'package:anime_flow/shared/providers/video_source_provider_factory.dart';
 import 'package:anime_flow/features/app_update/application/app_info_provider.dart';
 import 'package:anime_flow/features/shaders/shaders_controller.dart';
 import 'package:anime_flow/features/subject_episodes/composition/subject_episodes_providers.dart';
@@ -77,31 +72,12 @@ Future<void> bootstrap() async {
       retry: (retryCount, error) =>
           ProviderContainer.defaultRetry(retryCount, error, maxRetries: 2),
       overrides: [
-        videoSourceProviderFactoryProvider.overrideWithValue(
-              () => VideoSourceResolver(
-            sessionFactory: () => WebViewVideoSourceSession(
-              controllerFactory: VideoWebviewControllerFactory.getController,
-            ),
-          ),
-        ),
         captchaSessionFactoryProvider.overrideWithValue(
           WebviewCaptchaSession.new,
         ),
         ...sourceFeatureOverrides,
         ...playFeatureOverrides,
-        playerEngineFactoryProvider.overrideWith(
-              (ref) => (
-              kernel, {
-                required adBlocker,
-                required hardwareDecoder,
-              }) =>
-              createNativePlayerEngine(
-                kernel,
-                adBlocker: adBlocker,
-                hardwareDecoder: hardwareDecoder,
-                loadShadersDirectory: () => ref.read(shadersDirectoryProvider.future),
-              ),
-        ),
+        ...playbackOverrides,
         ...wallpaperFeatureOverrides,
         ...downloadFeatureOverrides,
         ...subjectEpisodesFeatureOverrides,

@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:anime_flow/features/settings/presentation/widgets/settings_page_builder.dart';
 import 'package:anime_flow/app/localization/app_localizations.dart';
 import 'package:anime_flow/core/crawler/api_crawler.dart';
+import 'package:anime_flow/core/crawler/rule_engine.dart';
 import 'package:anime_flow/core/crawler/item/api_rule_config.dart';
 import 'package:anime_flow/core/crawler/item/crawler_config_item.dart';
 import 'package:anime_flow/core/crawler/rule_api_level.dart';
@@ -82,6 +83,7 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
         usesApiSearch: _form.searchMode == RuleMode.api,
         usesApiChapter: _form.chapterMode == RuleMode.api,
         declared: _originalApi,
+        usesPlaybackApi: _form.playbackMode != RuleMode.webview,
         usesSourceTemplate: _form.apiSourceTemplate.text.trim().isNotEmpty,
       );
       final item = _form.build(api: api);
@@ -92,9 +94,11 @@ class _AddPluginsPageState extends ConsumerState<AddPluginsPage> {
         ApiCrawler.validateSearchConfig(item.searchApiConfig);
       }
       if (_form.chapterMode == RuleMode.api) {
-        ApiCrawler.validateChapterConfig(item.chapterApiConfig);
+        ApiCrawler.validateChapterConfig(item.chapterApiConfig,
+            usesPlaybackApi: item.usesApiPlayback);
       }
 
+      ApiRuleStrategy.validatePlayback(item);
       await sourceService.saveSource(item, originalName: _originalKey);
       return true;
     } catch (e, stackTrace) {

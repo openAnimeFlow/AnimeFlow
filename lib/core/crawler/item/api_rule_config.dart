@@ -10,6 +10,9 @@ part 'api_rule_config.g.dart';
 /// 搜索与章节可以分别选择模式，互不影响。
 class RuleMode {
   static const String xpath = 'xpath';
+  static const String webview = 'webview';
+  /// 章节中的剧集地址就是媒体地址。
+  static const String direct = 'direct';
   static const String api = 'api';
 
   /// 缺省或非法值一律回退到 [xpath]，保证老规则行为不变。
@@ -37,8 +40,7 @@ class ApiChapterFormat {
   static const String nested = 'nested';
   static const String delimited = 'delimited';
 
-  static String normalize(Object? value) =>
-      value == delimited ? delimited : nested;
+  static String normalize(Object? value) => value == delimited ? delimited : nested;
 }
 
 /// API 请求模板：URL / 查询参数 / 请求头 / 请求体均支持 `@变量` 模板。
@@ -96,6 +98,42 @@ class ApiRequestConfig {
         if (query.isNotEmpty) 'query': query,
         if (bodyType != ApiBodyType.none) 'bodyType': bodyType,
         if (bodyType != ApiBodyType.none && body != null) 'body': body,
+      };
+}
+
+/// 按集获取媒体地址。变量相对于当前线路、剧集节点提取。
+@HiveType(typeId: 18)
+class PlaybackApiConfig {
+  @HiveField(0)
+  final ApiRequestConfig request;
+  @HiveField(1)
+  final String urlPath;
+  @HiveField(2)
+  final Map<String, String> roadVariables;
+  @HiveField(3)
+  final Map<String, String> episodeVariables;
+
+  PlaybackApiConfig({
+    required this.request,
+    required this.urlPath,
+    this.roadVariables = const {},
+    this.episodeVariables = const {},
+  });
+
+  factory PlaybackApiConfig.fromJson(Map<String, dynamic> json) {
+    return PlaybackApiConfig(
+      request: ApiRequestConfig.fromJson(_asStringMap(json['request'])),
+      urlPath: json['urlPath'] as String,
+      roadVariables: _asStringMap(json['roadVariables']).cast<String, String>(),
+      episodeVariables: _asStringMap(json['episodeVariables']).cast<String, String>(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'request': request.toJson(),
+        'urlPath': urlPath,
+        if (roadVariables.isNotEmpty) 'roadVariables': roadVariables,
+        if (episodeVariables.isNotEmpty) 'episodeVariables': episodeVariables,
       };
 }
 
@@ -308,8 +346,7 @@ class ApiChapterConfig {
       episodeNamePath != r'$.name' ||
       episodeUrlPath != r'$.url';
 
-  bool get _hasDelimitedConfig =>
-      roadNamesPath.isNotEmpty || roadEpisodesPath.isNotEmpty;
+  bool get _hasDelimitedConfig => roadNamesPath.isNotEmpty || roadEpisodesPath.isNotEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'request': request.toJson(),

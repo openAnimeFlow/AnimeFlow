@@ -2635,6 +2635,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiFieldSeparator => '字段分隔符';
 
   @override
+  String get sectionPlayback => '播放配置';
+
+  @override
+  String get playbackModeLabel => '播放模式';
+
+  @override
+  String get playbackUrlPath => '播放地址 JSONPath';
+
+  @override
+  String get playbackRoadVariables => '线路变量（JSON）';
+
+  @override
+  String get playbackEpisodeVariables => '剧集变量（JSON）';
+
+  @override
   String get apiVariables => '变量（JSON）';
 
   @override
@@ -5493,6 +5508,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get apiFieldSeparator => '字段分隔符';
+
+  @override
+  String get sectionPlayback => '播放配置';
+
+  @override
+  String get playbackModeLabel => '播放模式';
+
+  @override
+  String get playbackUrlPath => '播放地址 JSONPath';
+
+  @override
+  String get playbackRoadVariables => '线路变量（JSON）';
+
+  @override
+  String get playbackEpisodeVariables => '剧集变量（JSON）';
 
   @override
   String get apiVariables => '变量（JSON）';
@@ -8355,6 +8385,21 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get apiFieldSeparator => '欄位分隔符';
 
   @override
+  String get sectionPlayback => '播放設定';
+
+  @override
+  String get playbackModeLabel => '播放模式';
+
+  @override
+  String get playbackUrlPath => '播放網址 JSONPath';
+
+  @override
+  String get playbackRoadVariables => '線路變數（JSON）';
+
+  @override
+  String get playbackEpisodeVariables => '劇集變數（JSON）';
+
+  @override
   String get apiVariables => '變數（JSON）';
 
   @override
@@ -11213,6 +11258,21 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get apiFieldSeparator => '欄位分隔符';
+
+  @override
+  String get sectionPlayback => '播放設定';
+
+  @override
+  String get playbackModeLabel => '播放模式';
+
+  @override
+  String get playbackUrlPath => '播放網址 JSONPath';
+
+  @override
+  String get playbackRoadVariables => '線路變數（JSON）';
+
+  @override
+  String get playbackEpisodeVariables => '劇集變數（JSON）';
 
   @override
   String get apiVariables => '變數（JSON）';

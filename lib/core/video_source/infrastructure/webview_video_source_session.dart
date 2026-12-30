@@ -12,17 +12,12 @@ import 'package:path_provider/path_provider.dart';
 
 /// 将视频源 WebView 控制器适配为应用层解析编排所需的会话。
 class WebViewVideoSourceSession implements VideoSourceResolverSession {
-  WebViewVideoSourceSession({
-    required this.controllerFactory,
-  });
+  WebViewVideoSourceSession(this._webview);
 
-  final VideoWebviewController Function() controllerFactory;
+  final VideoWebviewController _webview;
   final _playlistStore = const _CapturedPlaylistStore();
-  VideoWebviewController? _controller;
   Future<void> _nativeWork = Future<void>.value();
   Future<void>? _disposal;
-
-  VideoWebviewController get _webview => _controller ??= controllerFactory();
 
   Future<void> _runNative(Future<void> Function() action) {
     final work = Future<void>.sync(action);
@@ -88,10 +83,8 @@ class WebViewVideoSourceSession implements VideoSourceResolverSession {
     try {
       await _nativeWork;
     } catch (_) {}
-    final controller = _controller;
-    if (controller == null) return;
     try {
-      await controller.dispose();
+      await _webview.dispose();
     } catch (error) {
       LiggLogger().w('释放视频解析 WebView 失败 (${error.runtimeType})');
     }

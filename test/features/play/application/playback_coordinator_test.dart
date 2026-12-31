@@ -15,6 +15,112 @@ import 'package:anime_flow/features/play/domain/player/video_analysis_frame.dart
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('playback suspension', () {
+    late PlaybackCoordinator coordinator;
+    late _FakePlayerEngine engine;
+
+    setUp(() async {
+      final factory = _FakeEngineFactory();
+      coordinator = PlaybackCoordinator(
+        engineFactory: factory.create,
+        adBlocker: false,
+        hardwareDecoder: true,
+      );
+      await coordinator.initialize();
+      addTearDown(coordinator.dispose);
+      engine = factory.created.single;
+      await coordinator.createPlayer(_snapshot().source!);
+    });
+
+    test('defers playback when covered during open', () async {
+      final started = Completer<void>();
+      final finish = Completer<void>();
+      engine.beforeOperation = (operation) async {
+        if (operation != 'open') return;
+        started.complete();
+        await finish.future;
+      };
+      final opening = coordinator.open();
+      await started.future;
+      final covered = coordinator.setSuspended(true);
+      finish.complete();
+      await opening;
+      await coordinator.play();
+      await covered;
+      expect(engine.playCount, 0);
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 1);
+    });
+
+    test('pauses before the first playing event and handles late starts',
+        () async {
+      await coordinator.open();
+      await coordinator.play();
+      await coordinator.setSuspended(true);
+      expect(engine.pauseCount, 1);
+      final lateStart = coordinator.events.first;
+      engine.emit(const PlayerPlayingChanged(true));
+      await lateStart;
+      await Future<void>.delayed(Duration.zero);
+      expect(engine.pauseCount, 2);
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 2);
+    });
+
+    test('suspension blocks queued play and a queued pause cancels resume',
+        () async {
+      await coordinator.open();
+      final play = coordinator.play();
+      await coordinator.setSuspended(true);
+      await play;
+      expect(engine.playCount, 0);
+      final pause = coordinator.pause();
+      await coordinator.setSuspended(false);
+      await pause;
+      expect(engine.playCount, 0);
+    });
+
+    test('reports a failed resume and does not retry on the next return', () async {
+      await coordinator.open();
+      await coordinator.play();
+      await coordinator.setSuspended(true);
+      final failure = StateError('resume failed');
+      engine.beforeOperation = (operation) async {
+        if (operation == 'play') throw failure;
+      };
+      final event = coordinator.events.first;
+      await coordinator.setSuspended(false);
+      expect(await event, isA<PlayerError>().having((e) => e.error, 'error', same(failure)));
+      await coordinator.setSuspended(true);
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 2);
+    });
+
+    test('replacing media clears suspended autoplay', () async {
+      await coordinator.setSuspended(true);
+      await coordinator.open(autoPlay: true);
+      expect(engine.playCount, 0);
+      await coordinator.createPlayer(_snapshot().source!);
+      await coordinator.open();
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 0);
+    });
+
+    test('keeps a manual pause and drops deferred play on stop', () async {
+      await coordinator.open();
+      await coordinator.play();
+      await coordinator.pause();
+      await coordinator.setSuspended(true);
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 1);
+      await coordinator.setSuspended(true);
+      await coordinator.play();
+      await coordinator.stop();
+      await coordinator.setSuspended(false);
+      expect(engine.playCount, 1);
+    });
+  });
+
   test('pending analysis does not block seeks and resumes after the latest one',
       () async {
     final capture = Completer<VideoAnalysisFrame>();
@@ -142,6 +248,26 @@ void main() {
     speed.complete(1024);
     expect(await previous, isNull);
     expect(await coordinator.readCacheSpeed(), isNull);
+  });
+
+  test('discards cache speed from a previous episode on the same engine', () async {
+    final speed = Completer<double>();
+    final engine = _CacheSpeedEngine(speed.future);
+    final coordinator = PlaybackCoordinator(
+      engineFactory: (_, {required adBlocker, required hardwareDecoder}) => engine,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    await coordinator.initialize();
+    addTearDown(coordinator.dispose);
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+    final previous = coordinator.readCacheSpeed();
+    await coordinator.createPlayer(_snapshot().source!);
+    await coordinator.open();
+    speed.complete(1024);
+    expect(await previous, isNull);
+    expect(await coordinator.readCacheSpeed(), 1024);
   });
 
   test('opening media does not create another player', () async {
@@ -288,6 +414,33 @@ void main() {
     gate.complete();
     await Future.wait([first, second]);
     expect(factory.created.single._events.hasListener, isTrue);
+  });
+
+  test('commands submitted during initialization run in order once ready', () async {
+    final gate = Completer<void>();
+    final operations = <String>[];
+    final factory = _FakeEngineFactory(configure: (engine) {
+      engine.beforeOperation = (operation) async {
+        operations.add(operation);
+        if (operation == 'initialize') await gate.future;
+      };
+    });
+    final coordinator = PlaybackCoordinator(
+      engineFactory: factory.create,
+      adBlocker: false,
+      hardwareDecoder: true,
+    );
+    addTearDown(coordinator.dispose);
+    final commands = Future.wait([
+      coordinator.initialize(),
+      coordinator.createPlayer(_snapshot().source!),
+      coordinator.open(),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(operations, ['initialize']);
+    gate.complete();
+    await commands;
+    expect(operations, ['initialize', 'createPlayer', 'open']);
   });
 
   test('disposal waits for initialization without subscribing afterwards',

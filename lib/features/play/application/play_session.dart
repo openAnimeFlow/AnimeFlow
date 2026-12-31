@@ -327,11 +327,6 @@ class PlaySession {
     unawaited(playbackCoordinator.dispose());
   }
 
-  void pauseForRouteCover() {
-    cancelScheduledStop();
-    unawaited(playbackCoordinator.pause());
-  }
-
   /// 先保存旧播放进度并释放底层播放器，再解析新请求。解析期间不占用播放操作队列。
   Future<bool> replacePlayback(
     FutureOr<PlayRequest?> Function() resolveRequest, {

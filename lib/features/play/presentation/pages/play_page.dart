@@ -74,8 +74,6 @@ class _PlayPageState extends ConsumerState<PlayPage>
   late final OfflinePlayback _offlinePlayback;
   bool? _lastReportedIsWideScreen;
   bool _subscribedRouteObserver = false;
-  bool _resumeWhenRouteVisible = false;
-  bool _faceAnalysisRouteVisible = true;
   AppLifecycleListener? _faceAnalysisLifecycle;
 
   @override
@@ -134,31 +132,25 @@ class _PlayPageState extends ConsumerState<PlayPage>
 
   @override
   void didPushNext() {
-    _faceAnalysisRouteVisible = false;
+    unawaited(playSession.playbackCoordinator.setSuspended(true));
     _updateFaceAnalysisVisibility();
-    _resumeWhenRouteVisible = ref.read(playStateProvider).playing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      playSession.pauseForRouteCover();
+      playSession.cancelScheduledStop();
     });
   }
 
   @override
   void didPopNext() {
-    _faceAnalysisRouteVisible = true;
+    unawaited(playSession.playbackCoordinator.setSuspended(false));
     _updateFaceAnalysisVisibility();
-    if (!_resumeWhenRouteVisible) return;
-    _resumeWhenRouteVisible = false;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      playSession.startPlaying();
-    });
   }
 
   void _updateFaceAnalysisVisibility() {
     final state = WidgetsBinding.instance.lifecycleState;
     playSession.setFaceAnalysisForeground(
-      _faceAnalysisRouteVisible && (state == null || state == AppLifecycleState.resumed),
+      !playSession.playbackCoordinator.isSuspended &&
+          (state == null || state == AppLifecycleState.resumed),
     );
   }
 

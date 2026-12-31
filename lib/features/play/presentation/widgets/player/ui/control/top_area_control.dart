@@ -71,9 +71,7 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
   Future<void> _updateCollectionType(CollectType newType) async {
     final l10n = AppLocalizations.of(context);
     try {
-      await ref
-          .read(animeInfoProvider.notifier)
-          .updateCollectionType(newType.value);
+      await ref.read(animeInfoProvider.notifier).updateCollectionType(newType.value);
     } on AnimeFlowApiException catch (e) {
       NotificationToast.show(e.message, title: l10n.updateFailed);
       rethrow;
@@ -87,8 +85,7 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final videoUiStateController = ref.read(videoUiProvider.notifier);
-    final isShowControlsUi =
-        ref.watch(videoUiProvider.select((s) => s.isShowControlsUi));
+    final isShowControlsUi = ref.watch(videoUiProvider.select((s) => s.isShowControlsUi));
     final fullscreen = ref.watch(videoUiProvider.select((s) => s.isFullscreen));
     final leftPadding = MediaQuery.of(context).padding.left;
     // 自动隐藏时保留子树，避免中断流订阅。
@@ -143,295 +140,208 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
                 ),
               Row(
                 children: [
-                  //左侧
-                  Expanded(
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: fullscreen ? l10n.exitFullscreen : l10n.back,
-                          onPressed: () {
-                            if (fullscreen) {
-                              videoUiStateController.exitFullScreen();
-                            } else {
-                              context.pop();
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.arrow_back_outlined,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        if (ref.read(playbackDeviceProvider).isDesktop ||
-                            fullscreen)
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Consumer(builder: (context, ref, child) {
-                                  final subjectName = ref.watch(
-                                      playExtraProvider.select(
-                                          (e) => e.playExtra.subjectName));
-                                  return Text(
-                                    subjectName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  );
-                                }),
-                                Consumer(
-                                  builder: (context, ref, child) {
-                                    final episodeTitle = ref.watch(
-                                        episodesProvider.select((state) =>
-                                            state.asData?.value.episodeTitle ??
-                                            ''));
-                                    final episodeSort = ref.watch(
-                                        episodesProvider.select((state) =>
-                                            state.asData?.value.episodeSort ??
-                                            0));
-                                    if (episodeTitle.isEmpty) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return Row(
-                                      children: [
-                                        Text(
-                                          episodeSort
-                                              .toString()
-                                              .padLeft(2, '0'),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            episodeTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                        )
-                                      ],
-                                    );
-                                  },
-                                )
-                              ],
-                            ),
-                          )
-                      ],
+                  IconButton(
+                    tooltip: fullscreen ? l10n.exitFullscreen : l10n.back,
+                    onPressed: () {
+                      if (fullscreen) {
+                        videoUiStateController.exitFullScreen();
+                      } else {
+                        context.pop();
+                      }
+                    },
+                    icon: const Icon(
+                      Icons.arrow_back_outlined,
+                      color: Colors.white,
                     ),
                   ),
-                  //右侧
-                  Consumer(
-                    builder: (context, ref, child) {
-                      final isWideScreen = ref.watch(
-                        videoUiProvider.select((s) => s.isWideScreen),
-                      );
-                      final isContentExpanded = ref.watch(
-                        videoUiProvider.select((s) => s.isContentExpanded),
-                      );
-                      final showContentActions = fullscreen ||
-                          (ref.read(playbackDeviceProvider).isDesktop &&
-                              isWideScreen &&
-                              !isContentExpanded);
-                      // 只在进度跨过零时更新跳过按钮的可见性。
-                      final showSkip = ref.watch(playStateProvider.select(
-                        (state) => (state.position > Duration.zero),
-                      ));
-                      final isLoggedIn = showContentActions &&
-                          ref.watch(isLoggedInProvider.select(
-                            (state) => state.value ?? false,
-                          ));
-                      final collection = isLoggedIn
-                          ? ref.watch(animeInfoProvider.select((state) {
-                              final subject = state.asData?.value;
-                              return subject == null
-                                  ? null
-                                  : (
-                                      id: subject.id,
-                                      type: subject.interest?.type
-                                    );
-                            }))
-                          : null;
-                      return Row(
-                        children: [
-                          if (showSkip)
-                            _SkipButton(
-                              skipDuration: _skipDuration,
-                              onPressed: _skipAhead,
-                            ),
-                          if (collection != null)
-                            CollectionMenu.icon(
-                              key: ValueKey(collection.id),
-                              iconColor: Colors.white,
-                              iconSize: 29,
-                              collectType:
-                                  collectTypeFromApiType(collection.type),
-                              onOpenChanged: (isOpen) {
-                                if (isOpen) {
-                                  videoUiStateController.cancelUiTimer();
-                                } else {
-                                  videoUiStateController.hideControlsUi(
-                                    duration: const Duration(seconds: 2),
-                                  );
-                                }
-                              },
-                              onCollectTypeChanged: _updateCollectionType,
-                            ),
-                          if (!isWideScreen)
-                            MediaQuery.removePadding(
-                              context: context,
-                              removeLeft: true,
-                              child: JellyMenu<VoidCallback>(
-                                tooltip: l10n.moreMenu,
-                                triggerColor: Colors.transparent,
-                                preferredVerticalDirection:
-                                    VerticalDirection.down,
-                                triggerBuilder: (context, open) =>
-                                    SizedBox.square(
-                                  dimension: 48,
-                                  child: IconButton(
-                                    onPressed: open,
-                                    icon: const Icon(Icons.more_vert,
-                                        color: Colors.white),
-                                  ),
-                                ),
-                                onOpenChanged: (isOpen) {
-                                  if (isOpen) {
-                                    videoUiStateController.cancelUiTimer();
-                                    setState(() => _moreMenuOpenCount++);
-                                  } else {
-                                    videoUiStateController.hideControlsUi(
-                                      duration: const Duration(seconds: 3),
-                                    );
-                                  }
-                                },
-                                onSelected: (action) => action(),
-                                menuBuilder: (_, select) => PlayerMoreMenu(
-                                  key: ValueKey(_moreMenuOpenCount),
-                                  onSelect: select,
-                                  onOpenDanmakuSettings: () =>
-                                      showPlayerSettingsSheet(
-                                    context: context,
-                                    label: l10n.danmakuSettings,
-                                    child: const DanmakuSettingDialog(),
-                                    onOpen:
-                                        videoUiStateController.cancelUiTimer,
-                                    onClose: videoUiStateController
-                                        .restartControlsAutoHideTimer,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          if (showContentActions && isWideScreen)
-                            JellyMenu<VoidCallback>(
-                              tooltip: l10n.settings,
-                              triggerColor: Colors.transparent,
-                              preferredVerticalDirection:
-                                  VerticalDirection.down,
-                              triggerBuilder: (context, open) => IconButton(
-                                onPressed: open,
-                                icon: const Icon(
-                                  size: 29,
-                                  color: Colors.white,
-                                  Icons.settings_outlined,
-                                ),
-                              ),
-                              onOpenChanged: (isOpen) {
-                                if (isOpen) {
-                                  videoUiStateController.cancelUiTimer();
-                                } else {
-                                  videoUiStateController.hideControlsUi(
-                                    duration: const Duration(seconds: 3),
-                                  );
-                                }
-                              },
-                              onSelected: (action) => action(),
-                              menuBuilder: (context, _) => AnimatedSize(
-                                alignment: Alignment.topRight,
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 200),
-                                curve: Curves.easeOutCubic,
-                                child: MediaQuery.removePadding(
-                                    context: context,
-                                    removeLeft: true,
-                                    child: const VideoSettingsMenu()),
-                              ),
-                            ),
-                          if (fullscreen)
-                            Consumer(
-                              builder: (context, ref, child) {
-                                final subjectName = ref.watch(playExtraProvider
-                                    .select((e) => e.playExtra.subjectName));
-                                return IconButton(
-                                  padding: const EdgeInsets.all(0),
-                                  onPressed: () {
-                                    showPlayerSettingsSheet(
-                                      context: context,
-                                      label: l10n.videoSource,
-                                      forceSide: true,
-                                      child: PlayerSheet(
-                                        backgroundColor: Theme.of(context)
-                                            .scaffoldBackgroundColor,
-                                        forceSide: true,
-                                        builder:
-                                            (context, scrollController, _) =>
-                                                PlayVideoSourceDialog(
-                                          scrollController: scrollController,
-                                          subjectName: subjectName,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(
-                                    Icons.reset_tv_outlined,
-                                    size: 29,
-                                    color: Colors.white,
-                                  ),
-                                );
-                              },
-                            ),
-                          if (ref.read(playbackDeviceProvider).isDesktop &&
-                              !fullscreen &&
-                              isWideScreen)
-                            IconButton(
-                              onPressed: () => ref
-                                  .read(videoUiProvider.notifier)
-                                  .toggleContentExpanded(),
-                              padding: const EdgeInsets.all(0),
-                              icon: AnimatedRotation(
-                                turns: isContentExpanded ? 0 : 0.5,
-                                duration: const Duration(milliseconds: 300),
-                                child: SvgPicture.asset(
-                                  AssetsPathConstants.rightPanelClose,
-                                  width: 30,
-                                  height: 30,
-                                  colorFilter: const ColorFilter.mode(
-                                    Colors.white,
-                                    BlendMode.srcIn,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  )
+                  const SizedBox(width: 5),
+                  if (ref.read(playbackDeviceProvider).isDesktop || fullscreen)
+                    Expanded(child: Consumer(builder: _buildTitle)),
+                  const Spacer(),
+                  Consumer(builder: (context, ref, _) => _buildActions(ref, fullscreen)),
                 ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(BuildContext context, WidgetRef ref, Widget? child) {
+    final subjectName = ref.watch(playExtraProvider.select((e) => e.playExtra.subjectName));
+    final (title, sort) = ref.watch(episodesProvider.select((state) {
+      final episode = state.asData?.value;
+      return (episode?.episodeTitle ?? '', episode?.episodeSort ?? 0);
+    }));
+    const episodeStyle = TextStyle(color: Colors.white, fontSize: 15);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(subjectName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        if (title.isNotEmpty)
+          Row(spacing: 8, children: [
+            Text(sort.toString().padLeft(2, '0'), style: episodeStyle),
+            Expanded(
+                child:
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: episodeStyle)),
+          ]),
+      ],
+    );
+  }
+
+  Widget _buildActions(WidgetRef ref, bool fullscreen) {
+    final videoUiStateController = ref.read(videoUiProvider.notifier);
+    final isDesktop = ref.read(playbackDeviceProvider).isDesktop;
+    final (isWideScreen, isContentExpanded) = ref.watch(
+      videoUiProvider.select((s) => (s.isWideScreen, s.isContentExpanded)),
+    );
+    final panelCollapsed = isWideScreen && !isContentExpanded;
+    final showCollection = fullscreen || (isDesktop && panelCollapsed);
+    // 只在进度跨过零时更新跳过按钮的可见性。
+    final showSkip = ref.watch(playStateProvider.select(
+      (state) => state.position > Duration.zero,
+    ));
+    final isLoggedIn = showCollection &&
+        ref.watch(isLoggedInProvider.select(
+          (state) => state.value ?? false,
+        ));
+    final collection = isLoggedIn
+        ? ref.watch(animeInfoProvider.select((state) {
+            final subject = state.asData?.value;
+            return subject == null ? null : (id: subject.id, type: subject.interest?.type);
+          }))
+        : null;
+    return Row(
+      children: [
+        if (showSkip)
+          _SkipButton(
+            skipDuration: _skipDuration,
+            onPressed: _skipAhead,
+          ),
+        if (collection != null)
+          CollectionMenu.icon(
+            key: ValueKey(collection.id),
+            iconColor: Colors.white,
+            iconSize: 29,
+            collectType: collectTypeFromApiType(collection.type),
+            onOpenChanged: (isOpen) {
+              if (isOpen) {
+                videoUiStateController.cancelUiTimer();
+              } else {
+                videoUiStateController.hideControlsUi(
+                  duration: const Duration(seconds: 2),
+                );
+              }
+            },
+            onCollectTypeChanged: _updateCollectionType,
+          ),
+        _buildMenu(isWideScreen),
+        if (fullscreen || panelCollapsed)
+          IconButton(
+            padding: EdgeInsets.zero,
+            onPressed: _openVideoSource,
+            icon: const Icon(
+              Icons.reset_tv_outlined,
+              size: 29,
+              color: Colors.white,
+            ),
+          ),
+        if (isDesktop && !fullscreen && isWideScreen)
+          IconButton(
+            onPressed: videoUiStateController.toggleContentExpanded,
+            padding: EdgeInsets.zero,
+            icon: AnimatedRotation(
+              turns: isContentExpanded ? 0 : 0.5,
+              duration: const Duration(milliseconds: 300),
+              child: SvgPicture.asset(
+                AssetsPathConstants.rightPanelClose,
+                width: 30,
+                height: 30,
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMenu(bool isWideScreen) {
+    final l10n = AppLocalizations.of(context);
+    final videoUiStateController = ref.read(videoUiProvider.notifier);
+    final menu = JellyMenu<VoidCallback>(
+      tooltip: isWideScreen ? l10n.settings : l10n.moreMenu,
+      triggerColor: Colors.transparent,
+      preferredVerticalDirection: VerticalDirection.down,
+      triggerBuilder: (context, open) => isWideScreen
+          ? IconButton(
+              onPressed: open,
+              icon: const Icon(Icons.settings_outlined, size: 29, color: Colors.white))
+          : SizedBox.square(
+              dimension: 48,
+              child: IconButton(
+                onPressed: open,
+                icon: const Icon(Icons.more_vert, color: Colors.white),
+              ),
+            ),
+      onOpenChanged: (isOpen) {
+        if (isOpen) {
+          videoUiStateController.cancelUiTimer();
+          if (!isWideScreen) setState(() => _moreMenuOpenCount++);
+        } else {
+          videoUiStateController.hideControlsUi(
+            duration: const Duration(seconds: 3),
+          );
+        }
+      },
+      onSelected: (action) => action(),
+      menuBuilder: isWideScreen
+          ? (context, _) => AnimatedSize(
+                alignment: Alignment.topRight,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: MediaQuery.removePadding(
+                    context: context, removeLeft: true, child: const VideoSettingsMenu()),
+              )
+          : (_, select) => PlayerMoreMenu(
+                key: ValueKey(_moreMenuOpenCount),
+                onSelect: select,
+                onOpenDanmakuSettings: () => showPlayerSettingsSheet(
+                  context: context,
+                  label: l10n.danmakuSettings,
+                  child: const DanmakuSettingDialog(),
+                  onOpen: videoUiStateController.cancelUiTimer,
+                  onClose: videoUiStateController.restartControlsAutoHideTimer,
+                ),
+              ),
+    );
+    return isWideScreen
+        ? menu
+        : MediaQuery.removePadding(context: context, removeLeft: true, child: menu);
+  }
+
+  void _openVideoSource() {
+    final l10n = AppLocalizations.of(context);
+    final subjectName = ref.read(playExtraProvider).playExtra.subjectName;
+    showPlayerSettingsSheet(
+      context: context,
+      label: l10n.videoSource,
+      forceSide: true,
+      child: PlayerSheet(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        forceSide: true,
+        builder: (context, scrollController, _) => PlayVideoSourceDialog(
+          scrollController: scrollController,
+          subjectName: subjectName,
         ),
       ),
     );
@@ -522,8 +432,7 @@ class _TopAreaControlState extends ConsumerState<TopAreaControl> {
             children: [
               Consumer(builder: (context, ref, child) {
                 final canShow = ref.watch(playExtraProvider.select(
-                  (state) =>
-                      !state.isOfflineMode && state.playExtra.subjectId > 0,
+                  (state) => !state.isOfflineMode && state.playExtra.subjectId > 0,
                 ));
                 if (!canShow) return const SizedBox.shrink();
                 final onlineUsers = ref.watch(subjectOnlineCountProvider.select(

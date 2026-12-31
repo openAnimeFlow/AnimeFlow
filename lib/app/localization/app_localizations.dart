@@ -1683,7 +1683,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginToSendDanmaku.
   ///
   /// In zh_Hans, this message translates to:
-  /// **'登录后才能发送弹幕'**
+  /// **'登录后发射弹幕'**
   String get loginToSendDanmaku;
 
   /// No description provided for @pause.

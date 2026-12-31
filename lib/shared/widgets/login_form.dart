@@ -12,13 +12,13 @@ class LoginForm extends StatefulWidget {
     super.key,
     required this.onLogin,
     required this.onAuthorize,
-    this.showHeading = true,
+    this.title,
     this.onSubmitting,
   });
 
-  final Future<void> Function(String email, String password) onLogin;
+  final Future<void> Function({required String email, required String password}) onLogin;
   final VoidCallback onAuthorize;
-  final bool showHeading;
+  final Widget? title;
   final ValueChanged<bool>? onSubmitting;
 
   @override
@@ -46,7 +46,10 @@ class _LoginFormState extends State<LoginForm> {
     setState(() => _isSubmitting = true);
     widget.onSubmitting?.call(true);
     try {
-      await widget.onLogin(_accountController.text.trim(), _passwordController.text);
+      await widget.onLogin(
+        email: _accountController.text.trim(),
+        password: _passwordController.text,
+      );
     } catch (error) {
       if (mounted) {
         NotificationToast.show(error.toString(), title: AppLocalizations.of(context).tip);
@@ -72,24 +75,7 @@ class _LoginFormState extends State<LoginForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.showHeading)
-            Text.rich(TextSpan(
-              children: [
-                TextSpan(
-                  text: l10n.welcomeTo,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: l10n.loginToManageCollection,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
-            )),
+          if (widget.title case final title?) title,
           TextFormField(
             controller: _accountController,
             autofillHints: const [AutofillHints.username],

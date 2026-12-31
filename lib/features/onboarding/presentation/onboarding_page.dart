@@ -3,19 +3,14 @@ import 'package:anime_flow/core/constants/assets_path_constants.dart';
 import 'package:anime_flow/core/utils/system_util.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/features/source/source.dart';
+import 'package:anime_flow/features/source/source_ui.dart';
+import 'package:anime_flow/shared/widgets/login_form.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
-  const OnboardingPage({
-    super.key,
-    required this.rules,
-    required this.loginBuilder,
-    required this.onFinish,
-  });
+  const OnboardingPage({super.key, required this.onFinish});
 
-  final Widget rules;
-  final Widget Function(ValueChanged<bool>) loginBuilder;
   final Future<void> Function() onFinish;
 
   @override
@@ -185,7 +180,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                     child: header,
                                   ),
                                 ),
-                              Expanded(child: widget.rules),
+                              const Expanded(child: RulePicker()),
                               const SizedBox(height: 20),
                             ],
                           ),
@@ -200,9 +195,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                 header,
                                 if (_step == 2) ...[
                                   const SizedBox(height: 24),
-                                  widget.loginBuilder((value) {
-                                    if (mounted) setState(() => _submitting = value);
-                                  }),
+                                  LoginForm(
+                                    onLogin: ref.read(accountControllerProvider).login,
+                                    onAuthorize: () =>
+                                        ref.read(userOAuthControllerProvider.notifier).openOAuthPage(),
+                                    onSubmitting: (value) {
+                                      if (mounted) setState(() => _submitting = value);
+                                    },
+                                  ),
                                 ],
                               ],
                             ),

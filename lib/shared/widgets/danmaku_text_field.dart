@@ -1,12 +1,15 @@
 import 'dart:async';
+
 import 'package:anime_flow/app/localization/app_localizations.dart';
-import 'package:anime_flow/core/utils/system_util.dart';
+import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 弹幕输入框
 class DanmakuTextField extends StatefulWidget {
   final Color? iconColor;
   final Color? textColor;
+
+  /// 指定底色时使用填充胶囊，否则显示透明描边胶囊。
   final Color? backgroundColor;
   final bool inputVisible;
   final double? height;
@@ -16,6 +19,7 @@ class DanmakuTextField extends StatefulWidget {
   final ValueChanged<bool>? onFocusChange;
 
   /// 发送文字及样式：类型 1 为滚动、4 为底部、5 为顶部。
+  /// 未提供回调时禁用输入并显示登录提示。
   final void Function(String text, int type, Color color)? onSend;
 
   /// 点击右侧弹幕开关按钮时回调。
@@ -25,7 +29,7 @@ class DanmakuTextField extends StatefulWidget {
     super.key,
     this.iconColor,
     this.textColor,
-    this.height,
+    this.height = 36,
     this.showCloseButton = true,
     this.inputVisible = true,
     this.backgroundColor,
@@ -39,24 +43,23 @@ class DanmakuTextField extends StatefulWidget {
 }
 
 class _DanmakuTextFieldState extends State<DanmakuTextField>
-    with SingleTickerProviderStateMixin {
-  late final FocusNode focusNode;
-  late final TextEditingController textController;
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  final focusNode = FocusNode();
+  final textController = TextEditingController();
   late final AnimationController inputAnimationController;
   late final Animation<double> inputAnimation;
 
   static const int sendCooldownSeconds = 5;
   static const Duration closeAnimationDuration = Duration(milliseconds: 220);
-  static const double defaultHeight = 36;
-  static const double collapsedWidth = 44;
 
   int sendCooldownRemaining = 0;
   Timer? sendCooldownTimer;
   final MenuController _styleMenuController = MenuController();
   int _selectedType = 1;
   Color _selectedColor = Colors.white;
-  bool _styleMenuOpen = false;
   bool _interactionActive = false;
+  // 仅聚焦期间监听键盘，null 表示未监听。
+  bool? _keyboardVisible;
 
   static const _colors = [
     Colors.white,
@@ -74,9 +77,7 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
   @override
   void initState() {
     super.initState();
-    focusNode = FocusNode();
     focusNode.addListener(handleFocusChange);
-    textController = TextEditingController();
     inputAnimationController = AnimationController(
       vsync: this,
       duration: closeAnimationDuration,
@@ -92,6 +93,11 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
   @override
   void didUpdateWidget(covariant DanmakuTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.onSend != null && widget.onSend == null) {
+      textController.clear();
+      _styleMenuController.close();
+      focusNode.unfocus();
+    }
     if (widget.inputVisible == oldWidget.inputVisible) return;
     if (widget.inputVisible) {
       inputAnimationController.forward();
@@ -101,24 +107,40 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
     }
   }
 
+  @override
+  void didChangeMetrics() {
+    final visible = View.of(context).viewInsets.bottom > 0;
+    if (_keyboardVisible == true && !visible) focusNode.unfocus();
+    _keyboardVisible = visible;
+  }
+
   void handleFocusChange() {
-    final active = focusNode.hasFocus || _styleMenuOpen;
-    if (_interactionActive == active) return;
+    if (focusNode.hasFocus && _keyboardVisible == null) {
+      WidgetsBinding.instance.addObserver(this);
+      didChangeMetrics();
+    } else if (!focusNode.hasFocus && _keyboardVisible != null) {
+      WidgetsBinding.instance.removeObserver(this);
+      _keyboardVisible = null;
+    }
+    _updateInteraction(focusNode.hasFocus || _styleMenuController.isOpen);
+  }
+
+  void _updateInteraction(bool active) {
+    if (!mounted || _interactionActive == active) return;
     _interactionActive = active;
     widget.onFocusChange?.call(active);
   }
 
   void handleSend() {
-    if (sendLocked) return;
+    final send = widget.onSend;
+    if (send == null || sendLocked) return;
     final text = textController.text.trim();
     if (text.isEmpty) return;
     _styleMenuController.close();
-    widget.onSend?.call(text, _selectedType, _selectedColor);
+    send(text, _selectedType, _selectedColor);
     textController.clear();
     FocusScope.of(context).unfocus();
-    if (widget.onSend != null) {
-      startSendCooldown();
-    }
+    startSendCooldown();
   }
 
   void handleClose() {
@@ -133,15 +155,8 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
     return MenuAnchor(
       controller: _styleMenuController,
       consumeOutsideTap: true,
-      onOpen: () {
-        _styleMenuOpen = true;
-        handleFocusChange();
-      },
-      onClose: () {
-        if (!mounted) return;
-        _styleMenuOpen = false;
-        handleFocusChange();
-      },
+      onOpen: () => _updateInteraction(true),
+      onClose: () => _updateInteraction(focusNode.hasFocus),
       menuChildren: [
         Padding(
           padding: const EdgeInsets.all(12),
@@ -151,8 +166,7 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.danmakuDisplayType,
-                    style: Theme.of(context).textTheme.labelLarge),
+                Text(l10n.danmakuDisplayType, style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -172,8 +186,7 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(l10n.danmakuColor,
-                    style: Theme.of(context).textTheme.labelLarge),
+                Text(l10n.danmakuColor, style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -183,8 +196,7 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
                       Semantics(
                         button: true,
                         selected: color == _selectedColor,
-                        label:
-                            '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+                        label: '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
                         child: InkWell(
                           onTap: () => setState(() => _selectedColor = color),
                           borderRadius: BorderRadius.circular(8),
@@ -226,7 +238,6 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
       ],
       builder: (context, controller, child) => IconButton(
         tooltip: l10n.danmakuStyle,
-        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
         padding: EdgeInsets.zero,
         onPressed: () {
           if (controller.isOpen) {
@@ -280,6 +291,7 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     sendCooldownTimer?.cancel();
     focusNode.removeListener(handleFocusChange);
     focusNode.dispose();
@@ -288,108 +300,104 @@ class _DanmakuTextFieldState extends State<DanmakuTextField>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isDarkTheme = SystemUtil.isDarkTheme(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final l10n = AppLocalizations.of(context);
-        final maxWidth =
-            constraints.hasBoundedWidth ? constraints.maxWidth - 16 : 150.0;
-        final closeButtonWidth = widget.showCloseButton ? collapsedWidth : 0.0;
-        final inputWidth =
-            (maxWidth - closeButtonWidth).clamp(0.0, double.infinity);
-        return Align(
-          alignment: Alignment.centerRight,
-          child: Container(
-            height: widget.height ?? defaultHeight,
-            decoration: BoxDecoration(
-              color: widget.backgroundColor,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDarkTheme
-                    ? Colors.white.withValues(alpha: 0.3)
-                    : Colors.black.withValues(alpha: 0.3),
-                width: 1,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizeTransition(
-                  axis: Axis.horizontal,
-                  sizeFactor: inputAnimation,
-                  alignment: Alignment.centerRight,
-                  child: FadeTransition(
-                    opacity: inputAnimation,
-                    child: SizedBox(
-                      width: inputWidth,
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: _buildStyleMenu(context),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              focusNode: focusNode,
-                              controller: textController,
-                              textInputAction: TextInputAction.send,
-                              textAlignVertical: TextAlignVertical.center,
-                              onSubmitted: (widget.onSend == null || sendLocked)
-                                  ? null
-                                  : (_) => handleSend(),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 1.0,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: sendLocked
-                                    ? l10n.waitToSendDanmaku(
-                                        sendCooldownRemaining)
-                                    : l10n.sendDanmakuHint,
-                                hintStyle: TextStyle(
-                                  color: widget.textColor,
-                                  fontSize: 14,
-                                  height: 1.0,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 5),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (widget.showCloseButton)
-                  IconButton(
-                    tooltip: widget.inputVisible
-                        ? l10n.turnOffDanmaku
-                        : l10n.turnOnDanmaku,
-                    constraints: const BoxConstraints.tightFor(
-                      width: collapsedWidth,
-                      height: 36,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: Icon(
-                      widget.inputVisible
-                          ? Icons.subtitles_outlined
-                          : Icons.subtitles_off_outlined,
-                      size: 20,
-                      color: widget.iconColor,
-                    ),
-                    onPressed: widget.onClose == null ? null : handleClose,
-                  ),
-              ],
+  Widget _buildInput(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: widget.textColor,
+      height: 1,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
+    final hintStyle =
+        style?.copyWith(color: widget.textColor ?? theme.colorScheme.onSurfaceVariant);
+    if (widget.onSend == null) {
+      return InkWell(
+        onTap: () => appNavigatorOf(context).openLogin<void>(),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: EdgeInsets.only(left: widget.showCloseButton ? 8 : 14),
+            child: Text(
+              l10n.loginToSendDanmaku,
+              style: hintStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-        );
-      },
+        ),
+      );
+    }
+    return TextField(
+      focusNode: focusNode,
+      controller: textController,
+      textInputAction: TextInputAction.send,
+      textAlignVertical: TextAlignVertical.center,
+      onSubmitted: sendLocked ? null : (_) => handleSend(),
+      style: style,
+      decoration: InputDecoration(
+        isDense: true,
+        border: InputBorder.none,
+        contentPadding: EdgeInsets.zero,
+        hintText: sendLocked ? l10n.waitToSendDanmaku(sendCooldownRemaining) : l10n.sendDanmakuHint,
+        hintStyle: hintStyle,
+      ),
+    );
+  }
+
+  Widget _buildToggle(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SizedBox.square(
+      dimension: widget.height,
+      child: IconButton(
+        tooltip: widget.inputVisible ? l10n.turnOffDanmaku : l10n.turnOnDanmaku,
+        padding: EdgeInsets.zero,
+        icon: Icon(
+          widget.inputVisible ? Icons.subtitles_outlined : Icons.subtitles_off_outlined,
+          size: 20,
+          color: widget.iconColor,
+        ),
+        onPressed: widget.onClose == null ? null : handleClose,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final border = widget.backgroundColor == null
+        ? BorderSide(color: (widget.iconColor ?? colors.onSurface).withValues(alpha: 0.3))
+        : BorderSide.none;
+
+    return Material(
+      color: widget.backgroundColor ?? Colors.transparent,
+      shape: StadiumBorder(side: border),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: widget.height,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SizeTransition(
+                axis: Axis.horizontal,
+                sizeFactor: inputAnimation,
+                alignment: Alignment.centerRight,
+                child: FadeTransition(
+                  opacity: inputAnimation,
+                  child: Row(
+                    children: [
+                      if (widget.onSend != null)
+                        SizedBox.square(dimension: widget.height, child: _buildStyleMenu(context)),
+                      Expanded(child: _buildInput(context)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (widget.showCloseButton) _buildToggle(context),
+          ],
+        ),
+      ),
     );
   }
 }

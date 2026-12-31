@@ -20,7 +20,7 @@ import 'package:anime_flow/features/play/presentation/widgets/dialog/danmaku_set
 import 'package:anime_flow/features/play/presentation/widgets/player/ui/player_progress_bar.dart';
 import 'package:anime_flow/features/play/presentation/widgets/player/ui/player_time_display.dart';
 import 'package:anime_flow/shared/models/player/bangumi/episodes_item.dart';
-import 'package:anime_flow/features/user/user_api.dart';
+import 'package:anime_flow/features/auth/auth_api.dart';
 import 'package:anime_flow/shared/widgets/danmaku_text_field.dart';
 import 'package:anime_flow/shared/widgets/jelly_menu.dart';
 import 'package:anime_flow/shared/widgets/notification_toast.dart';
@@ -33,14 +33,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:riverpod_annotation/experimental/scope.dart';
 
 /// 底部区域控件
-@Dependencies([
-  VideoUiNotifier,
-  PlayStateNotifier,
-  playSession,
-  DanmakuStateNotifier,
-  playExtra,
-  Episodes
-])
+@Dependencies(
+    [VideoUiNotifier, PlayStateNotifier, playSession, DanmakuStateNotifier, playExtra, Episodes])
 class BottomAreaControl extends ConsumerWidget {
   const BottomAreaControl({super.key});
 
@@ -88,18 +82,10 @@ class BottomAreaControl extends ConsumerWidget {
   }
 }
 
-@Dependencies([
-  playSession,
-  VideoUiNotifier,
-  PlayStateNotifier,
-  DanmakuStateNotifier,
-  playExtra,
-  Episodes
-])
+@Dependencies(
+    [playSession, VideoUiNotifier, PlayStateNotifier, DanmakuStateNotifier, playExtra, Episodes])
 class _BottomControlsContent extends ConsumerWidget {
   const _BottomControlsContent();
-
-  static const double _wideDanmakuControlsMaxWidth = 520;
 
   String _videoFitLabel(AppLocalizations l10n, VideoFit fit) => switch (fit) {
         VideoFit.contain => l10n.fitAuto,
@@ -132,13 +118,10 @@ class _BottomControlsContent extends ConsumerWidget {
     return MenuItemButton(
       closeOnActivate: false,
       onPressed: onPressed,
-      trailingIcon:
-          isSelected ? Icon(Icons.check, size: 18, color: primary) : null,
+      trailingIcon: isSelected ? Icon(Icons.check, size: 18, color: primary) : null,
       child: Text(
         label,
-        style: isSelected
-            ? TextStyle(color: primary, fontWeight: FontWeight.bold)
-            : null,
+        style: isSelected ? TextStyle(color: primary, fontWeight: FontWeight.bold) : null,
       ),
     );
   }
@@ -202,27 +185,33 @@ class _BottomControlsContent extends ConsumerWidget {
       NotificationToast.show(l10n.updatedProgress, title: l10n.tip);
     } on AnimeFlowApiException catch (e) {
       if (!dialogContext.mounted) return;
-      NotificationToast.show(e.message,
-          title: AppLocalizations.of(dialogContext).updateFailed);
+      NotificationToast.show(e.message, title: AppLocalizations.of(dialogContext).updateFailed);
     } catch (e) {
       if (!dialogContext.mounted) return;
       logError(e);
-      NotificationToast.show(e.toString(),
-          title: AppLocalizations.of(dialogContext).updateFailed);
+      NotificationToast.show(e.toString(), title: AppLocalizations.of(dialogContext).updateFailed);
     }
+  }
+
+  Widget _buildDanmakuInput() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 144) return const SizedBox.shrink();
+        return const _DanmakuInputField();
+      },
+    );
   }
 
   Widget _buildWideDanmakuControls() {
     return Consumer(builder: (context, ref, _) {
-      final danmakuOn =
-          ref.watch(danmakuStateProvider.select((s) => s.enabled));
+      final danmakuOn = ref.watch(danmakuStateProvider.select((s) => s.enabled));
       final playController = ref.read(playSessionProvider);
       final videoUiStateController = ref.read(videoUiProvider.notifier);
       final l10n = AppLocalizations.of(context);
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: _wideDanmakuControlsMaxWidth,
+            maxWidth: 700,
           ),
           child: Row(
             children: [
@@ -234,9 +223,7 @@ class _BottomControlsContent extends ConsumerWidget {
                   videoUiStateController.restartControlsAutoHideTimer();
                 },
                 icon: Icon(
-                  danmakuOn
-                      ? Icons.subtitles_outlined
-                      : Icons.subtitles_off_outlined,
+                  danmakuOn ? Icons.subtitles_outlined : Icons.subtitles_off_outlined,
                   color: Colors.white70,
                   size: 25,
                 ),
@@ -250,12 +237,9 @@ class _BottomControlsContent extends ConsumerWidget {
                       context: context,
                       label: l10n.danmakuSettings,
                       child: MediaQuery.removePadding(
-                          context: context,
-                          removeLeft: true,
-                          child: const DanmakuSettingDialog()),
+                          context: context, removeLeft: true, child: const DanmakuSettingDialog()),
                       onOpen: videoUiStateController.cancelUiTimer,
-                      onClose:
-                          videoUiStateController.restartControlsAutoHideTimer,
+                      onClose: videoUiStateController.restartControlsAutoHideTimer,
                     );
                   },
                   icon: SvgPicture.asset(
@@ -268,7 +252,7 @@ class _BottomControlsContent extends ConsumerWidget {
                     ),
                   ),
                 ),
-              const Expanded(child: _DanmakuInputField()),
+              Expanded(child: _buildDanmakuInput()),
             ],
           ),
         ),
@@ -282,8 +266,7 @@ class _BottomControlsContent extends ConsumerWidget {
     final playController = ref.read(playSessionProvider);
     final videoUiStateController = ref.read(videoUiProvider.notifier);
     final fullscreen = ref.watch(videoUiProvider.select((s) => s.isFullscreen));
-    final isWideScreen =
-        ref.watch(videoUiProvider.select((s) => s.isWideScreen));
+    final isWideScreen = ref.watch(videoUiProvider.select((s) => s.isWideScreen));
     final leftPadding = MediaQuery.of(context).padding.left;
     // 全屏 + 不随键盘压缩 body 时，用 viewInsets 把底部控件顶到键盘上方
     final keyboardLift = fullscreen && ref.read(playbackDeviceProvider).isMobile
@@ -311,12 +294,7 @@ class _BottomControlsContent extends ConsumerWidget {
         padding: EdgeInsets.only(
             left: leftPadding <= 0 ? 5 : leftPadding,
             right: 5,
-            bottom: (ref.read(playbackDeviceProvider).isDesktop
-                    ? 10
-                    : isWideScreen
-                        ? MediaQuery.of(context).padding.bottom
-                        : 0) +
-                keyboardLift),
+            bottom: (isWideScreen ? MediaQuery.of(context).padding.bottom : 0) + keyboardLift),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -328,8 +306,7 @@ class _BottomControlsContent extends ConsumerWidget {
             // 进度条
             if (fullscreen || isWideScreen)
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                 child: _buildProgressBar(),
               ),
             Row(
@@ -339,8 +316,7 @@ class _BottomControlsContent extends ConsumerWidget {
                 // 播放按钮
                 Consumer(
                   builder: (context, ref, child) {
-                    final playing =
-                        ref.watch(playStateProvider.select((s) => s.playing));
+                    final playing = ref.watch(playStateProvider.select((s) => s.playing));
                     return IconButton(
                       tooltip: playing ? l10n.pause : l10n.play,
                       onPressed: () {
@@ -370,8 +346,7 @@ class _BottomControlsContent extends ConsumerWidget {
                         return current != null &&
                             episodes != null &&
                             SubjectEpisodesState(episodes: episodes)
-                                .hasNextEpisode(current.episodeIndex,
-                                    requireAired: !isOfflineMode);
+                                .hasNextEpisode(current.episodeIndex, requireAired: !isOfflineMode);
                       }),
                     );
                     if (!hasNextEpisode) {
@@ -380,9 +355,7 @@ class _BottomControlsContent extends ConsumerWidget {
                     return IconButton(
                       tooltip: l10n.nextEpisode,
                       onPressed: () {
-                        ref
-                            .read(episodesProvider.notifier)
-                            .switchToNextEpisode();
+                        ref.read(episodesProvider.notifier).switchToNextEpisode();
                       },
                       icon: const Icon(
                         Icons.skip_next_rounded,
@@ -396,33 +369,30 @@ class _BottomControlsContent extends ConsumerWidget {
                   child: isWideScreen
                       ? _buildWideDanmakuControls()
                       : fullscreen
-                          ? const _DanmakuInputField()
+                          ? _buildDanmakuInput()
                           // 进度条
                           : Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 5),
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
                               child: _buildProgressBar(),
                             ),
                 ),
                 //选集
                 Consumer(builder: (context, ref, _) {
                   final showEpisodeSelection = ref.watch(
-                    videoUiProvider.select((state) =>
-                        state.isFullscreen || !state.isContentExpanded),
+                    videoUiProvider
+                        .select((state) => state.isFullscreen || !state.isContentExpanded),
                   );
                   if (!showEpisodeSelection) return const SizedBox.shrink();
                   return TextButton(
                     onPressed: () {
-                      final container =
-                          ProviderScope.containerOf(context, listen: false);
+                      final container = ProviderScope.containerOf(context, listen: false);
                       showGeneralDialog(
                         context: context,
                         barrierDismissible: true,
                         barrierLabel: 'EpisodesDialog',
                         barrierColor: Colors.black54,
                         transitionDuration: const Duration(milliseconds: 300),
-                        transitionBuilder:
-                            (context, animation, secondaryAnimation, child) {
+                        transitionBuilder: (context, animation, secondaryAnimation, child) {
                           return SlideTransition(
                             position: Tween<Offset>(
                               begin: const Offset(1, 0),
@@ -434,8 +404,7 @@ class _BottomControlsContent extends ConsumerWidget {
                             child: child,
                           );
                         },
-                        pageBuilder:
-                            (dialogContext, animation, secondaryAnimation) {
+                        pageBuilder: (dialogContext, animation, secondaryAnimation) {
                           return PlayerDialogScope(
                             parent: container,
                             child: EpisodesDialog(
@@ -472,30 +441,23 @@ class _BottomControlsContent extends ConsumerWidget {
                 if (isWideScreen || fullscreen)
                   Consumer(
                     builder: (context, ref, child) {
-                      ref.watch(
-                          playStateProvider.select((state) => state.kernel));
+                      ref.watch(playStateProvider.select((state) => state.kernel));
                       final upscalePreset = ref.watch(
                         playStateProvider.select(
                           (state) => state.upscalePreset,
                         ),
                       );
-                      final capabilities =
-                          playController.playbackCoordinator.capabilities;
+                      final capabilities = playController.playbackCoordinator.capabilities;
                       final enabled = upscalePreset.isEnabled &&
                           capabilities.supportsUpscalePreset(upscalePreset);
                       return JellyMenu<VoidCallback>(
                         tooltip: l10n.upscaleTitle,
                         preferredVerticalDirection: VerticalDirection.up,
                         triggerColor: enabled
-                            ? Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.5)
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)
                             : Colors.transparent,
-                        triggerBuilder: (_, open) =>
-                            UpscaleButton(onPressed: open),
-                        menuBuilder: (_, select) =>
-                            _menuContent(buildUpscaleMenuItems(
+                        triggerBuilder: (_, open) => UpscaleButton(onPressed: open),
+                        menuBuilder: (_, select) => _menuContent(buildUpscaleMenuItems(
                           context,
                           value: upscalePreset,
                           capabilities: capabilities,
@@ -519,10 +481,8 @@ class _BottomControlsContent extends ConsumerWidget {
                         tooltip: l10n.playbackRate,
                         triggerColor: Colors.transparent,
                         preferredVerticalDirection: VerticalDirection.up,
-                        triggerResizeDuration:
-                            const Duration(milliseconds: 200),
-                        triggerBuilder: (_, open) =>
-                            RateButton(value: rate, onPressed: open),
+                        triggerResizeDuration: const Duration(milliseconds: 200),
+                        triggerBuilder: (_, open) => RateButton(value: rate, onPressed: open),
                         menuBuilder: (context, select) => _menuContent([
                           for (final speed in RateButton.speeds)
                             _menuOption(
@@ -540,8 +500,7 @@ class _BottomControlsContent extends ConsumerWidget {
                   // 画面填充按钮
                   Consumer(
                     builder: (context, ref, child) {
-                      final videoFit = ref
-                          .watch(playStateProvider.select((s) => s.videoFit));
+                      final videoFit = ref.watch(playStateProvider.select((s) => s.videoFit));
                       return JellyMenu<VideoFit>(
                         tooltip: _videoFitLabel(l10n, videoFit),
                         triggerColor: Colors.transparent,
@@ -556,8 +515,7 @@ class _BottomControlsContent extends ConsumerWidget {
                               onPressed: () => select(fit),
                             ),
                         ]),
-                        onSelected:
-                            ref.read(playStateProvider.notifier).setVideoFit,
+                        onSelected: ref.read(playStateProvider.notifier).setVideoFit,
                         onOpenChanged: onMenuOpenChanged,
                       );
                     },
@@ -596,8 +554,7 @@ class _MiniProgressBarVisibility extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final useWideOffset = ref.watch(
-      videoUiProvider
-          .select((state) => state.isFullscreen || state.isWideScreen),
+      videoUiProvider.select((state) => state.isFullscreen || state.isWideScreen),
     );
     final offset = useWideOffset ? 50.0 : 30.0;
     return IgnorePointer(
@@ -656,27 +613,24 @@ class _DanmakuInputField extends ConsumerWidget {
     int type,
     Color color,
   ) async {
-    final success = await playController.danmaku
-        .send(text, type: type, color: color.toARGB32());
+    final success = await playController.danmaku.send(text, type: type, color: color.toARGB32());
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context);
     if (!success) {
-      NotificationToast.show(l10n.danmakuUnsupported, title: '提示');
+      NotificationToast.show(l10n.danmakuUnsupported, title: l10n.tip);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final danmakuOn =
-        ref.watch(danmakuStateProvider.select((state) => state.enabled));
+    final danmakuOn = ref.watch(danmakuStateProvider.select((state) => state.enabled));
     if (!danmakuOn) return const SizedBox.shrink();
-    final userId = ref.watch(
-      currentUserInfoProvider.select((state) => state.value?.id),
-    );
-    if (userId != null) {
-      final playController = ref.read(playSessionProvider);
-      final videoUiStateController = ref.read(videoUiProvider.notifier);
-      return DanmakuTextField(
+    final isLoggedIn = ref.watch(isLoggedInProvider).value ?? false;
+    final playController = ref.read(playSessionProvider);
+    final videoUiStateController = ref.read(videoUiProvider.notifier);
+    return Padding(
+      padding: const EdgeInsets.only(left: 14),
+      child: DanmakuTextField(
         showCloseButton: false,
         iconColor: Colors.white,
         textColor: Colors.white,
@@ -688,23 +642,9 @@ class _DanmakuInputField extends ConsumerWidget {
             playController.startPlaying();
           }
         },
-        onSend: (message, type, color) =>
-            _onSend(context, playController, message, type, color),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        border:
-            Border.all(color: Colors.white.withValues(alpha: 0.8), width: 1),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        AppLocalizations.of(context).loginToSendDanmaku,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white),
+        onSend: isLoggedIn
+            ? (message, type, color) => _onSend(context, playController, message, type, color)
+            : null,
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:anime_flow/shared/navigation/settings_destination.dart';
 import 'package:anime_flow/features/auth/auth_api.dart';
-import 'package:anime_flow/features/auth/presentation/pages/login_page.dart';
+import 'package:anime_flow/shared/widgets/login_form.dart';
+import 'package:anime_flow/shared/widgets/login_panel.dart';
 import 'package:anime_flow/features/user/presentation/widgets/user_center_view.dart';
 import 'package:anime_flow/features/user/application/user_state_provider.dart';
 import 'package:anime_flow/shared/navigation/app_navigator_provider.dart';
@@ -97,13 +98,22 @@ class UserPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isLoggedInAsync = ref.watch(isLoggedInProvider);
+    Widget loginForm() => LoginPanel(
+          child: LoginForm(
+            title: const LoginTitle(),
+            onLogin: ref.read(accountControllerProvider).login,
+            onAuthorize: () => ref.read(userOAuthControllerProvider.notifier).openOAuthPage(),
+          ),
+        );
+
     // Keep the login page visible while the login state reloads, so a
     // successful login only shows one loading state (the profile request below)
     // instead of two full-screen spinners in a row.
     return isLoggedInAsync.when(
       data: (isLoggedIn) {
         if (!isLoggedIn) {
-          return LoginPage(
+          return Scaffold(
+            body: loginForm(),
             appBar: AppBar(
               forceMaterialTransparency: true,
               actions: [
@@ -205,7 +215,7 @@ class UserPage extends ConsumerWidget {
       },
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (_, __) => const LoginPage(),
+      error: (_, __) => Scaffold(body: loginForm()),
     );
   }
 }

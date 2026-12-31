@@ -21,6 +21,9 @@ class GoAppNavigator implements AppNavigator {
   final GoRouter _router;
 
   @override
+  Future<T?> openLogin<T>() => _router.push<T>(const LoginRoute().location);
+
+  @override
   Future<T?> openRegister<T>() =>
       _router.push<T>(const RegisterRoute().location);
 

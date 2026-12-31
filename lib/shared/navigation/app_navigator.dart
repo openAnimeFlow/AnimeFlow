@@ -11,6 +11,8 @@ import 'settings_destination.dart';
 /// 本库不依赖 BuildContext、具体路由类、页面组件或路由器实例。
 /// 此接口仅供 UI 层使用，应用层和领域层的 Provider 不应依赖它。
 abstract interface class AppNavigator {
+  Future<T?> openLogin<T>();
+
   Future<T?> openRegister<T>();
 
   Future<T?> openForgotPassword<T>();

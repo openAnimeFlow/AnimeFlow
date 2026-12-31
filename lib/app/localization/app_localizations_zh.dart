@@ -861,7 +861,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuSettings => '弹幕设置';
 
   @override
-  String get loginToSendDanmaku => '登录后才能发送弹幕';
+  String get loginToSendDanmaku => '登录后发射弹幕';
 
   @override
   String get pause => '暂停';
@@ -3736,7 +3736,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get danmakuSettings => '弹幕设置';
 
   @override
-  String get loginToSendDanmaku => '登录后才能发送弹幕';
+  String get loginToSendDanmaku => '登录后发射弹幕';
 
   @override
   String get pause => '暂停';

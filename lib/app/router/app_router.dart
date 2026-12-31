@@ -1,9 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:anime_flow/app/app_version.dart';
-import 'package:anime_flow/features/auth/presentation/account_login_form.dart';
 import 'package:anime_flow/features/onboarding/presentation/onboarding_page.dart';
-import 'package:anime_flow/features/source/source_ui.dart';
 
 import 'package:anime_flow/features/shell/presentation/widgets/android_exit_scope.dart';
 import 'package:anime_flow/core/settings/app_settings.dart';
@@ -451,9 +449,6 @@ class WelcomeRoute extends GoRouteData with $WelcomeRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => OnboardingPage(
-    rules: const RulePicker(),
-    loginBuilder: (onSubmitting) =>
-        AccountLoginForm(showHeading: false, onSubmitting: onSubmitting),
     onFinish: () async {
       await AppSettings.completeOnboarding();
       if (context.mounted) context.go(_startupLocation);

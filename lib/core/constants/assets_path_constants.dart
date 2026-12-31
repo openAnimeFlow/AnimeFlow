@@ -1,7 +1,6 @@
 class AssetsPathConstants {
   AssetsPathConstants._();
 
-  /// 用于Logo
   static const String logo = 'assets/image/logo.webp',
       coastalTrain = 'assets/image/coastal_train.jpg',
 

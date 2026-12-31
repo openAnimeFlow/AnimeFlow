@@ -7,7 +7,8 @@ import 'package:anime_flow/core/network/api_path.dart';
 import 'package:anime_flow/core/network/clients/flow_client.dart';
 import 'package:anime_flow/shared/models/flow/bangumi_bind_item.dart';
 import 'package:anime_flow/shared/models/flow/flow_users.dart';
-import 'package:anime_flow/features/auth/presentation/pages/login_page.dart';
+import 'package:anime_flow/shared/widgets/login_form.dart';
+import 'package:anime_flow/shared/widgets/login_panel.dart';
 import 'package:anime_flow/features/settings/presentation/widgets/account/bgm_collection_sync_section.dart';
 import 'package:anime_flow/features/settings/presentation/widgets/account/bind_email_section.dart';
 import 'package:anime_flow/features/settings/presentation/widgets/account/change_password_dialog.dart';
@@ -151,7 +152,14 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
                         padding: EdgeInsets.only(
                           top: SettingsPageBuilder.topInsetOf(context),
                         ),
-                        child: const LoginPage(),
+                        child: LoginPanel(
+                          child: LoginForm(
+                            title: const LoginTitle(),
+                            onLogin: ref.read(accountControllerProvider).login,
+                            onAuthorize: () =>
+                                ref.read(userOAuthControllerProvider.notifier).openOAuthPage(),
+                          ),
+                        ),
                       );
                     }
                     return userInfoAsync.when(

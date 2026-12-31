@@ -291,7 +291,7 @@
   "turnOffDanmaku": "关闭弹幕",
   "turnOnDanmaku": "开启弹幕",
   "danmakuSettings": "弹幕设置",
-  "loginToSendDanmaku": "登录后才能发送弹幕",
+  "loginToSendDanmaku": "登录后发射弹幕",
   "pause": "暂停",
   "play": "播放",
   "nextEpisode": "下一集",

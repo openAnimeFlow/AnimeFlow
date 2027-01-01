@@ -104,7 +104,7 @@ nix run github:yebei199/AnimeFlow/nix-auto
   <img width="48%" src="assets/features/desktop/img_7.png" alt="番剧推荐">
 </p>
 <p align="center">
-  <img width="48%" src="assets/features/desktop/img.png" alt="番剧搜索结果">
+  <img width="48%" src="assets/features/desktop/img_1.png" alt="番剧搜索结果">
   <img width="48%" src="assets/features/desktop/img_8.png" alt="个人收藏列表">
 </p>
 

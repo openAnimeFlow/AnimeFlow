@@ -14,6 +14,7 @@
   <a href="https://github.com/openAnimeFlow/AnimeFlow/releases"><strong>下载客户端</strong></a> ·
   <a href="#使用指南">使用指南</a> ·
   <a href="#应用截图">应用截图</a> ·
+  <a href="PRIVACY.md">隐私政策</a> ·
   <a href="docs/BUILD.md">从源码构建</a> ·
   <a href="https://github.com/openAnimeFlow/AnimeFlow/issues">反馈问题</a>
 </p>
@@ -29,6 +30,8 @@
 | 播放 | 在多个数据源和播放线路之间切换，也可以用 XPath 配置自己的数据源。 |
 | 弹幕 | 接入 Bilibili、Gamer 和弹弹Play 等弹幕源，支持样式调整、类型筛选和人物避让。 |
 | 画质 | 支持 AMD FSR 1.0 和 Anime4K 实时视频超分辨率，可根据设备性能选择档位。 |
+
+即使未登录，AnimeFlow 启动时也会连接在线统计服务。有关在线状态上报、API 请求头中的设备信息和本地设置存储，请参阅[隐私政策](PRIVACY.md)（[English](PRIVACY.md#animeflow-privacy-policy)）。
 
 ## 使用指南
 

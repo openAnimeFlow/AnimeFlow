@@ -20,7 +20,7 @@
 
 `auth` 包含认证方案 `scheme` 和访问令牌 `accessToken`。两个在线统计标识均由客户端随机生成，分别以 `v_` 和 `p_` 开头，后接 UUID v4。应用会在后续启动时复用它们，因此服务可以关联同一访客的多次连接。
 
-源码：[启动入口](lib/app/bootstrap.dart) · [标识生成与连接配置](lib/core/presence/presence_service.dart) · [消息字段](lib/core/presence/presence_protocol.dart) · [消息发送与心跳](lib/core/presence/presence_web_socket_session.dart) · [服务地址](lib/core/network/api_path.dart)
+源码：[启动入口](../lib/app/bootstrap.dart) · [标识生成与连接配置](../lib/core/presence/presence_service.dart) · [消息字段](../lib/core/presence/presence_protocol.dart) · [消息发送与心跳](../lib/core/presence/presence_web_socket_session.dart) · [服务地址](../lib/core/network/api_path.dart)
 
 ## 2. 发往 ligg.top 的 User-Agent 请求头
 
@@ -46,11 +46,11 @@ User-Agent: AnimeFlow/1.2.3 (Windows 11; build 26100; windows_x64; HOME-PC; zh-C
 
 生成时会转义括号和反斜杠，将控制字符替换为空格、非 ASCII 字符替换为 `?`，并将语言区域中的下划线替换为连字符。
 
-源码：[DioFactory.animeFlowDio 请求拦截器](lib/core/network/core/dio_factory.dart) · [Utils.getCurrentUserAgent()](lib/core/utils/utils.dart)
+源码：[DioFactory.animeFlowDio 请求拦截器](../lib/core/network/core/dio_factory.dart) · [Utils.getCurrentUserAgent()](../lib/core/utils/utils.dart)
 
 ## 3. 本地存储
 
-AnimeFlow 会将番剧资料、剧集信息和图片缓存在本地，以加快再次打开相关页面时的加载速度。应用也会在本地保存[偏好设置](lib/core/settings/app_settings.dart)，方便下次启动时恢复。
+AnimeFlow 会将番剧资料、剧集信息和图片缓存在本地，以加快再次打开相关页面时的加载速度。应用也会在本地保存[偏好设置](../lib/core/settings/app_settings.dart)，方便下次启动时恢复。
 
 # AnimeFlow Privacy Policy
 
@@ -74,7 +74,7 @@ Every client message includes a protocol version (`v`), a message type (`type`),
 
 The `auth` object contains the authentication scheme (`scheme`) and access token (`accessToken`). The client generates two random UUIDs (version 4), prefixing the visitor ID with `v_` and the presence ID with `p_`. It reuses both across restarts, allowing the service to link multiple connections to the same visitor.
 
-Source code: [Startup](lib/app/bootstrap.dart) · [ID generation and connection settings](lib/core/presence/presence_service.dart) · [Message fields](lib/core/presence/presence_protocol.dart) · [Messages and heartbeats](lib/core/presence/presence_web_socket_session.dart) · [Service endpoint](lib/core/network/api_path.dart)
+Source code: [Startup](../lib/app/bootstrap.dart) · [ID generation and connection settings](../lib/core/presence/presence_service.dart) · [Message fields](../lib/core/presence/presence_protocol.dart) · [Messages and heartbeats](../lib/core/presence/presence_web_socket_session.dart) · [Service endpoint](../lib/core/network/api_path.dart)
 
 ## 2. User-Agent header sent to ligg.top
 
@@ -100,8 +100,8 @@ The fields inside the parentheses appear in the order shown below, followed by t
 
 The client escapes parentheses and backslashes, replaces control characters with spaces and non-ASCII characters with `?`, and converts underscores in the locale to hyphens.
 
-Source code: [DioFactory.animeFlowDio request interceptor](lib/core/network/core/dio_factory.dart) · [Utils.getCurrentUserAgent()](lib/core/utils/utils.dart)
+Source code: [DioFactory.animeFlowDio request interceptor](../lib/core/network/core/dio_factory.dart) · [Utils.getCurrentUserAgent()](../lib/core/utils/utils.dart)
 
 ## 3. Local storage
 
-AnimeFlow caches title details, episode information and images on your device so pages load faster when you revisit them. It also saves your [app settings](lib/core/settings/app_settings.dart) locally to restore your preferences at startup.
+AnimeFlow caches title details, episode information and images on your device so pages load faster when you revisit them. It also saves your [app settings](../lib/core/settings/app_settings.dart) locally to restore your preferences at startup.
